@@ -1,6 +1,6 @@
 // 사진으로 넣기: 예약 앱 '다가오는 일정' 캡처 2장 (스크롤해서 두 번 찍음, 1/4·1/8 겹침)
 // node ocr-two.js <출력 폴더> <배율> <위쪽> <아래쪽>   (OCR_NM 필요)
-// 아래쪽 사진에서 12:00 을 '122:00', 20:00 을 '20000' 으로 읽는다 → 바로잡아 8건
+// 컬러 그대로 읽으면 아래쪽 사진에서 12:00 을 '122:00', 20:00 을 '20000' 으로 읽었다 → 흑백으로 읽어 8건
 const { chromium } = require('playwright'); const fs = require('fs'); const path = require('path'); const T = __dirname;
 const O = process.argv[2] || '/tmp/ocr', SC = +(process.argv[3] || 1), IMG = process.argv[4], NM = process.env.OCR_NM;
 fs.mkdirSync(O, { recursive: true });

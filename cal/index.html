@@ -1327,6 +1327,17 @@ function loadTess() {
 /* 한글 모델은 '면'·'코트' 앞의 영문 한 글자를 숫자로 읽는다 (B면 → 8 면, A면 → ^ 면, B코트 → 8 코트).
    그 글자만 잘라 영문 모델(약 3MB, 필요할 때만 받음)로 A~H·숫자 중에서 다시 읽는다 */
 const COURT_TAIL = /^(면|코)/;
+/* 읽기 전에 흑백으로: 파란 글씨(예약 앱 날짜·시간)를 컬러 그대로 읽으면 12:00 → 122:00, 20:00 → 20000 처럼 틀렸다.
+   흑백이면 맞게 읽고 더 빠르다. 키우거나 검정/흰색 둘로만 나누면 오히려 내곡 → 나곡 처럼 한글이 틀려서 안 한다 */
+async function ocrGray(file) {
+  const im = await createImageBitmap(file);
+  const c = document.createElement("canvas"); c.width = im.width; c.height = im.height;
+  const x = c.getContext("2d", { willReadFrequently: true }); x.drawImage(im, 0, 0);
+  const d = x.getImageData(0, 0, c.width, c.height), a = d.data;
+  for (let i = 0; i < a.length; i += 4) a[i] = a[i + 1] = a[i + 2] = 0.299 * a[i] + 0.587 * a[i + 1] + 0.114 * a[i + 2];
+  x.putImageData(d, 0, 0); im.close && im.close();
+  return c;
+}
 async function ocrText(files) {
   await loadTess();
   const opt = lang => ({
@@ -1346,7 +1357,8 @@ async function ocrText(files) {
   };
   try {
     let t = "";
-    for (const f of files) {
+    for (const file of files) {
+      const f = await ocrGray(file);
       const r = await w.recognize(f, {}, { blocks: true });
       const lines = [];
       for (const b of r.data.blocks || []) for (const pg of b.paragraphs) for (const ln of pg.lines) {
@@ -1388,12 +1400,10 @@ const PLACE_RE = /([가-힣A-Za-z0-9]{1,20}\s?(?:테니스장|테니스코트|�
 const LABEL_RE = /(시설명|시설구분|시설|장소|예약장소|구장|이용시설|예약시설)\s*[:：]?/g;
 const MER = "(오전|오후|AM|PM|am|pm)?";
 const TIME_RE = new RegExp(MER + "\\s*(\\d{1,2})\\s*(?:[:;]\\s*(\\d{2})|시(?:\\s*(\\d{2})\\s*분)?)\\s*[-~〜∼–—]\\s*" + MER + "\\s*(\\d{1,2})\\s*(?:[:;]\\s*(\\d{2})|시(?:\\s*(\\d{2})\\s*분)?)");
-/* 숫자를 잘못 읽은 시간 바로잡기: '12:00'→'122:00'(글자 하나 더), '20:00'→'20000'(쌍점을 0으로) */
+/* 쌍점을 0으로 읽은 시간 바로잡기: '20000 - 22:00' → 20:00 (옆에 다른 시간이 붙어 있을 때만) */
 const TSEP = "[-~〜∼–—]";
 function fixTime(l) {
-  return l.replace(new RegExp("(^|[^\\d])(\\d{2})\\d(\\s*[:;]\\s*\\d{2}\\s*" + TSEP + ")", "g"), "$1$2$3")
-    .replace(new RegExp("(" + TSEP + "\\s*)(\\d{2})\\d(\\s*[:;]\\s*\\d{2})", "g"), "$1$2$3")
-    .replace(new RegExp("(^|[^\\d])([01]\\d|2[0-3])0([0-5]\\d)(?=\\s*" + TSEP + "\\s*\\d{1,2}\\s*[:;]\\s*\\d{2})", "g"), "$1$2:$3")
+  return l.replace(new RegExp("(^|[^\\d])([01]\\d|2[0-3])0([0-5]\\d)(?=\\s*" + TSEP + "\\s*\\d{1,2}\\s*[:;]\\s*\\d{2})", "g"), "$1$2:$3")
     .replace(new RegExp("(\\d{1,2}\\s*[:;]\\s*\\d{2}\\s*" + TSEP + "\\s*)([01]\\d|2[0-3])0([0-5]\\d)(?!\\d)", "g"), "$1$2:$3");
 }
 function ocrTime(l) {
