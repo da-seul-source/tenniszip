@@ -25,7 +25,7 @@ let ok = 0, fail = 0; const t = (c, m) => { if (c) ok++; else { fail++; console.
   t(/테니스장·날짜·시간이 보이는 예약 화면을 올리면 한 번에 읽어서/.test(await p.textContent('#dlg-add')), 'tip');
   await p.setInputFiles('#f-ocr-file', IMG); await p.waitForSelector('.oc-fail', { timeout: 120000 }); await p.waitForTimeout(300);
   await p.screenshot({ path: O + '/2-none.png' });
-  t(/못 찾았어요/.test(await p.textContent('#oc-body')) && await p.textContent('#oc-go') === '다른 사진' && await p.isVisible('#oc-hand') && !(await p.isVisible('#oc-again')), 'none');
+  t(/못 찾았어요/.test(await p.textContent('#oc-body')) && await p.textContent('#oc-go') === '다른 사진 넣기' && await p.isVisible('#oc-hand') && !(await p.isVisible('#oc-again')), 'none');
   await p.click('#oc-hand'); await p.waitForTimeout(300); t(await p.evaluate(() => document.getElementById('dlg').open), 'hand from none');
   p = await page(false);
   await p.click('#fab'); await p.setInputFiles('#f-ocr-file', IMG); await p.waitForSelector('.oc-fail', { timeout: 60000 }); await p.waitForTimeout(300);

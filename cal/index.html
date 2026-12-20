@@ -389,7 +389,7 @@
     </div>
     <div class="sh-body" id="oc-body"></div>
     <div class="sh-foot">
-      <button type="button" class="btn" id="oc-again">다른 사진</button>
+      <button type="button" class="btn" id="oc-again">다른 사진 넣기</button>
       <button type="button" class="btn" id="oc-hand" hidden>직접 입력</button>
       <span class="sp"></span>
       <button type="button" class="btn primary" id="oc-go">등록</button>
@@ -1450,7 +1450,7 @@ function renderOcr() {
         '<p>안 되면 [직접 입력]으로 넣어 주세요.</p></div>';
     // 실패하면 주 버튼은 다른 사진(인터넷 문제면 다시 시도), 보조 버튼은 직접 입력 (다른 모달처럼 보조는 왼쪽)
     el("oc-again").hidden = true; el("oc-hand").hidden = false;
-    go.hidden = false; go.disabled = false; go.dataset.mode = OCR_ERR ? "retry" : "again"; go.textContent = OCR_ERR ? "다시 시도" : "다른 사진";
+    go.hidden = false; go.disabled = false; go.dataset.mode = OCR_ERR ? "retry" : "again"; go.textContent = OCR_ERR ? "다시 시도" : "다른 사진 넣기";
     return;
   }
   const miss = t => '<span class="miss">' + t + '</span>';
