@@ -1470,21 +1470,6 @@ const normPlace = x => String(x || "").replace(/\s|테니스장/g, "");
 /* 같은 날·같은 시작·같은 테니스장이면 같은 예약. 다만 둘 다 코트가 적혀 있고 서로 다르면 다른 예약 (같은 시간에 코트 여러 면) */
 const sameCourt = (a, b) => !a || !b || String(a).replace(/\s/g, "") === String(b).replace(/\s/g, "");
 function sameEv(it) { const p = normPlace(it.place); return events.find(e => e.date === it.date && e.start === it.start && normPlace(e.place) === p && sameCourt(e.court, it.court)) || null; }
-/* 처음 보는 테니스장 이름이 내가 쓰던 이름과 한 글자만 다르면 쓰던 이름으로 (내곡 → 니곡 처럼 한 글자 잘못 읽음) */
-function edit1(a, b) {
-  if (a === b) return true; if (Math.abs(a.length - b.length) > 1) return false;
-  let i = 0, j = 0, n = 0;
-  while (i < a.length && j < b.length) { if (a[i] === b[j]) { i++; j++; continue; } if (++n > 1) return false; if (a.length > b.length) i++; else if (b.length > a.length) j++; else { i++; j++; } }
-  return n + (a.length - i) + (b.length - j) <= 1;
-}
-function ocrSnapPlace(it) {
-  const p = normPlace(it.place); if (p.length < 2) return it;
-  const known = [...new Set(events.map(e => normPlace(e.place)).filter(Boolean))];
-  if (known.includes(p)) return it;
-  const hit = known.filter(k => k.length >= 2 && edit1(k, p));
-  if (hit.length === 1) it.place = hit[0];
-  return it;
-}
 /* 사진에 없는 칸(유형·인원·캔볼 값·메모)은 같은 테니스장의 가장 최근 내 일정에서 */
 function ocrBase(it) {
   const p = normPlace(it.place);
@@ -1497,7 +1482,7 @@ async function startOcr(files) {
   if (!el("dlg-ocr").open) el("dlg-ocr").showModal();
   try {
     const seen = new Set();
-    OCR = ocrParse(await ocrText(files)).map(ocrSnapPlace).filter(it => { const k = [it.place, it.date, it.start, it.court].join("|"); if (seen.has(k)) return false; seen.add(k); return true; });
+    OCR = ocrParse(await ocrText(files)).filter(it => { const k = [it.place, it.date, it.start, it.court].join("|"); if (seen.has(k)) return false; seen.add(k); return true; });
     OCR.forEach(it => { ocrFee(it); ocrFlags(it); });
   } catch (err) { OCR = []; OCR_ERR = err && err.message || "사진을 읽지 못했어요."; }
   OCR_BUSY = false; renderOcr();
