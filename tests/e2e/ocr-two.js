@@ -1,6 +1,7 @@
 // 사진으로 넣기: 예약 앱 '다가오는 일정' 캡처 2장 (스크롤해서 두 번 찍음, 1/4·1/8 겹침)
 // node ocr-two.js <출력 폴더> <배율> <위쪽> <아래쪽>   (OCR_NM 필요)
 // 컬러 그대로 읽으면 아래쪽 사진에서 12:00 을 '122:00', 20:00 을 '20000' 으로 읽었다 → 흑백으로 읽어 8건
+// 흑백이면 D-27 배지가 '노 에'·'깨'로 읽혀 이름 앞에 붙고, 내곡의 '내'를 '너'로 읽기도 한다 → 찌꺼기 버리기·한 글자 다시 읽기
 const { chromium } = require('playwright'); const fs = require('fs'); const path = require('path'); const T = __dirname;
 const O = process.argv[2] || '/tmp/ocr', SC = +(process.argv[3] || 1), IMG = process.argv[4], NM = process.env.OCR_NM;
 fs.mkdirSync(O, { recursive: true });
@@ -32,5 +33,6 @@ let ok = 0, fail = 0; const t = (c, m) => { if (c) ok++; else { fail++; console.
   t(r.some(x => /1\/17 .*12:00–14:00/.test(x)), "'122:00' → 12:00");
   t(r.some(x => /내곡 6번 \| 1\/22 .*20:00–22:00/.test(x)), "'20000' → 20:00");
   t(!/확인 필요/.test(r.join()), 'nothing needs check');
+  t(r.every(x => /^(내곡|매헌시민의숲) /.test(x)), "테니스장 이름: 배지 찌꺼기(노에·깨) 안 붙고, '너곡' 아님");
   console.log('errors', errs, ok + ' ok, ' + fail + ' fail'); await b.close();
 })();

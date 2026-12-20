@@ -1355,6 +1355,10 @@ async function ocrText(files) {
     const pd = 8, r = await we.recognize(f, { rectangle: { left: Math.max(0, bb.x0 - pd), top: Math.max(0, bb.y0 - pd), width: bb.x1 - bb.x0 + 2 * pd, height: bb.y1 - bb.y0 + 2 * pd } });
     const t = r.data.text.trim(); return /^[A-H0-9]{1,2}$/.test(t) ? t : "";
   };
+  const reKor = async (f, bb) => {   // 한 글자 모드(10)는 이번 한 번만 (끝나면 원래 설정으로 돌아감)
+    const pd = 6, r = await w.recognize(f, { tessedit_pageseg_mode: "10", rectangle: { left: Math.max(0, bb.x0 - pd), top: Math.max(0, bb.y0 - pd), width: bb.x1 - bb.x0 + 2 * pd, height: bb.y1 - bb.y0 + 2 * pd } });
+    return { t: r.data.text.trim(), c: r.data.confidence };
+  };
   try {
     let t = "";
     for (const file of files) {
@@ -1365,6 +1369,14 @@ async function ocrText(files) {
         const ws = ln.words, out = [];
         for (let i = 0; i < ws.length; i++) {
           let x = ws[i].text;
+          // 사진·배지(D-27)를 글자로 읽은 찌꺼기: 한글인데 확신도가 아주 낮은 것은 버린다 (진짜 글자는 낮아도 30 넘음)
+          if (/[가-힣]/.test(x) && ws[i].confidence < 25) continue;
+          // 자신 없게 읽은 한글 한 글자는 그 글자만 잘라 다시 읽는다 (내곡의 '내'를 '너'·'니'로 읽던 것 → 따로 읽으면 '내')
+          if (/^[가-힣]$/.test(x) && ws[i].confidence < 60) {
+            const v = await reKor(f, ws[i].bbox).catch(() => null);
+            if (v && v.t === "") continue;                       // 따로 읽으니 글자가 아님 → 찌꺼기
+            if (v && /^[가-힣]$/.test(v.t) && v.c >= 80) x = v.t;
+          }
           // 'X 면' 처럼 떨어졌거나 'X면' 처럼 붙은 것: 한글이 아닌 1~2글자(괄호 빼고)
           const m = /^([(\[]*)([^가-힣\s()\[\]]{1,2})(.*)$/.exec(x);
           if (m && (m[3] ? COURT_TAIL.test(m[3]) : ws[i + 1] && COURT_TAIL.test(ws[i + 1].text))) {
@@ -1480,6 +1492,17 @@ const normPlace = x => String(x || "").replace(/\s|테니스장/g, "");
 /* 같은 날·같은 시작·같은 테니스장이면 같은 예약. 다만 둘 다 코트가 적혀 있고 서로 다르면 다른 예약 (같은 시간에 코트 여러 면) */
 const sameCourt = (a, b) => !a || !b || String(a).replace(/\s/g, "") === String(b).replace(/\s/g, "");
 function sameEv(it) { const p = normPlace(it.place); return events.find(e => e.date === it.date && e.start === it.start && normPlace(e.place) === p && sameCourt(e.court, it.court)) || null; }
+/* 이름 앞에 찌꺼기 한두 글자가 붙은 것 떼기: '깨내곡'인데 같은 사진에 '내곡'이 있거나 내가 쓰던 이름이 '내곡'이면 '내곡'.
+   글자를 바꾸지는 않고, 앞에 붙은 것만 뗀다 */
+function ocrTrimPlaces(list) {
+  const names = [...new Set(list.map(it => normPlace(it.place)).concat(events.map(e => normPlace(e.place))).filter(n => n.length >= 2))];
+  list.forEach(it => {
+    const p = normPlace(it.place);
+    const c = names.filter(n => n !== p && p.endsWith(n) && p.length - n.length <= 2).sort((a, b) => b.length - a.length)[0];
+    if (c) it.place = c;
+  });
+  return list;
+}
 /* 사진에 없는 칸(유형·인원·캔볼 값·메모)은 같은 테니스장의 가장 최근 내 일정에서 */
 function ocrBase(it) {
   const p = normPlace(it.place);
@@ -1492,7 +1515,7 @@ async function startOcr(files) {
   if (!el("dlg-ocr").open) el("dlg-ocr").showModal();
   try {
     const seen = new Set();
-    OCR = ocrParse(await ocrText(files)).filter(it => { const k = [it.place, it.date, it.start, it.court].join("|"); if (seen.has(k)) return false; seen.add(k); return true; });
+    OCR = ocrTrimPlaces(ocrParse(await ocrText(files))).filter(it => { const k = [it.place, it.date, it.start, it.court].join("|"); if (seen.has(k)) return false; seen.add(k); return true; });
     OCR.forEach(it => { ocrFee(it); ocrFlags(it); });
   } catch (err) { OCR = []; OCR_ERR = err && err.message || "사진을 읽지 못했어요."; }
   OCR_BUSY = false; renderOcr();
