@@ -19,8 +19,8 @@
 <!-- 폰트는 화면 그리기를 막지 않게 뒤에서 받는다 -->
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap" media="print" onload="this.media='all'">
 <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap"></noscript>
-<link rel="stylesheet" href="../shared/tokens.css?v=71fcc833">
-<link rel="stylesheet" href="../shared/ui.css?v=71fcc833">
+<link rel="stylesheet" href="../shared/tokens.css?v=ef7b0665">
+<link rel="stylesheet" href="../shared/ui.css?v=ef7b0665">
 <style>
   /* 캘린더에만 쓰는 모양. 공통은 /shared/tokens.css, /shared/ui.css */
 
@@ -78,7 +78,7 @@
   button.pp.paid { background: var(--tint); color: var(--tint-fg); box-shadow: none; }
   button.pp.paid::before { content: "✓ "; font-weight: 700; }
   .empty { background: var(--soft); border-radius: 16px; padding: 24px 16px; text-align: center; color: var(--fg2); }
-  .pastbtn { justify-self: center; border: 0; background: var(--soft); color: var(--fg2); font-size: 12px; font-weight: 500; padding: 8px 16px; border-radius: 999px; }
+  .pastbtn { justify-self: center; border: 0; background: #fff; box-shadow: inset 0 0 0 1px var(--line2); color: var(--fg); font-size: 12px; font-weight: 500; padding: 8px 16px; border-radius: 999px; }
   .row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
   .row.court-row { grid-template-columns: 1fr 96px; }
 
@@ -279,7 +279,6 @@
   .rules li i { font-style: normal; flex: none; }
   .own-pick { display: grid; gap: var(--s2); }
   .own-pick .opt { justify-self: start; }
-  .btn.wide { width: 100%; height: 46px; border-radius: var(--r-card); font-size: 14px; }
   .btn.del-all { background: var(--soft); color: #C5221F; }
   /* 참여 링크로 들어온 화면 (미리보기 → 로그인 → 처음 설정 → 참여 확인) */
   .land { position: fixed; inset: 0; z-index: 50; background: var(--bg); overflow-y: auto; display: grid; place-items: center; padding: max(24px, env(safe-area-inset-top, 0px)) 20px max(24px, env(safe-area-inset-bottom, 0px)); }
@@ -654,10 +653,10 @@ import {
   reauthenticateWithPopup, reauthenticateWithRedirect, deleteUser,
   onAuthStateChanged, signOut, setPersistence, browserLocalPersistence
 } from "https://www.gstatic.com/firebasejs/11.3.1/firebase-auth.js";
-import { auth } from "../shared/firebase.js?v=71fcc833";
-import { esc, el, toast, errText, mountLocalNotes } from "../shared/ui.js?v=71fcc833";
-import * as store from "../shared/store.js?v=71fcc833";
-import { googleProvider, signInGoogle } from "../shared/auth.js?v=71fcc833";
+import { auth } from "../shared/firebase.js?v=ef7b0665";
+import { esc, el, toast, errText, mountLocalNotes } from "../shared/ui.js?v=ef7b0665";
+import * as store from "../shared/store.js?v=ef7b0665";
+import { googleProvider, signInGoogle } from "../shared/auth.js?v=ef7b0665";
 
 
 /* 캘린더 주인 = 로그인한 사람. 설정에서 고른 이름·성별이 들어간다.
@@ -1274,7 +1273,7 @@ el("v-body").addEventListener("click", e => {
   if (e.target.closest("[data-vmypay]")) toggleMyPaid(ev);
 });
 /* 대진 짜기: 대진 앱 새 대진 화면을 이 일정 값으로 채워 연다 */
-const BRACKET_URL = "https://da-seul-source.github.io/tennis-bracket/";
+const BRACKET_URL = location.origin + "/bracket/";
 function bracketLink(ev) {
   const q = [["new", "1"], ["src", "tc:" + ev.id]];
   const add = (k, v) => { if (v) q.push([k, v]); };
