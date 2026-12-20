@@ -265,6 +265,7 @@
   .oc-ed .acts .lnk { border: 0; background: none; padding: 4px 2px; font-size: 12px; font-weight: 500; color: var(--accent-text); }
   .oc-ed .acts .btn { margin-left: auto; height: 38px; padding: 0 18px; }
   .oc-wait { padding: 36px 0; text-align: center; color: var(--fg2); font-size: 14px; line-height: 1.6; }
+  #dlg-ocr .sh-foot .btn:not(.primary) { color: var(--fg); }   /* 회색 글씨는 눌리지 않는 버튼처럼 보인다 */
   .oc-fail { padding: 20px 0 4px; display: grid; gap: 12px; }
   .oc-fail b { font-size: 16px; }
   .oc-fail p { margin: 0; font-size: 13px; color: var(--fg2); line-height: 1.55; }
@@ -391,6 +392,7 @@
     <div class="sh-foot">
       <button type="button" class="btn" id="oc-again">다른 사진</button>
       <span class="sp"></span>
+      <button type="button" class="btn" id="oc-hand" hidden>직접 입력</button>
       <button type="button" class="btn primary" id="oc-go">등록</button>
     </div>
   </div>
@@ -1310,7 +1312,7 @@ document.addEventListener("click", e => { if (e.target.closest("[data-vclose]"))
    특정 화면에 맞춘 규칙이 아니라, 시간(18:00~20:00, 오후 8:00 - 오후 10:00, 19시~21시)이 있는 줄마다 한 건으로 본다 (ocrParse).
    사진은 밖으로 보내지 않는다. 인식 파일(한글 약 7MB)은 처음 한 번 받는다. */
 const TESS = "https://cdn.jsdelivr.net/npm/";
-let OCR = [], OCR_BUSY = false, OCR_OPEN = null, OCR_ERR = "", OCR_BACK = false;
+let OCR = [], OCR_BUSY = false, OCR_OPEN = null, OCR_ERR = "", OCR_BACK = false, OCR_FILES = [];
 function loadTess() {
   if (window.Tesseract) return Promise.resolve();
   return new Promise((ok, no) => {
@@ -1424,7 +1426,7 @@ function ocrBase(it) {
 async function startOcr(files) {
   if (!files.length) return;
   if (el("dlg").open) el("dlg").close();
-  OCR = []; OCR_BUSY = true; OCR_OPEN = null; OCR_ERR = ""; renderOcr();
+  OCR = []; OCR_BUSY = true; OCR_OPEN = null; OCR_ERR = ""; OCR_FILES = files; renderOcr();
   if (!el("dlg-ocr").open) el("dlg-ocr").showModal();
   try {
     const seen = new Set();
@@ -1435,6 +1437,7 @@ async function startOcr(files) {
 }
 function renderOcr() {
   const go = el("oc-go"), body = el("oc-body");
+  el("oc-hand").hidden = true; el("oc-again").hidden = false; delete go.dataset.mode;
   if (OCR_BUSY) {
     body.innerHTML = '<div class="oc-wait">사진 읽는 중…<br><small>처음 한 번은 인식 파일을 받느라 조금 더 걸려요.</small></div>';
     go.hidden = true; return;
@@ -1442,13 +1445,15 @@ function renderOcr() {
   // 못 읽음: 인식 도구를 못 받았거나(인터넷) 한 건도 못 찾음 → 다른 사진 / 직접 입력
   if (!OCR.length) {
     body.innerHTML = OCR_ERR
-      ? '<div class="oc-fail"><b>사진을 읽지 못했어요</b><p>' + esc(OCR_ERR) + ' 인터넷 연결을 확인하고 [다른 사진]으로 다시 시도해 주세요.</p></div>'
+      ? '<div class="oc-fail"><b>사진을 읽지 못했어요</b><p>' + esc(OCR_ERR) + ' 인터넷 연결을 확인하고 [다시 시도]를 눌러 주세요.</p></div>'
       : '<div class="oc-fail"><b>이 사진에서는 예약을 못 찾았어요</b><p>이렇게 찍으면 잘 읽혀요.</p>' +
         '<ul><li>예약 앱·사이트의 <span class="hl">예약 내역 화면을 캡처</span>해요.</li><li>날짜와 시간(예: 18:00~20:00)이 보이게 해요.</li><li>엑셀 표나 모니터를 폰으로 찍은 사진은 잘 안 읽혀요.</li></ul>' +
         '<p>안 되면 [직접 입력]으로 넣어 주세요.</p></div>';
-    go.hidden = false; go.disabled = false; go.textContent = "직접 입력"; go.dataset.hand = "1"; return;
+    // 실패하면 주 버튼은 다른 사진(인터넷 문제면 다시 시도), 바로 옆에 직접 입력
+    el("oc-again").hidden = true; el("oc-hand").hidden = false;
+    go.hidden = false; go.disabled = false; go.dataset.mode = OCR_ERR ? "retry" : "again"; go.textContent = OCR_ERR ? "다시 시도" : "다른 사진";
+    return;
   }
-  delete go.dataset.hand;
   const miss = t => '<span class="miss">' + t + '</span>';
   const fld = (k, lab, type, v, extra) => '<div class="fld"><label for="oc-' + k + '">' + lab + '</label><input id="oc-' + k + '" type="' + type + '" value="' + esc(v == null ? "" : String(v)) + '"' + (extra || "") + '></div>';
   const nNeed = OCR.filter(it => it.need).length;
@@ -1498,6 +1503,7 @@ el("ad-photo").addEventListener("click", () => { el("f-ocr-file").value = ""; el
 el("f-ocr-file").addEventListener("change", e => { const f = Array.from(e.target.files || []); if (!f.length) return; if (el("dlg-add").open) el("dlg-add").close(); startOcr(f); });
 el("oc-again").addEventListener("click", () => { el("f-ocr-file").value = ""; el("f-ocr-file").click(); });
 el("oc-x").addEventListener("click", () => el("dlg-ocr").close());
+el("oc-hand").addEventListener("click", () => { el("dlg-ocr").close(); openForm(selDate); });
 el("oc-body").addEventListener("change", e => {
   const c = e.target.closest("[data-oc]");
   if (c) { OCR[+c.dataset.oc].on = c.checked; renderOcr(); }
@@ -1525,7 +1531,9 @@ el("oc-body").addEventListener("click", e => {
   }
 });
 el("oc-go").addEventListener("click", () => {
-  if (el("oc-go").dataset.hand) { el("dlg-ocr").close(); openForm(selDate); return; }
+  const mode = el("oc-go").dataset.mode;
+  if (mode === "again") { el("f-ocr-file").value = ""; el("f-ocr-file").click(); return; }
+  if (mode === "retry") { startOcr(OCR_FILES); return; }
   ocrCommit();
   const list = OCR.filter(it => it.on);
   if (!list.length) return;
