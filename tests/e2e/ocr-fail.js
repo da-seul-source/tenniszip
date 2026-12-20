@@ -22,7 +22,7 @@ let ok = 0, fail = 0; const t = (c, m) => { if (c) ok++; else { fail++; console.
   }
   let p = await page(true);
   await p.click('#fab'); await p.waitForTimeout(300); await p.screenshot({ path: O + '/1-add-tip.png' });
-  t(/예약 내역 캡처가 가장 잘 읽혀요/.test(await p.textContent('#dlg-add')), 'tip');
+  t(/테니스장·날짜·시간이 보이는 예약 화면/.test(await p.textContent('#dlg-add')), 'tip');
   await p.setInputFiles('#f-ocr-file', IMG); await p.waitForSelector('.oc-fail', { timeout: 120000 }); await p.waitForTimeout(300);
   await p.screenshot({ path: O + '/2-none.png' });
   t(/못 찾았어요/.test(await p.textContent('#oc-body')) && await p.textContent('#oc-go') === '직접 입력', 'none');

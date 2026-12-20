@@ -55,6 +55,14 @@ let ok = 0, fail = 0; const t = (c, m) => { if (c) ok++; else { fail++; console.
   await shot('5b-bad-time');
   await p.click('[data-ocopen="3"]'); await p.fill('#oc-start', '19:00'); await p.fill('#oc-end', '21:00'); await p.click('[data-ocdone="3"]');
   t(/\[v\]/.test((await rows())[3]), 'time fixed');
+  // 금액을 못 읽은 것처럼 비우면: 같은 테니스장 지난 코트비로 채우고 빨갛게. 새로 적으면 해제
+  await p.click('[data-ocopen="0"]'); await p.fill('#oc-fee', ''); await p.click('[data-ocdone="0"]');
+  let r0 = await p.$eval('.oc-row:nth-child(1) .oc-main span', e => e.innerHTML); t(/class="miss">20,000원/.test(r0), 'fee guessed ' + r0);
+  await shot('5c-fee-guess');
+  await p.click('[data-ocopen="0"]'); await p.click('[data-ocdone="0"]');
+  r0 = await p.$eval('.oc-row:nth-child(1) .oc-main span', e => e.innerHTML); t(/class="miss">20,000원/.test(r0), 'fee still red ' + r0);
+  await p.click('[data-ocopen="0"]'); await p.fill('#oc-fee', '18000'); await p.click('[data-ocdone="0"]');
+  r0 = await p.$eval('.oc-row:nth-child(1) .oc-main span', e => e.innerHTML); t(!/miss/.test(r0) && /18,000원/.test(r0), 'fee typed ' + r0);
   await p.click('#oc-go'); await p.waitForTimeout(900); await shot('6-after-bulk');
   const st = await p.evaluate(() => JSON.parse(localStorage.getItem('__store')).filter(x => x[0].includes('/events/')).map(x => x[1]));
   console.log(st.map(e => [e.date, e.start, e.place, e.court, e.courtFee, e.gameType, e.capF + '/' + e.capM, e.ballPrice, e.hosts.join(), e.ballOwners.join(), e.participants.map(q => q.name).join()].join(' ')).join('\n'));
