@@ -1,0 +1,7 @@
+{
+  "name": "tenniszip-rules-test",
+  "private": true,
+  "description": "firestore.rules 보안 규칙 테스트 (에뮬레이터)",
+  "scripts": { "test": "firebase emulators:exec --only firestore --project demo-tz \"node rules.test.mjs\"" },
+  "dependencies": { "@firebase/rules-unit-testing": "^3.0.4", "firebase": "^10.14.1", "firebase-tools": "^13.35.1" }
+}

@@ -1,0 +1,25 @@
+# 테스트
+
+배포 전에 돌려서 깨진 게 없는지 본다. (사이트에는 안 쓰이는 파일)
+
+## 화면 흐름 테스트 + 화면 비교
+
+```
+bash tests/run.sh
+```
+
+- `e2e/*.js` — Playwright 로 실제 앱(cal/index.html)을 열어 누르고 확인한다. 진짜 Firebase 대신 `e2e/fake-fs3.js`(Firestore), `fake-auth-g.js`(로그인), `fake-app.js` 를 끼운다.
+  - `sh*.js` 공유 일정(참여 링크, 동명이인, 이름 바꾸기, 합치기, 새 기능 안내, `//` 주소)
+  - `gcal-cal`, `gl2`, `gdel`, `gchip-run` 구글 캘린더 연동 / `guest` 로그인 안 함 / `au2` 새 버전 자동 새로고침
+- 각 줄이 `errors []` 이거나 `N ok, 0 fail` 이면 통과.
+- 마지막 줄은 주요 화면 스크린샷을 `vis-before/` 와 비교한다. `same` 이면 그대로. 일부러 화면을 바꿨으면 `out/vis-now/` 의 새 사진을 `vis-before/` 로 옮긴다.
+- 필요한 것: node, playwright(크로미움), python3 + Pillow. 저장소를 `localhost:8765` 로 띄운다(없으면 run.sh 가 띄움).
+
+## 보안 규칙 테스트 (firestore.rules)
+
+```
+cd tests/rules && npm install && npm test
+```
+
+Firestore 에뮬레이터(포트 8089)에서 규칙을 확인한다. `N ok, 0 fail` 이면 통과.
+규칙을 바꿨으면 통과한 뒤 이용자가 Firebase 콘솔(운영 tennis-cal-96495, 개발 tenniszip-dev)에 직접 붙여 넣는다.

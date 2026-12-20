@@ -1,0 +1,4 @@
+tests/out/
+tests/rules/node_modules/
+tests/rules/*.log
+tests/rules/package-lock.json
