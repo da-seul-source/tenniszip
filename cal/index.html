@@ -252,6 +252,7 @@
   .oc-main b { font-size: 15px; font-weight: 700; }
   .oc-main span { font-size: 13px; color: var(--fg2); }
   .oc-main .miss { color: var(--sun); font-weight: 700; }
+  .oc-raw { border: 0; background: none; padding: 0; font: inherit; color: var(--accent-text); text-decoration: underline; }
   .oc-go { flex: none; font-size: 12px; font-weight: 500; color: var(--fg2); background: var(--soft); border: 0; border-radius: var(--r-pill); padding: 6px 12px; font-family: inherit; }
   .oc-tag { font-size: 11px; font-weight: 700; border-radius: var(--r-pill); padding: 1px 8px; margin-left: 6px; vertical-align: 2px; }
   .oc-tag.warn { color: var(--sun); background: color-mix(in srgb, var(--sun) 12%, transparent); }
@@ -1314,6 +1315,8 @@ document.addEventListener("click", e => { if (e.target.closest("[data-vclose]"))
    특정 화면에 맞춘 규칙이 아니라, 시간(18:00~20:00, 오후 8:00 - 오후 10:00, 19시~21시)이 있는 줄마다 한 건으로 본다 (ocrParse).
    사진은 밖으로 보내지 않는다. 인식 파일(한글 약 7MB)은 처음 한 번 받는다. */
 const TESS = "https://cdn.jsdelivr.net/npm/";
+let OCR_RAW = "";   // 개발계에서만: 읽은 글자 그대로 복사해 볼 수 있게
+const OCR_DEV = /^dev\.|^localhost$|^127\./.test(location.hostname);
 let OCR = [], OCR_BUSY = false, OCR_OPEN = null, OCR_ERR = "", OCR_BACK = false, OCR_FILES = [];
 function loadTess() {
   if (window.Tesseract) return Promise.resolve();
@@ -1391,6 +1394,7 @@ async function ocrText(files) {
       }
       t += "\n" + lines.join("\n");
     }
+    OCR_RAW = t;
     return t;
   }
   finally { w.terminate(); if (we) we.terminate(); }
@@ -1431,7 +1435,7 @@ function ocrTime(l) {
 }
 function ocrParse(text) {
   // 한글 사이에 낀 띄어쓰기는 붙인다 (인식 모델이 "잠 실 유 수 지"처럼 띄워 읽는다)
-  const L = text.split("\n").map(x => x.replace(/\s+/g, " ").split(" ").reduce((a, w) => { const n = a.length; if (n && /^\d+$/.test(a[n - 1]) && /^[월일시분면번]$/.test(w)) { a[n - 1] = Object.assign(new String(a[n - 1] + w), { glue: false }); return a; }   // '7 월' → '7월' (뒤 이름에 붙지 않게)
+  const L = text.split("\n").map(x => x.replace(/\s+/g, " ").split(" ").reduce((a, w) => { const n = a.length; if (n && /\d$/.test(a[n - 1]) && /^[월일시분면번]$/.test(w)) { a[n - 1] = Object.assign(new String(a[n - 1] + w), { glue: false }); return a; }   // '7 월'·'(7 월' → '7월' (뒤 이름에 붙지 않게)
     if (n && /^[가-힣]$/.test(a[n - 1].slice(-1)) && /^[가-힣]/.test(w) && a[n - 1].glue) { a[n - 1] = Object.assign(new String(a[n - 1] + w), { glue: w.length === 1 }); } else a.push(Object.assign(new String(w), { glue: /^[가-힣]$/.test(w) })); return a; }, []).join(" ").trim()).filter(Boolean).map(fixTime);
   const T = L.map(ocrTime);
   // 사진에 '20:00 ~ 22:00' 꼴 시간이 있으면 '18시~20시' 꼴은 안내 문구(운영 시간)로 보고 뺀다
@@ -1515,7 +1519,7 @@ function ocrBase(it) {
 async function startOcr(files) {
   if (!files.length) return;
   if (el("dlg").open) el("dlg").close();
-  OCR = []; OCR_BUSY = true; OCR_OPEN = null; OCR_ERR = ""; OCR_FILES = files; renderOcr();
+  OCR = []; OCR_RAW = ""; OCR_BUSY = true; OCR_OPEN = null; OCR_ERR = ""; OCR_FILES = files; renderOcr();
   if (!el("dlg-ocr").open) el("dlg-ocr").showModal();
   try {
     const seen = new Set();
@@ -1537,7 +1541,8 @@ function renderOcr() {
       ? '<div class="oc-fail"><b>사진을 읽지 못했어요</b><p>' + esc(OCR_ERR) + ' 인터넷 연결을 확인하고 [다시 시도]를 눌러 주세요.</p></div>'
       : '<div class="oc-fail"><b>이 사진에서는 예약을 못 찾았어요</b><p>이렇게 찍으면 잘 읽혀요.</p>' +
         '<ul><li>예약 앱·사이트의 <span class="hl">예약 내역 화면을 캡처</span>해요.</li><li>날짜와 시간(예: 18:00~20:00)이 보이게 해요.</li><li>엑셀 표나 모니터를 폰으로 찍은 사진은 잘 안 읽혀요.</li></ul>' +
-        '<p>안 되면 [직접 입력]으로 넣어 주세요.</p></div>';
+        '<p>안 되면 [직접 입력]으로 넣어 주세요.</p></div>' +
+        (OCR_DEV && OCR_RAW ? '<p class="oc-note"><button type="button" class="oc-raw" data-ocraw>읽은 글자 복사 (개발계에서만 보여요)</button></p>' : "");
     // 실패하면 주 버튼은 다른 사진(인터넷 문제면 다시 시도), 보조 버튼은 직접 입력 (다른 모달처럼 보조는 왼쪽)
     el("oc-again").hidden = true; el("oc-hand").hidden = false;
     go.hidden = false; go.disabled = false; go.dataset.mode = OCR_ERR ? "retry" : "again"; go.textContent = OCR_ERR ? "다시 시도" : "다른 사진 넣기";
@@ -1565,7 +1570,7 @@ function renderOcr() {
     return '<div class="oc-row">' + box +
       '<button type="button" class="oc-main" data-ocopen="' + i + '"><b>' + (it.place ? esc(it.place) : miss("테니스장?")) + court + tag + '</b>' +
       '<span>' + when + (it.feeGuess ? " · " + miss(it.fee ? won(it.fee) : "코트비?") : it.fee ? " · " + won(it.fee) : it.free ? " · 무료" : "") + '</span></button><button type="button" class="oc-go" data-ocopen="' + i + '">수정</button></div>';
-  }).join("") + '</div><p class="oc-note">잘못 읽은 칸이 있으면 [수정]을 눌러 고쳐요. 예약자·캔볼은 나, 유형은 ' + (ME_GENDER === "M" ? "남복" : "여복") + ', 인원은 2시간 4명·3시간 6명·4시간 8명으로 넣어요. 참석자는 등록한 뒤 일정에서 추가해요.</p>';
+  }).join("") + '</div>' + (OCR_DEV && OCR_RAW ? '<p class="oc-note"><button type="button" class="oc-raw" data-ocraw>읽은 글자 복사 (개발계에서만 보여요)</button></p>' : "") + '<p class="oc-note">잘못 읽은 칸이 있으면 [수정]을 눌러 고쳐요. 예약자·캔볼은 나, 유형은 ' + (ME_GENDER === "M" ? "남복" : "여복") + ', 인원은 2시간 4명·3시간 6명·4시간 8명으로 넣어요. 참석자는 등록한 뒤 일정에서 추가해요.</p>';
   const n = OCR.filter(it => it.on).length;
   go.hidden = false; go.disabled = !n; go.textContent = n ? "선택한 " + n + "건 등록" : "등록";
 }
@@ -1608,6 +1613,7 @@ function ocrCommit() {
   OCR_OPEN = null;
 }
 el("oc-body").addEventListener("click", e => {
+  if (e.target.closest("[data-ocraw]")) { navigator.clipboard.writeText(OCR_RAW).then(() => toast("읽은 글자를 복사했어요."), () => toast("복사하지 못했어요.", true)); return; }
   // 빠진 예약 직접 입력: 등록 폼을 닫으면 (등록했든 안 했든) 찾은 예약 목록으로 돌아온다
   if (e.target.closest("[data-ochand]")) { ocrCommit(); el("dlg-ocr").close(); openForm(selDate); OCR_BACK = true; return; }
   const d = e.target.closest("[data-ocdone]");
