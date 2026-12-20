@@ -1394,9 +1394,12 @@ function ocrParse(text) {
   });
   return out;
 }
-/* 확인 필요 = 날짜나 테니스장을 못 읽음. 이미 있음 = 내 캘린더에 같은 날·시작·테니스장. 둘 다 아니면 체크를 켠다 */
+/* 확인 필요 = 날짜나 테니스장을 못 읽음, 또는 시간이 이상함(시작이 종료보다 늦거나 같음, 1시간 미만, 4시간 초과).
+   이미 있음 = 내 캘린더에 같은 날·시작·테니스장(코트가 둘 다 있으면 코트도). 둘 다 아니면 체크를 켠다 */
+function ocrBadTime(it) { const a = toMin(it.start), b = toMin(it.end); return a === null || b === null || b - a < 60 || b - a > 240; }
 function ocrFlags(it) {
-  it.need = !it.date || !it.place;
+  it.badTime = ocrBadTime(it);
+  it.need = !it.date || !it.place || it.badTime;
   it.dup = !it.need && !!sameEv(it);
   it.on = !it.need && !it.dup;
 }
@@ -1444,7 +1447,8 @@ function renderOcr() {
       '</div></div>';
     const tag = it.need ? '<span class="oc-tag warn">확인 필요</span>' : it.dup ? '<span class="oc-tag dup">이미 있음</span>' : "";
     const court = it.court ? " " + esc(it.court) : "";
-    const when = it.date ? dateShort(it.date) + " " + it.start + "–" + it.end : miss("날짜?") + " " + it.start + "–" + it.end;
+    const tm = it.badTime ? miss(it.start + "–" + it.end) : it.start + "–" + it.end;
+    const when = (it.date ? dateShort(it.date) : miss("날짜?")) + " " + tm;
     return '<div class="oc-row">' + box +
       '<button type="button" class="oc-main" data-ocopen="' + i + '"><b>' + (it.place ? esc(it.place) : miss("테니스장?")) + court + tag + '</b>' +
       '<span>' + when + (it.fee ? " · " + won(it.fee) : "") + '</span></button><span class="oc-go" aria-hidden="true">✎</span></div>';
@@ -1493,7 +1497,7 @@ el("oc-body").addEventListener("click", e => {
   const o = e.target.closest("[data-ocopen]");
   if (o) {
     ocrCommit(); OCR_OPEN = +o.dataset.ocopen; renderOcr();
-    const it = OCR[OCR_OPEN]; el(!it.place ? "oc-place" : !it.date ? "oc-date" : "oc-court").focus();
+    const it = OCR[OCR_OPEN]; el(!it.place ? "oc-place" : !it.date ? "oc-date" : it.badTime ? "oc-start" : "oc-court").focus();
     return;
   }
 });

@@ -42,6 +42,14 @@ let ok = 0, fail = 0; const t = (c, m) => { if (c) ok++; else { fail++; console.
   await p.click('[data-ocopen="3"]'); await p.fill('#oc-place', ''); await p.click('[data-ocdone="3"]');
   const r4 = await rows(); t(/확인 필요/.test(r4[3]) && /\[ \]/.test(r4[3]), 'need ' + r4[3]);
   await p.click('[data-ocopen="3"]'); await p.fill('#oc-place', '내곡테니스장'); await p.click('[data-ocdone="3"]');
+  // 시간이 이상하면 확인 필요: 시작이 종료보다 늦음 / 1시간 미만 / 4시간 초과
+  for (const [st, en] of [['21:00', '19:00'], ['19:00', '19:30'], ['17:00', '21:30']]) {
+    await p.click('[data-ocopen="3"]'); await p.fill('#oc-start', st); await p.fill('#oc-end', en); await p.click('[data-ocdone="3"]');
+    const r = (await rows())[3]; t(/확인 필요/.test(r) && /\[ \]/.test(r), 'bad time ' + st + '-' + en + ' ' + r);
+  }
+  await shot('5b-bad-time');
+  await p.click('[data-ocopen="3"]'); await p.fill('#oc-start', '19:00'); await p.fill('#oc-end', '21:00'); await p.click('[data-ocdone="3"]');
+  t(/\[v\]/.test((await rows())[3]), 'time fixed');
   await p.click('#oc-go'); await p.waitForTimeout(900); await shot('6-after-bulk');
   const st = await p.evaluate(() => JSON.parse(localStorage.getItem('__store')).filter(x => x[0].includes('/events/')).map(x => x[1]));
   console.log(st.map(e => [e.date, e.start, e.place, e.court, e.courtFee, e.gameType, e.capF + '/' + e.capM, e.ballPrice, e.hosts.join(), e.ballOwners.join(), e.participants.map(q => q.name).join()].join(' ')).join('\n'));
