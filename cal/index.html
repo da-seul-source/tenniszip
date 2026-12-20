@@ -1350,13 +1350,21 @@ async function ocrText(files) {
   });
   const w = await window.Tesseract.createWorker("kor", 1, opt("kor/4.0.0"));   // 큰 모델(약 7MB, 처음 한 번): 작은 모델(1.6MB)은 18:00 을 12:00 으로 읽는 등 숫자를 틀렸다
   let we = null;
-  const reread = async (f, bb) => {
+  const reread = async (f, bb, len) => {
     if (!we) {
       we = await window.Tesseract.createWorker("eng", 1, opt("eng/4.0.0_best_int"));
       await we.setParameters({ tessedit_char_whitelist: "ABCDEFGH0123456789", tessedit_pageseg_mode: "8" });
     }
     const pd = 8, r = await we.recognize(f, { rectangle: { left: Math.max(0, bb.x0 - pd), top: Math.max(0, bb.y0 - pd), width: bb.x1 - bb.x0 + 2 * pd, height: bb.y1 - bb.y0 + 2 * pd } });
-    const t = r.data.text.trim(); return /^[A-H0-9]{1,2}$/.test(t) ? t : "";
+    const t = r.data.text.trim(); return /^[A-H0-9]{1,2}$/.test(t) && t.length === len ? t : "";   // 한 글자였으면 한 글자만 (B를 'BH'로 읽은 것 막기)
+  };
+  /* 줄 전체를 자신 없게 읽었으면(평균 확신도 70 미만) 그 줄만 잘라 한 줄 모드로 다시 읽고, 더 자신 있으면 그걸 쓴다
+     (폰에서 '마루공원 테니스장 2면 (조명)'을 '마 루 왼 티 | .'로 읽은 것) */
+  const avgConf = ws => ws.length ? ws.reduce((a, x) => a + x.confidence * x.text.length, 0) / ws.reduce((a, x) => a + x.text.length, 0) : 0;
+  const reLine = async (f, bb) => {
+    const pd = 6, r = await w.recognize(f, { tessedit_pageseg_mode: "7", rectangle: { left: Math.max(0, bb.x0 - pd), top: Math.max(0, bb.y0 - pd), width: bb.x1 - bb.x0 + 2 * pd, height: bb.y1 - bb.y0 + 2 * pd } }, { blocks: true });
+    const ws = []; for (const b of r.data.blocks || []) for (const pg of b.paragraphs) for (const ln of pg.lines) ws.push(...ln.words);
+    return ws;
   };
   const reKor = async (f, bb) => {   // 한 글자 모드(10)는 이번 한 번만 (끝나면 원래 설정으로 돌아감)
     const pd = 6, r = await w.recognize(f, { tessedit_pageseg_mode: "10", rectangle: { left: Math.max(0, bb.x0 - pd), top: Math.max(0, bb.y0 - pd), width: bb.x1 - bb.x0 + 2 * pd, height: bb.y1 - bb.y0 + 2 * pd } });
@@ -1369,7 +1377,11 @@ async function ocrText(files) {
       const r = await w.recognize(f, {}, { blocks: true });
       const lines = [];
       for (const b of r.data.blocks || []) for (const pg of b.paragraphs) for (const ln of pg.lines) {
-        const ws = ln.words, out = [];
+        let ws = ln.words; const out = [];
+        if (ws.some(x => /[가-힣]/.test(x.text)) && avgConf(ws) < 70) {
+          const v = await reLine(f, ln.bbox).catch(() => []);
+          if (v.length && avgConf(v) > avgConf(ws) + 10) ws = v;
+        }
         for (let i = 0; i < ws.length; i++) {
           let x = ws[i].text;
           // 사진·배지(D-27)를 글자로 읽은 찌꺼기: 한글인데 확신도가 아주 낮은 것은 버린다 (진짜 글자는 낮아도 30 넘음)
@@ -1385,7 +1397,7 @@ async function ocrText(files) {
           if (m && (m[3] ? COURT_TAIL.test(m[3]) : ws[i + 1] && COURT_TAIL.test(ws[i + 1].text))) {
             const sy = (ws[i].symbols || []).slice(m[1].length, m[1].length + m[2].length);
             const bb = sy.length ? { x0: Math.min(...sy.map(s => s.bbox.x0)), y0: Math.min(...sy.map(s => s.bbox.y0)), x1: Math.max(...sy.map(s => s.bbox.x1)), y1: Math.max(...sy.map(s => s.bbox.y1)) } : ws[i].bbox;
-            const v = await reread(f, bb).catch(() => "");
+            const v = await reread(f, bb, m[2].length).catch(() => "");
             if (v) x = m[1] + v + m[3];
           }
           out.push(x);
