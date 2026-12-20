@@ -1420,11 +1420,12 @@ function guessYear(mo, d) {
   const back = (parse(t) - parse(k)) / 864e5;
   return back > 31 ? y + 1 : y;
 }
+/* 테니스장 이름은 앞의 한글 한 단어까지 본다: 난지 한강공원 테니스장, 동부 도로사업소 테니스장, 서울에너지공사 목동 테니스장 */
 /* 어떤 예약 화면이든: '시작~종료 시간'이 있는 줄을 한 건으로 본다.
    한 건의 범위 = 그 시간 줄 위로 가장 가까운 테니스장 이름 줄부터, 다음 건이 시작하기 전까지.
    - 테니스장·날짜: 시간 줄 → 범위 안 위 줄 → 아래 줄 → 그래도 없으면 앞에서 마지막으로 본 값 (날짜 머리글 아래 코트 여러 개)
    - 코트·금액: 시간 줄 → 범위 안 아래 줄 → 위 줄. 코트는 없거나 못 읽으면 비운다 */
-const PLACE_RE = /([가-힣A-Za-z0-9]{1,20}\s?(?:테니스장|테니스[가-힣]{0,3}코트|테니스클럽|코트장|체육공원|체육관|체육센터|스포츠센터))/;
+const PLACE_RE = /((?:[가-힣]{2,10}\s)?[가-힣A-Za-z0-9]{1,20}\s?(?:테니스장|테니스\s?(?:실내|야외)?\s?(?:[A-Z]\s?)?코트|테니스클럽|코트장|체육공원|체육관|체육센터|스포츠센터))/;
 const LABEL_RE = /(시설명|시설구분|시설|장소|예약장소|구장|이용시설|예약시설)\s*[:：]?/g;
 const MER = "(오전|오후|AM|PM|am|pm)?";
 const TIME_RE = new RegExp(MER + "\\s*(\\d{1,2})\\s*(?:[:;]\\s*(\\d{2})|시(?:\\s*(\\d{2})\\s*분)?)\\s*[-~〜∼–—]\\s*" + MER + "\\s*(\\d{1,2})\\s*(?:[:;]\\s*(\\d{2})|시(?:\\s*(\\d{2})\\s*분)?)");
@@ -1444,6 +1445,13 @@ function ocrTime(l) {
   if (pm(mer2) && h2 < 12) h2 += 12; if (am(mer2) && h2 === 12) h2 = 0;
   if (h1 > 23 || h2 > 24 || +m1 > 59 || +m2 > 59) return null;
   return { index: m.index, text: m[0], start: pad(h1) + ":" + m1, end: pad(h2 % 24) + ":" + m2, colon: !!(m[3] && m[7]) };
+}
+/* 등록할 테니스장 이름: 끝의 '테니스장'·'테니스코트'는 떼고, 실내·야외는 다른 시설이라 남긴다
+   (내곡테니스장 → 내곡, 계남테니스실내A코트 → 계남 실내, 계남테니스 야외코트 → 계남 야외. 코트 A는 코트 칸으로) */
+function ocrPlaceName(p) {
+  const m = /^(.*?)\s*테니스\s?(실내|야외)?\s?(?:[A-Z]\s?)?코트$/.exec(p);
+  if (m && m[1]) return m[1] + (m[2] ? " " + m[2] : "");
+  return p.replace(/\s*테니스장$/, "") || p;
 }
 function ocrParse(text) {
   // 한글 사이에 낀 띄어쓰기는 붙인다 (인식 모델이 "잠 실 유 수 지"처럼 띄워 읽는다)
@@ -1493,7 +1501,7 @@ function ocrParse(text) {
     // 등록할 땐 끝의 "테니스장"·"테니스코트"는 뗀다 (내곡테니스장 → 내곡)
     // 취소된 예약은 뺀다
     if (L.slice(s, e).some(l => /예약\s?취소|취소\s?완료|취소됨/.test(l))) return;
-    out.push({ place: p.replace(/\s*(테니스장|테니스[가-힣]{0,3}코트)$/, "") || p, date: d, start: t.start, end: t.end, court: c, fee: Math.max(f, 0), free: f < 0 });
+    out.push({ place: ocrPlaceName(p), date: d, start: t.start, end: t.end, court: c, fee: Math.max(f, 0), free: f < 0 });
   });
   return out;
 }

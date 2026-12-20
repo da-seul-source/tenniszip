@@ -29,13 +29,13 @@ let ok = 0, fail = 0; const t = (c, m) => { if (c) ok++; else { fail++; console.
   await p.waitForSelector('.oc-row, .oc-fail', { timeout: 280000 }); await shot('seoul-list');
   const r = await rows(); console.log(r.join('\n'));
   t(r.length === 4, 'rows ' + r.length + " ('18시~20시' 안내 문구는 예약 아님, 취소 6/8 빠짐, 목록·확인증 같은 예약은 하나로)");
-  t(/^계남 \| 7\/28 .*20:00–22:00 · 19,000원/.test(r[0]), "계남테니스야외코트 → 계남, 앞의 '7월' 뗌 " + r[0]);
+  t(/^계남 야외 \| 7\/28 .*20:00–22:00 · 19,000원/.test(r[0]), "계남테니스야외코트 → 계남 야외, 앞의 7월 뗌 " + r[0]);
   t(/^마루공원 2면 \| 6\/30 .*20:00–22:00 · 10,000원/.test(r[1]), '마루공원 2면 ' + r[1]);
   t(/^월드컵공원 B면 \| 7\/31 .*19:00–21:00 · 10,400원/.test(r[2]), "'7 월 월드컵' 이 '월월드컵' 아님 " + r[2]);
   t(/^난지물재생센터 \| 6\/3 .*15:00–17:00 · 무료/.test(r[3]), '난지 ' + r[3]);
   // 확인증 3장만: 계남 확인증의 '이용회차 (7월계남…' 줄에서 '(7 월'의 '월'이 계남에 붙어 '월계남'이 되던 것
   await p.setInputFiles('#f-ocr-file', process.argv.slice(6)); await p.waitForTimeout(500);
   await p.waitForSelector('.oc-row', { timeout: 280000 }); const r2 = await rows(); console.log(r2.join('\n'));
-  t(r2.length === 3 && r2.every(x => !/^월(계남|월드컵|마루)/.test(x)) && r2.some(x => /^계남 \| 7\/28/.test(x)), '확인증만 3장 ' + r2.join(' / '));
+  t(r2.length === 3 && r2.every(x => !/^월(계남|월드컵|마루)/.test(x)) && r2.some(x => /^계남 야외 \| 7\/28/.test(x)), '확인증만 3장 ' + r2.join(' / '));
   console.log('errors', errs, ok + ' ok, ' + fail + ' fail'); await b.close();
 })();
