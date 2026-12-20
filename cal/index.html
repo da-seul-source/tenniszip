@@ -268,6 +268,7 @@
   .oc-fail { padding: 20px 0 4px; display: grid; gap: 12px; }
   .oc-fail b { font-size: 16px; }
   .oc-fail p { margin: 0; font-size: 13px; color: var(--fg2); line-height: 1.55; }
+  .oc-fail .hl { color: var(--accent-text); }
   .oc-fail ul { margin: 0; padding: 12px 14px 12px 30px; border-radius: var(--r-card); background: var(--soft); font-size: 13px; line-height: 1.7; color: var(--fg); }
   .oc-sum { margin: 0 0 4px; padding: 10px 12px; border-radius: var(--r-card); background: var(--soft); font-size: 13px; line-height: 1.55; color: var(--fg); }
   .oc-sum .lk { border: 0; background: none; padding: 0; font: inherit; font-weight: 700; color: var(--accent-text); text-decoration: underline; }
@@ -372,7 +373,7 @@
     <div class="sh-body">
       <div class="add-pick">
         <button type="button" id="ad-hand"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg></span><span class="t"><b>직접 입력</b><small>테니스장·시간·코트비를 하나씩 적어요.</small></span><span class="go" aria-hidden="true">›</span></button>
-        <button type="button" id="ad-photo"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></span><span class="t"><b>사진으로 넣기</b><small>테니스장·날짜·시간이 보이는 예약 화면을 올리면 한 번에 넣어요.</small></span><span class="go" aria-hidden="true">›</span></button>
+        <button type="button" id="ad-photo"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></span><span class="t"><b>사진으로 넣기</b><small>테니스장·날짜·시간이 보이는 예약 화면을 올리면 한 번에 읽어서 넣어요.</small></span><span class="go" aria-hidden="true">›</span></button>
       </div>
       <input type="file" id="f-ocr-file" accept="image/*" multiple hidden>
     </div>
@@ -1443,7 +1444,7 @@ function renderOcr() {
     body.innerHTML = OCR_ERR
       ? '<div class="oc-fail"><b>사진을 읽지 못했어요</b><p>' + esc(OCR_ERR) + ' 인터넷 연결을 확인하고 [다른 사진]으로 다시 시도해 주세요.</p></div>'
       : '<div class="oc-fail"><b>이 사진에서는 예약을 못 찾았어요</b><p>이렇게 찍으면 잘 읽혀요.</p>' +
-        '<ul><li>예약 앱·사이트의 <b>예약 내역 화면을 캡처</b>해요.</li><li>날짜와 시간(예: 18:00~20:00)이 보이게 해요.</li><li>엑셀 표나 모니터를 폰으로 찍은 사진은 잘 안 읽혀요.</li></ul>' +
+        '<ul><li>예약 앱·사이트의 <span class="hl">예약 내역 화면을 캡처</span>해요.</li><li>날짜와 시간(예: 18:00~20:00)이 보이게 해요.</li><li>엑셀 표나 모니터를 폰으로 찍은 사진은 잘 안 읽혀요.</li></ul>' +
         '<p>안 되면 [직접 입력]으로 넣어 주세요.</p></div>';
     go.hidden = false; go.disabled = false; go.textContent = "직접 입력"; go.dataset.hand = "1"; return;
   }
