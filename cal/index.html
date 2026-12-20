@@ -411,7 +411,10 @@
           <button type="button" data-kind="court" aria-pressed="true">코트</button>
           <button type="button" data-kind="club" aria-pressed="false">행사</button>
         </div>
-        <div class="chips" id="f-tags" hidden></div>
+      </div>
+      <div class="fld" id="f-tags-fld" hidden>
+        <span class="lbl">행사 유형</span>
+        <div class="chips" id="f-tags"></div>
       </div>
       <div class="row court-row">
         <div class="fld"><label for="f-place">테니스장</label><input id="f-place" type="text" placeholder="올림픽공원" maxlength="40" autocomplete="off"></div>
@@ -1649,7 +1652,7 @@ function renderSettle() {
 function renderKind() {
   const club = F.kind === "club";
   document.querySelectorAll("#f-kind [data-kind]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.kind === F.kind)));
-  el("f-tags").hidden = !club;
+  el("f-tags-fld").hidden = !club;
   el("f-tags").innerHTML = CLUB_TAGS.map(t => '<button type="button" class="opt" data-tag="' + t + '" aria-pressed="' + (F.clubTag === t) + '">' + t + '</button>').join("");
   el("f-host-lbl").textContent = club ? "주최" : "예약자";
   el("f-host").hidden = club;
