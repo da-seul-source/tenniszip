@@ -46,7 +46,7 @@ let ok = 0, fail = 0; const t = (c, m) => { if (c) ok++; else { fail++; console.
   // 테니스장을 지우면 확인 필요 + 체크 꺼짐
   await p.click('[data-ocopen="3"]'); await p.fill('#oc-place', ''); await p.click('[data-ocdone="3"]');
   const r4 = await rows(); t(/확인 필요/.test(r4[3]) && /\[ \]/.test(r4[3]), 'need ' + r4[3]);
-  await p.click('[data-ocopen="3"]'); await p.fill('#oc-place', '내곡테니스장'); await p.click('[data-ocdone="3"]');
+  await p.click('[data-ocopen="3"]'); await p.fill('#oc-place', '내곡'); await p.click('[data-ocdone="3"]');
   // 시간이 이상하면 확인 필요: 시작이 종료보다 늦음 / 1시간 미만 / 4시간 초과
   for (const [st, en] of [['21:00', '19:00'], ['19:00', '19:30'], ['17:00', '21:30']]) {
     await p.click('[data-ocopen="3"]'); await p.fill('#oc-start', st); await p.fill('#oc-end', en); await p.click('[data-ocdone="3"]');
@@ -67,6 +67,7 @@ let ok = 0, fail = 0; const t = (c, m) => { if (c) ok++; else { fail++; console.
   const st = await p.evaluate(() => JSON.parse(localStorage.getItem('__store')).filter(x => x[0].includes('/events/')).map(x => x[1]));
   console.log(st.map(e => [e.date, e.start, e.place, e.court, e.courtFee, e.gameType, e.capF + '/' + e.capM, e.ballPrice, e.hosts.join(), e.ballOwners.join(), e.participants.map(q => q.name).join()].join(' ')).join('\n'));
   t(st.length === 2 + 4, 'stored ' + st.length);
+  t(st.filter(e => e.createdAt).every(e => !/테니스장/.test(e.place)) && st.some(e => e.place === '매헌시민의숲'), 'place without 테니스장 ' + st.map(e => e.place));
   const m1 = st.find(e => e.date === '2027-01-01'); t(m1 && m1.court === 'B코트' && m1.gameType === '여복' && m1.capF === 4 && m1.capM === 0 && m1.hosts.join() === '김하늘' && m1.ballOwners.join() === '김하늘', 'defaults ' + JSON.stringify(m1));
   const m2 = st.find(e => e.date === '2026-12-22'); t(m2 && m2.ballPrice === 4000 && m2.memo === '3층 주차', 'from latest same place ' + JSON.stringify(m2 && [m2.ballPrice, m2.memo]));
   console.log('errors', errs, ok + ' ok, ' + fail + ' fail'); await b.close();

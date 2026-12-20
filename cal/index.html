@@ -252,7 +252,7 @@
   .oc-main b { font-size: 15px; font-weight: 700; }
   .oc-main span { font-size: 13px; color: var(--fg2); }
   .oc-main .miss { color: var(--sun); font-weight: 700; }
-  .oc-go { flex: none; font-size: 20px; color: var(--fg3); }
+  .oc-go { flex: none; font-size: 12px; font-weight: 500; color: var(--fg2); background: var(--soft); border: 0; border-radius: var(--r-pill); padding: 6px 12px; font-family: inherit; }
   .oc-tag { font-size: 11px; font-weight: 700; border-radius: var(--r-pill); padding: 1px 8px; margin-left: 6px; vertical-align: 2px; }
   .oc-tag.warn { color: var(--sun); background: color-mix(in srgb, var(--sun) 12%, transparent); }
   .oc-tag.dup { color: var(--fg2); background: var(--soft); }
@@ -1398,7 +1398,8 @@ function ocrParse(text) {
     seen = Math.max(seen, e);
     for (let i = s; i < e; i++) { const dv = date(L[i]); if (dv) lastDate = dv; }
     if (p) lastPlace = p; if (d) lastDate = d;
-    out.push({ place: p, date: d, start: t.start, end: t.end, court: c, fee: f });
+    // 등록할 땐 끝의 "테니스장"·"테니스코트"는 뗀다 (내곡테니스장 → 내곡)
+    out.push({ place: p.replace(/\s*(테니스장|테니스코트)$/, "") || p, date: d, start: t.start, end: t.end, court: c, fee: f });
   });
   return out;
 }
@@ -1474,8 +1475,8 @@ function renderOcr() {
     const when = (it.date ? dateShort(it.date) : miss("날짜?")) + " " + tm;
     return '<div class="oc-row">' + box +
       '<button type="button" class="oc-main" data-ocopen="' + i + '"><b>' + (it.place ? esc(it.place) : miss("테니스장?")) + court + tag + '</b>' +
-      '<span>' + when + (it.feeGuess ? " · " + miss(it.fee ? won(it.fee) : "코트비?") : it.fee ? " · " + won(it.fee) : "") + '</span></button><span class="oc-go" aria-hidden="true">✎</span></div>';
-  }).join("") + '</div><p class="oc-note">잘못 읽은 칸이 있으면 줄을 눌러 고쳐요. 예약자·캔볼은 나, 유형은 ' + (ME_GENDER === "M" ? "남복" : "여복") + ', 인원은 2시간 4명·3시간 6명·4시간 8명으로 넣어요. 참석자는 등록한 뒤 일정에서 추가해요.</p>';
+      '<span>' + when + (it.feeGuess ? " · " + miss(it.fee ? won(it.fee) : "코트비?") : it.fee ? " · " + won(it.fee) : "") + '</span></button><button type="button" class="oc-go" data-ocopen="' + i + '">수정</button></div>';
+  }).join("") + '</div><p class="oc-note">잘못 읽은 칸이 있으면 [수정]을 눌러 고쳐요. 예약자·캔볼은 나, 유형은 ' + (ME_GENDER === "M" ? "남복" : "여복") + ', 인원은 2시간 4명·3시간 6명·4시간 8명으로 넣어요. 참석자는 등록한 뒤 일정에서 추가해요.</p>';
   const n = OCR.filter(it => it.on).length;
   go.hidden = false; go.disabled = !n; go.textContent = n ? "선택한 " + n + "건 등록" : "등록";
 }
