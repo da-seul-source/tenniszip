@@ -10,4 +10,6 @@ for t in gcal-cal gl2 gdel guest au2 gchip-run sh sh2 sh3 sh4 sh5 sh6 sh7 wk cp;
 done
 # 사진으로 넣기: tesseract.js 와 한글 인식 파일이 있는 node_modules 를 OCR_NM 으로 주면 돈다 (사진은 OCR_IMG)
 [ -n "$OCR_NM" ] && [ -n "$OCR_IMG" ] && { printf "== ocr: "; timeout 300 node ocr.js /tmp/ocr-out 1 "$OCR_IMG" 2>&1 | tail -1; printf "== ocr-fail: "; [ -n "$OCR_FAIL_IMG" ] && timeout 300 node ocr-fail.js /tmp/ocrf-out 1 "$OCR_FAIL_IMG" 2>&1 | tail -1; }
+# 서울시 공공예약 화면 3장 (OCR_SEOUL 에 사진 3개를 공백으로)
+[ -n "$OCR_NM" ] && [ -n "$OCR_SEOUL" ] && { printf "== ocr-seoul: "; timeout 400 node ocr-seoul.js /tmp/ocrs-out 1 $OCR_SEOUL 2>&1 | tail -1; }
 rm -rf ../out/vis-now && node vis.js ../out/vis-now >/dev/null && python3 viscmp.py ../vis-before ../out/vis-now
