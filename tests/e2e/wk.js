@@ -1,4 +1,4 @@
-// 달력 한 주 시작(일–토 / 월–일) 설정
+// 달력 시작 요일(일요일 / 월요일) 설정
 const { chromium } = require('playwright'); const fs = require('fs'); const T = __dirname, O = T + '/../out/wk'; fs.mkdirSync(O, { recursive: true });
 (async () => {
   const b = await chromium.launch(); const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 });

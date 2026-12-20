@@ -553,7 +553,7 @@
       <div class="fld"><label for="p-name">이름</label><input id="p-name" type="text" placeholder="정다슬" maxlength="20" autocomplete="off"><small class="hint">참석자 목록에서 '나'로 쓰이는 이름이에요. 다른 사람 캘린더와 똑같이 적어 주세요.</small></div>
       <div class="fld"><span class="lbl">성별</span><div class="gseg" id="p-gender" role="group" aria-label="성별" style="justify-self: start"><button type="button" data-pg="F" aria-pressed="true">여</button><button type="button" data-pg="M" aria-pressed="false">남</button></div></div>
       <div class="fld" id="p-th"><span class="lbl">테마 색</span><div class="themes" id="p-themes"></div></div>
-      <div class="fld" id="p-wk"><span class="lbl">달력 한 주</span><div class="gseg" id="p-week" role="group" aria-label="달력 한 주 시작 요일" style="justify-self: start"><button type="button" data-pw="0" aria-pressed="true">일–토</button><button type="button" data-pw="1" aria-pressed="false">월–일</button></div></div>
+      <div class="fld" id="p-wk"><span class="lbl">달력 시작 요일</span><div class="gseg" id="p-week" role="group" aria-label="달력 시작 요일" style="justify-self: start"><button type="button" data-pw="0" aria-pressed="true">일요일</button><button type="button" data-pw="1" aria-pressed="false">월요일</button></div></div>
       <div class="fld" id="p-gc"><span class="lbl">구글 캘린더</span><div class="gc-row"><span class="gc-t" id="gc-state">일정을 내 구글 캘린더에 자동으로 넣어요.</span><button type="button" class="opt go" id="gc-btn">연결</button></div><div class="gc-row" id="gc-calrow" hidden><span class="gc-t">넣을 캘린더</span><select id="gc-cal" class="gc-sel" aria-label="넣을 구글 캘린더"></select></div><small class="hint" id="gc-hint">처음 연결할 때 '확인하지 않은 앱' 경고가 뜨면 고급 → 이동을 눌러 주세요. 앱에서 넣은 일정만 고치고 지워요.</small></div>
       <div class="fld"><span class="lbl">정산 받는 방법 (선택)</span><div class="pays" id="pays-list"></div><div class="chips" id="pays-add"><button type="button" class="opt" data-add="bank">+ 계좌</button><button type="button" class="opt" data-add="kakao">+ 카카오페이</button><button type="button" class="opt" data-add="text">+ 직접 입력</button></div><small class="hint">정산 요청 카톡 맨 아래에 붙어요.</small></div>
       <div class="fld"><label for="msg-pay">정산 요청 문구</label><textarea id="msg-pay" maxlength="200" rows="2"></textarea></div>
@@ -836,7 +836,7 @@ function card(ev) {
     '</article>';
 }
 
-/* 달력 한 주: 0 = 일–토(기본), 1 = 월–일. 사람마다 설정에 저장. 설정 창에서 고르는 중이면 그걸로 미리 보여 준다 */
+/* 달력 시작 요일: 0 = 일요일(기본), 1 = 월요일. 사람마다 설정에 저장. 설정 창에서 고르는 중이면 그걸로 미리 보여 준다 */
 function weekStart() {
   if (P && el("dlg-prof").open) return P.week;
   if (PROFILE) return PROFILE.weekStart === 1 ? 1 : 0;
