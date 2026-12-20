@@ -235,8 +235,14 @@
   .pbx .hint { display: block; padding: var(--s3) 0 10px; }
   .v-lh .lnk.lk svg { color: var(--tint-fg); background: var(--tint); padding: 3px; }
   /* ── 사진으로 넣기 (OCR) ── */
-  .ocr-top { margin-bottom: var(--s1); }
-  .ocr-top .lbl { margin: 0; }
+  .add-pick { display: grid; gap: var(--s2); }
+  .add-pick button { display: flex; align-items: center; gap: 14px; width: 100%; border: 0; border-radius: var(--r-card); background: var(--soft); padding: 16px; text-align: left; color: var(--fg); font: inherit; }
+  .add-pick .ic { flex: none; width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: var(--tint); color: var(--tint-fg); }
+  .add-pick .ic svg { width: 22px; height: 22px; }
+  .add-pick .t { flex: 1; display: grid; gap: 3px; }
+  .add-pick b { font-size: 15px; font-weight: 700; }
+  .add-pick small { font-size: 12px; color: var(--fg2); line-height: 1.45; }
+  .add-pick .go { flex: none; font-size: 20px; color: var(--fg3); }
   .oc-list { display: grid; }
   .oc-row { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--line); }
   .oc-row:last-child { border-bottom: 0; }
@@ -343,6 +349,23 @@
   </div>
 </dialog>
 
+<!-- ─────────── 일정 등록: 직접 입력 / 사진으로 넣기 ─────────── -->
+<dialog id="dlg-add" aria-labelledby="ad-title">
+  <div class="sheet">
+    <div class="sh-head">
+      <h2 id="ad-title" tabindex="-1" autofocus style="outline: none">일정 등록</h2>
+      <button type="button" class="x" id="ad-x" aria-label="닫기">✕</button>
+    </div>
+    <div class="sh-body">
+      <div class="add-pick">
+        <button type="button" id="ad-hand"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg></span><span class="t"><b>직접 입력</b><small>테니스장·시간·코트비를 하나씩 적어요.</small></span><span class="go" aria-hidden="true">›</span></button>
+        <button type="button" id="ad-photo"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></span><span class="t"><b>사진으로 넣기</b><small>예약 화면 캡처를 올리면 날짜·시간·코트·금액을 읽어 여러 건을 한 번에 넣어요.</small></span><span class="go" aria-hidden="true">›</span></button>
+      </div>
+      <input type="file" id="f-ocr-file" accept="image/*" multiple hidden>
+    </div>
+  </div>
+</dialog>
+
 <!-- ─────────── 사진에서 찾은 예약 ─────────── -->
 <dialog id="dlg-ocr" aria-labelledby="oc-title">
   <div class="sheet">
@@ -367,11 +390,6 @@
       <button type="button" class="x" data-close aria-label="닫기">✕</button>
     </div>
     <div class="sh-body">
-      <div class="v-lh ocr-top" id="f-ocr-row">
-        <span class="lbl">예약 화면 캡처가 있나요?</span>
-        <button type="button" class="lnk lk" id="f-ocr"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>사진으로 넣기</button>
-        <input type="file" id="f-ocr-file" accept="image/*" multiple hidden>
-      </div>
       <div class="fld">
         <span class="lbl">종류</span>
         <div class="seg" id="f-kind" role="group" aria-label="일정 종류">
@@ -1070,7 +1088,7 @@ let AFTER = null;   // 로그인·처음 설정이 끝나면 이어서 할 일 (
 function startAdd() {
   if (isGuest() && !store.device.ok() && !store.device.count()) return askLogin("add");
   if (!PROFILE) { AFTER = "add"; return openProfile(true); }
-  openForm(selDate);
+  el("dlg-add").showModal();
 }
 
 /* ---------- 상세 보기 (읽기 전용, 정산 체크만 가능) ---------- */
@@ -1396,8 +1414,10 @@ function ocrPayload(it) {
     participants: [{ id: uid(), name: ME, gender: ME_GENDER, at: Date.now() }], paid: [], myPaid: false, createdAt: Date.now()
   };
 }
-el("f-ocr").addEventListener("click", () => { el("f-ocr-file").value = ""; el("f-ocr-file").click(); });
-el("f-ocr-file").addEventListener("change", e => startOcr(Array.from(e.target.files || [])));
+el("ad-x").addEventListener("click", () => el("dlg-add").close());
+el("ad-hand").addEventListener("click", () => { el("dlg-add").close(); openForm(selDate); });
+el("ad-photo").addEventListener("click", () => { el("f-ocr-file").value = ""; el("f-ocr-file").click(); });
+el("f-ocr-file").addEventListener("change", e => { const f = Array.from(e.target.files || []); if (!f.length) return; if (el("dlg-add").open) el("dlg-add").close(); startOcr(f); });
 el("oc-again").addEventListener("click", () => { el("f-ocr-file").value = ""; el("f-ocr-file").click(); });
 el("oc-x").addEventListener("click", () => el("dlg-ocr").close());
 el("oc-body").addEventListener("change", e => {
@@ -1412,7 +1432,6 @@ el("oc-body").addEventListener("click", e => {
   if (base) openForm(it.date || selDate, base, true); else openForm(it.date || selDate);
   OCR_CUR = i;
   el("f-title").textContent = "사진에서 등록";
-  el("f-ocr-row").hidden = true;
   el("f-place").value = it.place; el("f-court").value = it.court;
   el("f-start").value = it.start; el("f-end").value = it.end;
   if (it.fee) el("f-fee").value = it.fee;
@@ -1581,7 +1600,6 @@ function openForm(dateKey, ev, copy) {
   el("f-title").textContent = copy ? "일정 복사" : ev ? "일정 수정" : "일정 등록";
   el("f-submit").textContent = ev && !copy ? "저장" : "등록";
   el("f-del").hidden = !ev || copy;
-  el("f-ocr-row").hidden = !!ev;
   el("f-del").textContent = ev && ev.shared && !ev.isOwner ? "이 일정에서 나가기" : "삭제";
   el("f-del").dataset.confirm = "";
   el("f-err").hidden = true;
@@ -2502,7 +2520,7 @@ function runAfter() {
   let a = AFTER;
   try { a = a || sessionStorage.getItem("tc-after"); sessionStorage.removeItem("tc-after"); } catch (e) {}
   AFTER = null;
-  if (a === "add" && PROFILE) openForm(selDate);
+  if (a === "add" && PROFILE) el("dlg-add").showModal();
 }
 /* 로그인했는데 이 기기에 로그인 전 기록이 있으면 옮길지 묻는다 (한 번 '나중에' 하면 이번 접속에선 다시 안 묻는다) */
 function maybeMove() {

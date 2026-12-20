@@ -23,8 +23,8 @@ let ok = 0, fail = 0; const t = (c, m) => { if (c) ok++; else { fail++; console.
   await p.goto('http://localhost:8765/cal/index.html');
   await p.evaluate(d => { localStorage.clear(); localStorage.setItem('tc-guide', '1'); localStorage.setItem('tc-news-share-1', '1'); localStorage.setItem('__signed', '1'); localStorage.setItem('__store', JSON.stringify(d)); }, DATA);
   await p.reload(); await p.waitForTimeout(1200);
-  await p.click('#fab'); await shot('1-form');
-  t(await p.isVisible('#f-ocr'), 'entry visible');
+  await p.click('#fab'); await shot('1-add');
+  t(await p.isVisible('#ad-photo') && await p.isVisible('#ad-hand'), 'choices visible');
   await p.setInputFiles('#f-ocr-file', IMG); await p.waitForTimeout(300); await shot('2-reading');
   await p.waitForSelector('.oc-row', { timeout: 120000 }); await shot('3-list');
   const r1 = await rows(); console.log(r1.join('\n'));

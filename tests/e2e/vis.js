@@ -16,7 +16,7 @@ const DATA = [['users/u1', { name: '김하늘', gender: 'F', theme: 'lime', pays
   await p.evaluate(() => { localStorage.clear(); sessionStorage.clear(); }); await p.reload(); await p.waitForTimeout(900);
   await shot('g1-start');
   await p.click('#fab'); await shot('g2-loginsheet'); await p.click('#lg-skip'); await shot('g3-prof-first');
-  await p.fill('#p-name', '김하늘'); await p.click('#p-save'); await shot('g4-form');
+  await p.fill('#p-name', '김하늘'); await p.click('#p-save'); await shot('g4-add'); await p.click('#ad-hand'); await shot('g4-form');
   await close(); await p.click('#btn-prof'); await shot('g5-prof'); await close();
   await p.click('#btn-guide'); await shot('g6-guide'); await p.click('[data-g="pay"]'); await shot('g7-guide-pay'); await close();
   await p.evaluate(d => { localStorage.clear(); localStorage.setItem('tc-guide', '1'); localStorage.setItem('tc-news-share-1', '1'); localStorage.setItem('__signed', '1'); localStorage.setItem('__store', JSON.stringify(d)); }, DATA);
@@ -25,7 +25,7 @@ const DATA = [['users/u1', { name: '김하늘', gender: 'F', theme: 'lime', pays
   await p.click('[data-id="a"] .court'); await shot('u3-detail'); await close();
   await p.click('.seg [data-mode="pay"]'); await shot('u4-pay');
   await p.click('#btn-prof'); await shot('u5-prof'); await close();
-  await p.click('.seg [data-mode="cal"]'); await p.click('#fab'); await shot('u6-form');
+  await p.click('.seg [data-mode="cal"]'); await p.click('#fab'); await p.click('#ad-hand'); await shot('u6-form');
   await p.evaluate(() => { const b = document.querySelector('#dlg .sh-body'); b.scrollTop = b.scrollHeight; }); await shot('u7-form-bottom'); await close();
   for (const u of ['', 'privacy/', 'terms/']) { await p.goto('http://localhost:8765/' + u); await p.waitForTimeout(300); await p.screenshot({ path: `${O}/w-${u.replace('/', '') || 'hub'}.png`, fullPage: true }); }
   console.log('errors', errs); await b.close();

@@ -16,6 +16,7 @@ require('fs').mkdirSync(__dirname + '/../out', { recursive: true });
   await p.screenshot({ path: O + '/2-login-sheet.png' });
   await p.click('#lg-skip'); await p.waitForTimeout(300); s = await st(); console.log('3 skip ->', s.open);
   await p.fill('#p-name', '김하늘'); await p.click('#p-save'); await p.waitForTimeout(400); s = await st(); console.log('4 profile saved ->', s.open, 'local profile', !!s.local.profile, 'prof btn', s.prof);
+  await p.click('#ad-hand'); await p.waitForTimeout(200);
   await p.fill('#f-place', '양재'); await p.fill('#f-court', '3번'); await p.fill('#f-date', '2026-12-20'); await p.fill('#f-start', '20:00'); await p.fill('#f-end', '22:00');
   await p.fill('#f-person', '이준호'); await p.click('#f-add').catch(()=>{});
   await p.click('#f-submit'); await p.waitForTimeout(500); s = await st(); console.log('5 saved local events', Object.keys(s.local.events).length, 'server docs', s.store.length);
