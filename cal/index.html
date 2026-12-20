@@ -34,6 +34,7 @@
   .cal { border-radius: 16px; padding: 12px 4px 4px; box-shadow: inset 0 0 0 1px var(--line); }
   .grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
   .dow { font-size: 11px; font-weight: 500; color: var(--fg3); text-align: center; padding-bottom: 8px; }
+  #p-week button { width: auto; padding: 0 12px; }
   .dow.su { color: var(--sun); } .dow.sa { color: var(--sat); }
   .d {
     min-height: 72px; padding: 4px 1px; display: grid; align-content: start; gap: 4px;
@@ -552,6 +553,7 @@
       <div class="fld"><label for="p-name">이름</label><input id="p-name" type="text" placeholder="정다슬" maxlength="20" autocomplete="off"><small class="hint">참석자 목록에서 '나'로 쓰이는 이름이에요. 다른 사람 캘린더와 똑같이 적어 주세요.</small></div>
       <div class="fld"><span class="lbl">성별</span><div class="gseg" id="p-gender" role="group" aria-label="성별" style="justify-self: start"><button type="button" data-pg="F" aria-pressed="true">여</button><button type="button" data-pg="M" aria-pressed="false">남</button></div></div>
       <div class="fld" id="p-th"><span class="lbl">테마 색</span><div class="themes" id="p-themes"></div></div>
+      <div class="fld" id="p-wk"><span class="lbl">달력 한 주</span><div class="gseg" id="p-week" role="group" aria-label="달력 한 주 시작 요일" style="justify-self: start"><button type="button" data-pw="0" aria-pressed="true">일–토</button><button type="button" data-pw="1" aria-pressed="false">월–일</button></div></div>
       <div class="fld" id="p-gc"><span class="lbl">구글 캘린더</span><div class="gc-row"><span class="gc-t" id="gc-state">일정을 내 구글 캘린더에 자동으로 넣어요.</span><button type="button" class="opt go" id="gc-btn">연결</button></div><div class="gc-row" id="gc-calrow" hidden><span class="gc-t">넣을 캘린더</span><select id="gc-cal" class="gc-sel" aria-label="넣을 구글 캘린더"></select></div><small class="hint" id="gc-hint">처음 연결할 때 '확인하지 않은 앱' 경고가 뜨면 고급 → 이동을 눌러 주세요. 앱에서 넣은 일정만 고치고 지워요.</small></div>
       <div class="fld"><span class="lbl">정산 받는 방법 (선택)</span><div class="pays" id="pays-list"></div><div class="chips" id="pays-add"><button type="button" class="opt" data-add="bank">+ 계좌</button><button type="button" class="opt" data-add="kakao">+ 카카오페이</button><button type="button" class="opt" data-add="text">+ 직접 입력</button></div><small class="hint">정산 요청 카톡 맨 아래에 붙어요.</small></div>
       <div class="fld"><label for="msg-pay">정산 요청 문구</label><textarea id="msg-pay" maxlength="200" rows="2"></textarea></div>
@@ -834,13 +836,20 @@ function card(ev) {
     '</article>';
 }
 
+/* 달력 한 주: 0 = 일–토(기본), 1 = 월–일. 사람마다 설정에 저장. 설정 창에서 고르는 중이면 그걸로 미리 보여 준다 */
+function weekStart() {
+  if (P && el("dlg-prof").open) return P.week;
+  if (PROFILE) return PROFILE.weekStart === 1 ? 1 : 0;
+  try { return localStorage.getItem("weekStart") === "1" ? 1 : 0; } catch (e) { return 0; }
+}
 function calendarHtml() {
-  const first = new Date(view.y, view.m, 1);
-  const start = new Date(view.y, view.m, 1 - first.getDay());
+  const first = new Date(view.y, view.m, 1), w0 = weekStart();
+  const lead = (first.getDay() - w0 + 7) % 7;   // 1일 앞에 채울 지난달 칸 수
+  const start = new Date(view.y, view.m, 1 - lead);
   const days = new Date(view.y, view.m + 1, 0).getDate();
-  const cells = Math.ceil((first.getDay() + days) / 7) * 7;
+  const cells = Math.ceil((lead + days) / 7) * 7;
   const tk = todayKey();
-  let g = DOW.map((w, i) => '<div class="dow' + (i === 0 ? " su" : i === 6 ? " sa" : "") + '">' + w + '</div>').join("");
+  let g = [0, 1, 2, 3, 4, 5, 6].map(j => (j + w0) % 7).map(i => '<div class="dow' + (i === 0 ? " su" : i === 6 ? " sa" : "") + '">' + DOW[i] + '</div>').join("");
   for (let i = 0; i < cells; i++) {
     const d = new Date(start.getFullYear(), start.getMonth(), start.getDate() + i);
     const key = ymd(d), out = d.getMonth() !== view.m, w = d.getDay();
@@ -2057,7 +2066,7 @@ function curSet() { return normSet(PROFILE); }
 function openProfile(first) {
   // 로그인하고 처음 설정할 때, 이 기기에서 쓰던 설정이 있으면 그걸로 채워 준다
   const base = PROFILE || store.device.profile();
-  P = { first: !!first, gender: base ? base.gender || "F" : "F", theme: base ? base.theme || "lime" : "lime" };
+  P = { first: !!first, gender: base ? base.gender || "F" : "F", theme: base ? base.theme || "lime" : "lime", week: base && base.weekStart === 1 ? 1 : 0 };
   el("p-title").textContent = first ? "처음 설정" : "내 캘린더 설정";
   el("p-x").hidden = first;
   el("p-logout").hidden = first || isGuest();
@@ -2065,6 +2074,7 @@ function openProfile(first) {
   el("p-del").textContent = isGuest() ? "이 기기 기록 모두 지우기" : "계정 탈퇴";
   el("p-gc").hidden = isGuest();
   el("p-th").hidden = first;   // 처음엔 라임으로 시작, 테마는 나중에 설정에서
+  el("p-wk").hidden = first;   // 처음엔 일–토로 시작
   el("p-save").textContent = first ? "시작하기" : "저장";
   el("p-acct").textContent = USER ? (USER.email || "") + " 로 로그인했어요." : "";
   el("p-acct").hidden = !USER;
@@ -2079,12 +2089,15 @@ function openProfile(first) {
 }
 function renderProfile() {
   document.querySelectorAll("#p-gender [data-pg]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.pg === P.gender)));
+  document.querySelectorAll("#p-week [data-pw]").forEach(b => b.setAttribute("aria-pressed", String(+b.dataset.pw === P.week)));
   el("p-themes").innerHTML = Object.keys(THEMES).map(k =>
     '<button type="button" data-th="' + k + '" aria-pressed="' + (P.theme === k) + '" aria-label="' + THEMES[k].label + '" title="' + THEMES[k].label + '" style="background: ' + THEMES[k].accent + '"></button>').join("");
 }
 el("p-gender").addEventListener("click", e => { const b = e.target.closest("[data-pg]"); if (b) { P.gender = b.dataset.pg; renderProfile(); } });
+el("p-week").addEventListener("click", e => { const b = e.target.closest("[data-pw]"); if (b) { P.week = +b.dataset.pw; renderProfile(); if (mode === "cal") render(); } });
 el("p-themes").addEventListener("click", e => { const b = e.target.closest("[data-th]"); if (b) { P.theme = b.dataset.th; applyTheme(P.theme); renderProfile(); } });
 el("p-x").addEventListener("click", () => { if (PROFILE) applyTheme(PROFILE.theme); AFTER = null; el("dlg-prof").close(); });
+el("dlg-prof").addEventListener("close", () => { if (mode === "cal" && el("view").innerHTML) render(); });   // 고르다 닫으면 저장된 주 시작으로 되돌림
 el("dlg-prof").addEventListener("cancel", e => { if (P && P.first) e.preventDefault(); });   // 처음 설정은 Esc 로 못 닫게
 el("btn-prof").addEventListener("click", () => openProfile(false));
 /* 내 사진: 구글 프사가 있으면 사진, 없으면(또는 안 불러와지면) 이름 첫 글자 */
@@ -2180,13 +2193,14 @@ el("prof-form").addEventListener("submit", async e => {
   const btn = el("p-save"); btn.disabled = true;
   try {
     const oldName = PROFILE ? PROFILE.name : "";
-    const prof = { name: name, gender: P.gender, theme: P.theme, ...readSetForm(), bank: "", toss: "", email: "", updatedAt: Date.now() };   // 이메일은 구글 로그인이 이미 갖고 있어서 따로 저장하지 않는다(예전에 저장한 것도 비운다)
+    const prof = { name: name, gender: P.gender, theme: P.theme, weekStart: P.week, ...readSetForm(), bank: "", toss: "", email: "", updatedAt: Date.now() };   // 이메일은 구글 로그인이 이미 갖고 있어서 따로 저장하지 않는다(예전에 저장한 것도 비운다)
     if (!PROFILE) prof.createdAt = Date.now();
     if (isGuest()) { if (!store.device.setProfile(Object.assign({}, store.device.profile() || {}, prof))) throw new Error("이 기기 저장 공간이 부족해요."); }
     else await store.saveProfile(USER.uid, prof);
     PROFILE = Object.assign({}, PROFILE || {}, prof);
     ME = PROFILE.name; ME_GENDER = PROFILE.gender; avatarUI();
     applyTheme(PROFILE.theme);
+    try { localStorage.setItem("weekStart", String(PROFILE.weekStart)); } catch (e) {}
     // 이름을 바꿨으면 내 일정 속 예전 이름도 같이 바꾼다
     if (oldName && oldName !== name && events.length) {
       await store.putAll((await store.readAll()).map(x => ({ id: x.id, data: renameIn(x.data, oldName, name) })));
