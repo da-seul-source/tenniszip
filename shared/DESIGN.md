@@ -14,7 +14,7 @@
 - `/shared/` 파일을 고쳤으면 `python3 scripts/stamp.py` (캐시 갱신).
 
 ## 2. 값은 토큰만
-- **색**: `--bg --soft --line --fg --fg2 --fg3 --accent --on --accent-text --tint --tint-fg`. 경고(빨강)만 예외로 `.ban-warn` 등 부품 안에 고정값.
+- **색**: `--bg --soft --line --line2 --fg --fg2 --fg3 --accent --on --accent-text --tint --tint-fg`. 경고(빨강)만 예외로 `.ban-warn` 등 부품 안에 고정값.
 - **여백**: `--s1 4` · `--s2 8` · `--s3 12` · `--s4 16` · `--s5 24`. 이 밖의 숫자는 쓰지 않는다.
 - **모서리**: `--r-ctl 12`(입력칸·탭) · `--r-card 14`(카드·안내 띠·큰 버튼) · `--r-sheet 20`(시트) · `--r-pill`(칩·알약 버튼).
 - **글자**: 굵기는 400·500·700만. 크기 위계는 20 > 16 > 15 > 13 > 12 > 11.
@@ -31,7 +31,7 @@
 | 상단바 | `.top .brand .tr` | |
 | 탭 | `.seg` | |
 | 안내 띠 | `.ban` + `.ban-warn` / `.ban-tip` | 아이콘 `.ban-ic` · 글 `.ban-t`(b + small) · 버튼 `.go` · 닫기 `.bx` |
-| 버튼 | `.btn` `.gbtn` `.fab` | |
+| 버튼 | `.btn` `.gbtn` `.fab` | 보조 `.btn` = 흰 바탕 + `--line2` 테두리 + 진한 글자. 주 버튼 `.btn.primary` = 라임. 한 줄 꽉 찬 `.btn.wide` (높이 46, 모서리 14) |
 | 입력 | `.fld .lbl input .hint .err` | |
 | 칩·스위치 | `.opt .chips .switch .gseg` | |
 | 시트 | `dialog.sheet .sh-head .sh-body .x` | |
