@@ -16,4 +16,5 @@ done
 [ -n "$OCR_NM" ] && { printf "== ocr-court: "; timeout 300 node ocr-court.js /tmp/ocrc-out 1 2>&1 | tail -1; }
 # 예약 앱 캡처 2장 (OCR_TWO 에 사진 2개를 공백으로)
 [ -n "$OCR_NM" ] && [ -n "$OCR_TWO" ] && { printf "== ocr-two: "; timeout 400 node ocr-two.js /tmp/ocr2-out 1 $OCR_TWO 2>&1 | tail -1; }
+[ -n "$OCR_NM" ] && [ -n "$OCR_CLUB" ] && { printf "== ocr-club: "; timeout 300 node ocr-club.js /tmp/ocrk-out 1 $OCR_CLUB 2>&1 | tail -1; }
 rm -rf ../out/vis-now && node vis.js ../out/vis-now >/dev/null && python3 viscmp.py ../vis-before ../out/vis-now
