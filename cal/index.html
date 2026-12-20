@@ -256,7 +256,6 @@
   .oc-tag { font-size: 11px; font-weight: 700; border-radius: var(--r-pill); padding: 1px 8px; margin-left: 6px; vertical-align: 2px; }
   .oc-tag.warn { color: var(--sun); background: color-mix(in srgb, var(--sun) 12%, transparent); }
   .oc-tag.dup { color: var(--fg2); background: var(--soft); }
-  .oc-tag.ok { color: var(--tint-fg); background: var(--tint); }
   .oc-row.open { align-items: flex-start; }
   .oc-ed { flex: 1; min-width: 0; display: grid; gap: 10px; }
   .oc-ed .row.court-row { grid-template-columns: 1fr 96px; }
@@ -1301,11 +1300,10 @@ function copyDate(key) {
 document.addEventListener("click", e => { if (e.target.closest("[data-vclose]")) el("dlg-view").close(); });
 
 /* ---------- 사진으로 넣기: 예약 화면 캡처를 폰 안에서 글자로 읽어(Tesseract 한글) 일정 후보로 만든다 ----------
-   알아보는 화면: ① 예약 앱 '다가오는 일정' (테니스장 / 27.1.3.일 10:00 - 12:00 / 1월 내곡 4번코트(하드) 20,000원)
-                 ② 송파구 예약 내역 표 (성내천테니스장 … 20,800 … 2027-01-31(일) 14:00~16:00)
+   특정 화면에 맞춘 규칙이 아니라, 시간(18:00~20:00, 오후 8:00 - 오후 10:00, 19시~21시)이 있는 줄마다 한 건으로 본다 (ocrParse).
    사진은 밖으로 보내지 않는다. 인식 파일(한글 약 1.6MB)은 처음 한 번 받는다. */
 const TESS = "https://cdn.jsdelivr.net/npm/";
-let OCR = [], OCR_CUR = null, OCR_BUSY = false, OCR_OPEN = null;
+let OCR = [], OCR_BUSY = false, OCR_OPEN = null;
 function loadTess() {
   if (window.Tesseract) return Promise.resolve();
   return new Promise((ok, no) => {
@@ -1334,34 +1332,77 @@ function guessYear(mo, d) {
   const back = (parse(t) - parse(k)) / 864e5;
   return back > 31 ? y + 1 : y;
 }
+/* 어떤 예약 화면이든: '시작~종료 시간'이 있는 줄을 한 건으로 본다.
+   한 건의 범위 = 그 시간 줄 위로 가장 가까운 테니스장 이름 줄부터, 다음 건이 시작하기 전까지.
+   - 테니스장·날짜: 시간 줄 → 범위 안 위 줄 → 아래 줄 → 그래도 없으면 앞에서 마지막으로 본 값 (날짜 머리글 아래 코트 여러 개)
+   - 코트·금액: 시간 줄 → 범위 안 아래 줄 → 위 줄. 코트는 없거나 못 읽으면 비운다 */
+const PLACE_RE = /([가-힣A-Za-z0-9]{1,20}\s?(?:테니스장|테니스코트|테니스클럽|코트장|체육공원|체육관|체육센터|스포츠센터))/;
+const LABEL_RE = /(시설명|시설구분|시설|장소|예약장소|구장|이용시설|예약시설)\s*[:：]?/g;
+const MER = "(오전|오후|AM|PM|am|pm)?";
+const TIME_RE = new RegExp(MER + "\\s*(\\d{1,2})\\s*(?:[:;]\\s*(\\d{2})|시(?:\\s*(\\d{2})\\s*분)?)\\s*[-~〜∼–—]\\s*" + MER + "\\s*(\\d{1,2})\\s*(?:[:;]\\s*(\\d{2})|시(?:\\s*(\\d{2})\\s*분)?)");
+function ocrTime(l) {
+  const m = TIME_RE.exec(l); if (!m) return null;
+  const pm = x => /오후|pm/i.test(x || ""), am = x => /오전|am/i.test(x || "");
+  let h1 = +m[2], h2 = +m[6];
+  const m1 = m[3] || m[4] || "00", m2 = m[7] || m[8] || "00";
+  if (pm(m[1]) && h1 < 12) h1 += 12; if (am(m[1]) && h1 === 12) h1 = 0;
+  const mer2 = m[5] || m[1];
+  if (pm(mer2) && h2 < 12) h2 += 12; if (am(mer2) && h2 === 12) h2 = 0;
+  if (h1 > 23 || h2 > 24 || +m1 > 59 || +m2 > 59) return null;
+  return { index: m.index, text: m[0], start: pad(h1) + ":" + m1, end: pad(h2 % 24) + ":" + m2 };
+}
 function ocrParse(text) {
-  const L = text.split("\n").map(x => x.trim()).filter(Boolean), out = [];
-  const money = x => { const m = /(\d{1,3})[,. ]?(\d{3})(?!\d{2})/.exec(x); return m ? +(m[1] + m[2]) : 0; };
-  // ① 예약 앱: 테니스장 줄 → 날짜·시간 줄 → 코트·금액 줄
-  for (let k = 0; k + 2 < L.length; k++) {
-    const pm = /([가-힣]+테니스장)/.exec(L[k]), t = /(\d{1,2}:\d{2})\s*-\s*(\d{1,2}:\d{2})/.exec(L[k + 1]);
-    if (!pm || !t) continue;
-    // 날짜: [YY.]M.D.요일 → 숫자 묶음 앞 3개만 쓴다 (요일이 숫자로 읽히거나 시간과 붙어도). '271' 은 27.1
-    let g = L[k + 1].slice(0, t.index).match(/\d+/g) || [];
-    if (g.length && g[0].length === 3 && /^2\d/.test(g[0])) g = [g[0].slice(0, 2), g[0].slice(2)].concat(g.slice(1));
-    let date = "";
-    if (g.length >= 3 && /^2\d$/.test(g[0])) date = okDate(2000 + +g[0], +g[1], +g[2]);
-    else if (g.length >= 2) date = okDate(guessYear(+g[0], +g[1]), +g[0], +g[1]);
-    const cl = L[k + 2], ct = /(\d+번|[A-Z])코트/.exec(cl);
-    out.push({ place: pm[1], date, start: hm(t[1]), end: hm(t[2]), court: ct ? (/\d/.test(ct[1]) ? ct[1] : ct[1] + "코트") : "",
-      fee: money(cl.slice(cl.lastIndexOf(")") + 1)), noCourt: !ct, courtless: false });
-    k += 2;
-  }
-  // ② 송파구 표: 한 줄에 테니스장 · 금액 · 날짜 · 시간 (코트 번호는 화면에 없다)
-  for (const l of L) {
-    const m = /([가-힣]+테니스장).*?(\d{1,3},\d{3}).*?(\d{4})-(\d{2})-(\d{2}).*?(\d{1,2}:\d{2})\s*~\s*(\d{1,2}:\d{2})/.exec(l);
-    if (m) out.push({ place: m[1], date: okDate(+m[3], +m[4], +m[5]), start: hm(m[6]), end: hm(m[7]), court: "",
-      fee: +m[2].replace(",", ""), noCourt: false, courtless: true });
-  }
+  const L = text.split("\n").map(x => x.replace(/\s+/g, " ").trim()).filter(Boolean);
+  const T = L.map(ocrTime);
+  const money = x => { const m = /(\d{1,3}(?:[,.]\d{3})+)\s*원?/.exec(x) || /(\d{4,6})\s*원/.exec(x); return m ? +m[1].replace(/[,.]/g, "") : 0; };
+  const court = x => { let m = /(\d{1,2})\s*번\s*코\s*트/.exec(x) || /코\s*트\s*(\d{1,2})(?!\d)\s*번?/.exec(x); if (m) return m[1] + "번";
+    m = /(?:^|[\s(])([A-Z])\s*코\s*트/.exec(x); if (m) return m[1] + "코트";
+    m = /(?:^|\s)(\d{1,2})\s*번(?![지길호])/.exec(x); return m ? m[1] + "번" : ""; };
+  const place = x => { const m = PLACE_RE.exec(x.replace(LABEL_RE, " ")); return m ? m[1].trim() : ""; };
+  // 날짜: 2027-01-31 · 2027.1.31 · 2027년 1월 31일 · 1월 31일 · 27.1.3 · 12.22 · 1/31
+  const date = (x, head) => {
+    let m = /(20\d{2})\s*[-./년]\s*(\d{1,2})\s*[-./월]\s*(\d{1,2})/.exec(x); if (m) return okDate(+m[1], +m[2], +m[3]);
+    m = /(\d{1,2})\s*월\s*(\d{1,2})\s*일/.exec(x); if (m) return okDate(guessYear(+m[1], +m[2]), +m[1], +m[2]);
+    const tok = (head ? x.trim().split(" ").pop() : (/(\d[\d./]*[./]\d[\d./]*)/.exec(x) || [""])[0]) || "";
+    if (!/\d[./]\d/.test(tok)) return "";
+    let g = tok.match(/\d+/g) || [];
+    if (g.length && g[0].length === 3 && /^2\d/.test(g[0])) g = [g[0].slice(0, 2), g[0].slice(2)].concat(g.slice(1));   // '271.4' = 27.1.4
+    if (g.length >= 3 && /^2\d$/.test(g[0])) return okDate(2000 + +g[0], +g[1], +g[2]);
+    if (g.length >= 2) return okDate(guessYear(+g[0], +g[1]), +g[0], +g[1]);
+    return "";
+  };
+  const anchors = []; T.forEach((t, i) => { if (t) anchors.push(i); });
+  // 한 건의 시작 줄: 바로 앞 건 다음 줄부터 시간 줄 사이에서 가장 아래 테니스장 줄 (없으면 시간 줄)
+  const starts = anchors.map((a, k) => { const lo = k ? anchors[k - 1] + 1 : 0; for (let i = a; i >= lo; i--) if (place(L[i])) return i; return a; });
+  const out = []; let lastPlace = "", lastDate = "", seen = 0;
+  anchors.forEach((a, k) => {
+    const s = starts[k], e = k + 1 < anchors.length ? starts[k + 1] : L.length;
+    for (; seen < s; seen++) { const pv = place(L[seen]); if (pv) lastPlace = pv; const dv = date(L[seen]); if (dv) lastDate = dv; }
+    const line = L[a], t = T[a], bare = line.replace(t.text, " ");
+    const up = []; for (let i = a - 1; i >= s; i--) up.push(L[i]);
+    const down = L.slice(a + 1, e);
+    const first = (fn, lists) => { for (const ls of lists) for (const l of ls) { const v = fn(l); if (v) return v; } return ""; };
+    const d = date(line.slice(0, t.index), true) || date(bare) || first(l => date(l), [up, down]) || lastDate;
+    const p = place(line) || first(place, [up, down]) || lastPlace;
+    const c = court(bare) || first(court, [down, up]);
+    const f = money(bare) || first(money, [down, up]);
+    seen = Math.max(seen, e);
+    for (let i = s; i < e; i++) { const dv = date(L[i]); if (dv) lastDate = dv; }
+    if (p) lastPlace = p; if (d) lastDate = d;
+    out.push({ place: p, date: d, start: t.start, end: t.end, court: c, fee: f });
+  });
   return out;
 }
+/* 확인 필요 = 날짜나 테니스장을 못 읽음. 이미 있음 = 내 캘린더에 같은 날·시작·테니스장. 둘 다 아니면 체크를 켠다 */
+function ocrFlags(it) {
+  it.need = !it.date || !it.place;
+  it.dup = !it.need && !!sameEv(it);
+  it.on = !it.need && !it.dup;
+}
 const normPlace = x => String(x || "").replace(/\s|테니스장/g, "");
-function sameEv(it) { const p = normPlace(it.place); return events.find(e => e.date === it.date && e.start === it.start && normPlace(e.place) === p) || null; }
+/* 같은 날·같은 시작·같은 테니스장이면 같은 예약. 다만 둘 다 코트가 적혀 있고 서로 다르면 다른 예약 (같은 시간에 코트 여러 면) */
+const sameCourt = (a, b) => !a || !b || String(a).replace(/\s/g, "") === String(b).replace(/\s/g, "");
+function sameEv(it) { const p = normPlace(it.place); return events.find(e => e.date === it.date && e.start === it.start && normPlace(e.place) === p && sameCourt(e.court, it.court)) || null; }
 /* 사진에 없는 칸(유형·인원·캔볼 값·메모)은 같은 테니스장의 가장 최근 내 일정에서 */
 function ocrBase(it) {
   const p = normPlace(it.place);
@@ -1374,8 +1415,8 @@ async function startOcr(files) {
   if (!el("dlg-ocr").open) el("dlg-ocr").showModal();
   try {
     const seen = new Set();
-    OCR = ocrParse(await ocrText(files)).filter(it => { const k = it.place + it.date + it.start; if (seen.has(k)) return false; seen.add(k); return true; });
-    OCR.forEach(it => { it.dup = !!(it.date && sameEv(it)); it.on = !!it.date && !it.noCourt && !it.dup; });
+    OCR = ocrParse(await ocrText(files)).filter(it => { const k = [it.place, it.date, it.start, it.court].join("|"); if (seen.has(k)) return false; seen.add(k); return true; });
+    OCR.forEach(ocrFlags);
   } catch (err) { OCR = null; toast("사진을 읽지 못했어요. " + (err && err.message || ""), true); }
   OCR_BUSY = false; renderOcr();
 }
@@ -1386,45 +1427,41 @@ function renderOcr() {
     go.hidden = true; return;
   }
   if (!OCR || !OCR.length) {
-    body.innerHTML = '<div class="oc-wait">이 사진에서는 예약을 못 찾았어요.<br><small>지금은 예약 앱 \'다가오는 일정\'과 송파구 예약 내역 화면을 읽을 수 있어요.</small></div>';
+    body.innerHTML = '<div class="oc-wait">이 사진에서는 예약을 못 찾았어요.<br><small>날짜와 시간(예: 18:00~20:00)이 보이게 찍은 캡처인지 확인해 주세요.</small></div>';
     go.hidden = true; return;
   }
   const miss = t => '<span class="miss">' + t + '</span>';
   const fld = (k, lab, type, v, extra) => '<div class="fld"><label for="oc-' + k + '">' + lab + '</label><input id="oc-' + k + '" type="' + type + '" value="' + esc(v == null ? "" : String(v)) + '"' + (extra || "") + '></div>';
   body.innerHTML = '<div class="oc-list">' + OCR.map((it, i) => {
-    const box = '<input type="checkbox" data-oc="' + i + '" aria-label="이 예약 등록"' + (it.on ? " checked" : "") + (it.done || !it.date ? " disabled" : "") + '>';
+    const box = '<input type="checkbox" data-oc="' + i + '" aria-label="이 예약 등록"' + (it.on ? " checked" : "") + (it.need ? " disabled" : "") + '>';
     // 줄을 누르면 그 자리에서 칸을 고친다 (한 단계 더 들어가지 않게)
     if (OCR_OPEN === i) return '<div class="oc-row open">' + box + '<div class="oc-ed">' +
       '<div class="row court-row">' + fld("place", "테니스장", "text", it.place, ' maxlength="40" autocomplete="off"') + fld("court", "코트 번호", "text", it.court, ' maxlength="12" placeholder="3번" autocomplete="off"') + '</div>' +
       '<div class="row">' + fld("date", "날짜", "date", it.date) + fld("fee", "코트비 (원)", "text", it.fee || "", ' inputmode="numeric" maxlength="9" autocomplete="off"') + '</div>' +
       '<div class="row">' + fld("start", "시작", "time", it.start) + fld("end", "종료", "time", it.end) + '</div>' +
-      '<div class="acts"><button type="button" class="lnk" data-ocfull="' + i + '">참석자·유형까지 고치기 ›</button><button type="button" class="btn primary" data-ocdone="' + i + '">완료</button></div>' +
+      '<div class="acts"><button type="button" class="btn primary" data-ocdone="' + i + '">완료</button></div>' +
       '</div></div>';
-    const tag = it.done ? '<span class="oc-tag ok">등록됨 ✓</span>' : it.dup ? '<span class="oc-tag dup">이미 있음</span>' : (!it.date || it.noCourt) ? '<span class="oc-tag warn">확인 필요</span>' : "";
-    const court = it.court ? " " + esc(it.court) : it.noCourt ? " " + miss("코트?") : "";
+    const tag = it.need ? '<span class="oc-tag warn">확인 필요</span>' : it.dup ? '<span class="oc-tag dup">이미 있음</span>' : "";
+    const court = it.court ? " " + esc(it.court) : "";
     const when = it.date ? dateShort(it.date) + " " + it.start + "–" + it.end : miss("날짜?") + " " + it.start + "–" + it.end;
     return '<div class="oc-row">' + box +
-      '<button type="button" class="oc-main" data-ocopen="' + i + '"' + (it.done ? " disabled" : "") + '><b>' + esc(it.place) + court + tag + '</b>' +
-      '<span>' + when + (it.fee ? " · " + won(it.fee) : "") + '</span></button>' + (it.done ? "" : '<span class="oc-go" aria-hidden="true">✎</span>') + '</div>';
-  }).join("") + '</div><p class="oc-note">줄을 누르면 그 자리에서 고칠 수 있어요. 예약자·캔볼은 나, 인원은 2시간 4명·3시간 6명·4시간 8명으로 넣고, 유형·캔볼 값은 같은 테니스장의 지난 일정에서 가져와요.</p>';
-  const n = OCR.filter(it => it.on && !it.done).length;
+      '<button type="button" class="oc-main" data-ocopen="' + i + '"><b>' + (it.place ? esc(it.place) : miss("테니스장?")) + court + tag + '</b>' +
+      '<span>' + when + (it.fee ? " · " + won(it.fee) : "") + '</span></button><span class="oc-go" aria-hidden="true">✎</span></div>';
+  }).join("") + '</div><p class="oc-note">잘못 읽은 칸이 있으면 줄을 눌러 고쳐요. 예약자·캔볼은 나, 유형은 ' + (ME_GENDER === "M" ? "남복" : "여복") + ', 인원은 2시간 4명·3시간 6명·4시간 8명으로 넣어요. 참석자는 등록한 뒤 일정에서 추가해요.</p>';
+  const n = OCR.filter(it => it.on).length;
   go.hidden = false; go.disabled = !n; go.textContent = n ? "선택한 " + n + "건 등록" : "등록";
 }
-/* 인원: 코트 1면에 1시간당 2명 (2시간 4명, 3시간 6명, 4시간 8명).
-   여/남 나누기는 지난 일정 유형을 따른다: 여복 → 모두 여, 남복 → 모두 남, 그 밖엔 반반 */
-function ocrCap(it, b) {
+/* 인원: 코트 1면에 1시간당 2명 (2시간 4명, 3시간 6명, 4시간 8명). 유형은 내 성별로 여복(모두 여) / 남복(모두 남) */
+function ocrCap(it) {
   const h = Math.round(((toMin(it.end) || 0) - (toMin(it.start) || 0)) / 60);
   const n = Math.max(2, Math.min(12, (h > 0 ? h : 2) * 2));
-  const type = b ? b.type : "";
-  if (type === "여복") return [n, 0];
-  if (type === "남복") return [0, n];
-  return [Math.ceil(n / 2), Math.floor(n / 2)];
+  return ME_GENDER === "M" ? { type: "남복", f: 0, m: n } : { type: "여복", f: n, m: 0 };
 }
 function ocrPayload(it) {
-  const b = ocrBase(it), balls = [ME], cap = ocrCap(it, b);   // 예약자·캔볼은 기본으로 나
+  const b = ocrBase(it), balls = [ME], cap = ocrCap(it);   // 예약자·캔볼은 기본으로 나
   return {
-    date: it.date, start: it.start, end: it.end, place: it.place, court: it.court, gameType: b ? b.type : "",
-    capF: cap[0], capM: cap[1], capacity: cap[0] + cap[1], memo: b ? b.memo : "",
+    date: it.date, start: it.start, end: it.end, place: it.place, court: it.court, gameType: cap.type,
+    capF: cap.f, capM: cap.m, capacity: cap.f + cap.m, memo: b ? b.memo : "",
     courtFee: it.fee || (b ? b.courtFee : 0), ballPrice: b ? b.ballPrice : 0, myDue: 0,
     kind: "court", clubTag: "", feeMode: "split", entryFee: 0, mine: true, hosts: [ME], host: ME,
     ball: balls.length > 0, ballOwners: balls, ballOwner: balls[0] || "",
@@ -1445,10 +1482,8 @@ el("oc-body").addEventListener("change", e => {
 function ocrCommit() {
   if (OCR_OPEN === null) return;
   const it = OCR[OCR_OPEN], v = id => str(el("oc-" + id).value);
-  Object.assign(it, { place: v("place") || it.place, court: v("court"), date: el("oc-date").value || it.date, start: el("oc-start").value || it.start, end: el("oc-end").value || it.end, fee: num(v("fee")) });
-  it.noCourt = !it.court && !it.courtless;
-  it.dup = !!(it.date && sameEv(it));
-  it.on = !!it.date && !it.noCourt && !it.dup;
+  Object.assign(it, { place: v("place"), court: v("court"), date: el("oc-date").value || it.date, start: el("oc-start").value || it.start, end: el("oc-end").value || it.end, fee: num(v("fee")) });
+  ocrFlags(it);
   OCR_OPEN = null;
 }
 el("oc-body").addEventListener("click", e => {
@@ -1457,36 +1492,19 @@ el("oc-body").addEventListener("click", e => {
   const o = e.target.closest("[data-ocopen]");
   if (o) {
     ocrCommit(); OCR_OPEN = +o.dataset.ocopen; renderOcr();
-    const it = OCR[OCR_OPEN]; el(it.noCourt ? "oc-court" : "oc-place").focus();
+    const it = OCR[OCR_OPEN]; el(!it.place ? "oc-place" : !it.date ? "oc-date" : "oc-court").focus();
     return;
   }
-  const b = e.target.closest("[data-ocfull]");
-  if (!b) return;
-  ocrCommit();
-  const i = +b.dataset.ocfull, it = OCR[i], base = ocrBase(it);
-  el("dlg-ocr").close();
-  if (base) openForm(it.date || selDate, base, true); else openForm(it.date || selDate);
-  OCR_CUR = i;
-  el("f-title").textContent = "사진에서 등록";
-  el("f-place").value = it.place; el("f-court").value = it.court;
-  el("f-start").value = it.start; el("f-end").value = it.end;
-  if (it.fee) el("f-fee").value = it.fee;
-  const cap = ocrCap(it, base);
-  F.capF = cap[0]; F.capM = cap[1]; F.capAuto = false;
-  F.hosts = [ME]; F.other = false; el("f-host-text").value = ""; F.owners = [ME];
-  F.g = nextGender();
-  renderForm();
-  if (!it.court) el("f-court").focus();
 });
 el("oc-go").addEventListener("click", () => {
   ocrCommit();
-  const list = OCR.filter(it => it.on && !it.done);
+  const list = OCR.filter(it => it.on);
   if (!list.length) return;
   el("dlg-ocr").close();
   gcalWake();
   const first = list.map(it => it.date).sort()[0];
   selDate = first; const d = parse(first); view = { y: d.getFullYear(), m: d.getMonth() }; render();
-  Promise.all(list.map(it => { it.done = true; return store.put(uid(), ocrPayload(it)); }))
+  Promise.all(list.map(it => store.put(uid(), ocrPayload(it))))
     .then(() => toast(list.length + "건 등록했어요."))
     .catch(err => toast("등록하지 못한 일정이 있어요. " + errText(err), true));
 });
@@ -1781,7 +1799,6 @@ el("f-tags").addEventListener("click", e => {
   renderKind();
 });
 document.addEventListener("click", e => { if (e.target.closest("[data-close]")) el("dlg").close(); });
-el("dlg").addEventListener("close", () => { if (OCR_CUR !== null) { OCR_CUR = null; renderOcr(); el("dlg-ocr").showModal(); } });
 
 el("f-del").addEventListener("click", () => {
   const id = editingId;
@@ -1850,7 +1867,6 @@ el("form").addEventListener("submit", e => {
       .catch(err => toast("저장하지 못했어요. " + errText(err), true));
   } else {
     payload.createdAt = Date.now();
-    if (OCR_CUR !== null && OCR[OCR_CUR]) Object.assign(OCR[OCR_CUR], { done: true, on: false, noCourt: false, place: payload.place, court: payload.court, date: payload.date, start: payload.start, end: payload.end, fee: payload.courtFee });
     store.put(uid(), payload)
       .then(() => toast("일정을 등록했어요."))
       .catch(err => toast("등록하지 못했어요. " + errText(err), true));
