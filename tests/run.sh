@@ -5,7 +5,7 @@
 cd "$(dirname "$0")/.."
 curl -s -o /dev/null localhost:8765 || { nohup python3 -m http.server 8765 >/dev/null 2>&1 & sleep 1; }
 cd tests/e2e
-for t in gcal-cal gl2 gdel guest au2 gchip-run sh sh2 sh3 sh4 sh5 sh6 sh7 wk; do
+for t in gcal-cal gl2 gdel guest au2 gchip-run sh sh2 sh3 sh4 sh5 sh6 sh7 wk cp; do
   printf "== %s: " $t; timeout 300 node $t.js 2>&1 | grep -E "errors|ERR|Error|rror:|ok, " | tail -1
 done
 rm -rf ../out/vis-now && node vis.js ../out/vis-now >/dev/null && python3 viscmp.py ../vis-before ../out/vis-now

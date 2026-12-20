@@ -1054,7 +1054,8 @@ function renderDetail() {
   const cap = ev.capF + ev.capM;
   const when = dateShort(ev.date) + " " + (ev.start ? esc(ev.start) + " – " + esc(ev.end || "--:--") : "시간 미정");
   const irow = (k, v) => '<div class="irow"><span>' + k + '</span><b>' + v + '</b></div>';
-  const kv = '<div class="v-sec"><span class="lbl">' + (club ? "행사 정보" : "코트 정보") + '</span><div class="ibox">' +
+  const kv = '<div class="v-sec"><div class="v-lh"><span class="lbl">' + (club ? "행사 정보" : "코트 정보") + '</span>' +
+    '<button type="button" class="lnk lk" data-copy><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>복사해서 새 일정</button></div><div class="ibox">' +
     irow("일시", when) +
     (club ? irow("주최", who(ev.host))
       : irow("예약자", ev.hosts.length ? ev.hosts.map(who).join(", ") : who("")) +
@@ -1190,6 +1191,7 @@ el("v-body").addEventListener("click", e => {
   const sh = e.target.closest("[data-share]");
   if (sh) { shareOut(shareText(ev, sh.dataset.share)); return; }
   if (e.target.closest("[data-link]")) { startLink(ev); return; }
+  if (e.target.closest("[data-copy]")) { el("dlg-view").close(); openForm(copyDate(ev.date), ev, true); return; }
   const b = e.target.closest("[data-vpay]");
   if (b) { togglePaid(ev, b.dataset.vpay); return; }
   if (e.target.closest("[data-vmypay]")) toggleMyPaid(ev);
@@ -1224,6 +1226,12 @@ el("v-edit").addEventListener("click", () => {
   el("dlg-view").close();
   if (ev) openForm(ev.date, ev);
 });
+/* 복사: 코트·시간·비용은 그대로, 참석자·정산은 비우고 날짜는 다음 주 같은 요일(오늘 이후) */
+function copyDate(key) {
+  const d = parse(key), t = todayKey();
+  do d.setDate(d.getDate() + 7); while (ymd(d) < t);
+  return ymd(d);
+}
 document.addEventListener("click", e => { if (e.target.closest("[data-vclose]")) el("dlg-view").close(); });
 el("dlg-view").addEventListener("close", () => { viewId = null; });
 
@@ -1367,11 +1375,11 @@ function addPerson() {
   inp.focus();
 }
 
-function openForm(dateKey, ev) {
-  editingId = ev ? ev.id : null;
-  el("f-title").textContent = ev ? "일정 수정" : "일정 등록";
-  el("f-submit").textContent = ev ? "저장" : "등록";
-  el("f-del").hidden = !ev;
+function openForm(dateKey, ev, copy) {
+  editingId = ev && !copy ? ev.id : null;
+  el("f-title").textContent = copy ? "일정 복사" : ev ? "일정 수정" : "일정 등록";
+  el("f-submit").textContent = ev && !copy ? "저장" : "등록";
+  el("f-del").hidden = !ev || copy;
   el("f-del").textContent = ev && ev.shared && !ev.isOwner ? "이 일정에서 나가기" : "삭제";
   el("f-del").dataset.confirm = "";
   el("f-err").hidden = true;
@@ -1385,11 +1393,23 @@ function openForm(dateKey, ev) {
   el("f-bprice").value = ev && ev.ballPrice ? ev.ballPrice : "";
   el("f-entry").value = ev && ev.entryFee ? ev.entryFee : "";
   el("f-due").value = ev && ev.myDue ? ev.myDue : "";
-  el("f-mypaid").checked = ev ? ev.myPaid : false;
+  el("f-mypaid").checked = ev && !copy ? ev.myPaid : false;
   el("f-person").value = "";
-  const otherHost = ev && ev.kind !== "club" ? ev.hosts.find(n => n !== ME && ev.names.indexOf(n) < 0) || "" : "";
+  // 복사할 땐 참석자를 안 가져오니, 나 아닌 예약자는 '다른 사람' 칸으로 옮긴다
+  const otherHost = ev && ev.kind !== "club" ? ev.hosts.find(n => n !== ME && (copy || ev.names.indexOf(n) < 0)) || "" : "";
   el("f-host-text").value = ev && ev.kind === "club" ? ev.host : otherHost;
-  F = {
+  if (copy) {
+    F = {
+      type: ev.type, capF: ev.capF, capM: ev.capM, capAuto: false,
+      people: [{ id: uid(), name: ME, gender: ME_GENDER, at: Date.now() }],
+      host: ev.kind === "club" ? ev.host : "",
+      hosts: ev.kind === "club" ? [] : ev.hosts.filter(n => n === ME),
+      other: !!otherHost,
+      owners: ev.balls.indexOf(ME) >= 0 ? [ME] : [],
+      paid: [], kind: ev.kind, clubTag: ev.clubTag,
+      shared: false, isOwner: false, sent: [], dn: null
+    };
+  } else F = {
     type: ev ? ev.type : "",
     capF: ev ? ev.capF : 0, capM: ev ? ev.capM : 0, capAuto: !ev,
     people: ev ? ev.participants.map(p => Object.assign({}, p)) : [{ id: uid(), name: ME, gender: ME_GENDER, at: Date.now() }],
