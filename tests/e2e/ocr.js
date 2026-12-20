@@ -23,7 +23,7 @@ let ok = 0, fail = 0; const t = (c, m) => { if (c) ok++; else { fail++; console.
   const shot = async n => { await p.waitForTimeout(350); await p.screenshot({ path: `${O}/${n}.png` }); };
   const rows = () => p.$$eval('.oc-row', rs => rs.map(r => r.querySelector('.oc-main').innerText.replace(/\n/g, ' | ') + (r.querySelector('input').checked ? ' [v]' : ' [ ]')));
   await p.goto('http://localhost:8765/cal/index.html');
-  await p.evaluate(d => { localStorage.clear(); localStorage.setItem('tc-guide', '1'); localStorage.setItem('tc-news-share-1', '1'); localStorage.setItem('__signed', '1'); localStorage.setItem('__store', JSON.stringify(d)); }, DATA);
+  await p.evaluate(d => { localStorage.clear(); localStorage.setItem('tc-guide', '1'); localStorage.setItem('tc-news-photo-1', '1'); localStorage.setItem('__signed', '1'); localStorage.setItem('__store', JSON.stringify(d)); }, DATA);
   await p.reload(); await p.waitForTimeout(1200);
   await p.click('#fab'); await shot('1-add');
   t(await p.isVisible('#ad-photo') && await p.isVisible('#ad-hand'), 'choices visible');

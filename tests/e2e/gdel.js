@@ -24,7 +24,7 @@ require('fs').mkdirSync(__dirname + '/../out', { recursive: true });
   const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));
   await p.goto('http://localhost:8765/cal/index.html');
   await p.evaluate(() => { const P = (n, g) => ({ id: n, name: n, gender: g, at: 1 });
-    sessionStorage.clear(); localStorage.clear(); localStorage.setItem('__signed', '1'); localStorage.setItem('tc-guide','1');localStorage.setItem('tc-news-share-1','1');
+    sessionStorage.clear(); localStorage.clear(); localStorage.setItem('__signed', '1'); localStorage.setItem('tc-guide','1');localStorage.setItem('tc-news-photo-1','1');
     localStorage.setItem('__store', JSON.stringify([['users/u1', { name: '김하늘', gender: 'F', theme: 'lime', gcal: { on: true, calId: 'tennis@group', calName: '🎾', synced: {} } }],
       ['users/u1/events/a', { date: '2026-12-20', start: '20:00', end: '22:00', place: '양재', court: '3', participants: [P('김하늘','F')] }],
       ['users/u1/events/b', { date: '2026-12-22', start: '20:00', end: '22:00', place: '내곡', court: '1', participants: [P('김하늘','F')] }],

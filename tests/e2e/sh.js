@@ -12,7 +12,7 @@ let ok = 0, bad = 0; const chk = (c, m) => { if (c) { ok++; console.log('ok  ', 
   const dump = () => p.evaluate(() => Object.fromEntries(window.__dump()));
   const as = async (uid, signed, url) => { await p.evaluate(([u, s]) => { localStorage.setItem('__uid', u); localStorage.setItem('__signed', s ? '1' : '0'); }, [uid, signed]); await p.goto(url || 'http://localhost:8765/cal/index.html'); await W(1200); };
   await p.goto('http://localhost:8765/cal/index.html');
-  await p.evaluate(() => { localStorage.clear(); localStorage.setItem('tc-guide', '1'); localStorage.setItem('tc-news-share-1', '1');
+  await p.evaluate(() => { localStorage.clear(); localStorage.setItem('tc-guide', '1'); localStorage.setItem('tc-news-photo-1', '1');
     localStorage.setItem('__store', JSON.stringify([['users/u1', { name: '김하늘', gender: 'F', theme: 'lime' }],
       ['users/u1/events/e1', { date: '2026-12-28', start: '19:00', end: '21:00', place: '내곡', court: '7번', gameType: '혼복', capF: 2, capM: 2, courtFee: 18000, ballPrice: 5000, mine: true, hosts: ['김하늘'], ballOwners: ['김하늘'], participants: [{ id: 'a', name: '김하늘', gender: 'F', at: 1 }, { id: 'b', name: '박민준', gender: 'M', at: 2 }, { id: 'c', name: '최유나', gender: 'F', at: 3 }], paid: [], memo: '주차 B2' }]])); });
   // ① A: 초대 링크 보내기

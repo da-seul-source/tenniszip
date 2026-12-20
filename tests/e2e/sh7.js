@@ -6,7 +6,7 @@ let ok = 0, bad = 0; const chk = (c, m) => { if (c) { ok++; console.log('ok  ', 
   await ctx.addInitScript(() => { window.__shared = []; navigator.share = async x => { window.__shared.push(x.text); }; });
   const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));
   await p.goto('http://localhost:8765/cal/index.html');
-  await p.evaluate(() => { localStorage.clear(); localStorage.setItem('tc-guide', '1'); localStorage.setItem('tc-news-share-1', '1'); localStorage.setItem('__uid', 'u1'); localStorage.setItem('__signed', '1');
+  await p.evaluate(() => { localStorage.clear(); localStorage.setItem('tc-guide', '1'); localStorage.setItem('tc-news-photo-1', '1'); localStorage.setItem('__uid', 'u1'); localStorage.setItem('__signed', '1');
     localStorage.setItem('__store', JSON.stringify([['users/u1', { name: '김하늘', gender: 'F', theme: 'lime' }],
       ['users/u1/events/e1', { date: '2026-12-28', start: '19:00', end: '21:00', place: '내곡', court: '7번', capF: 2, capM: 2, mine: true, hosts: ['김하늘'], participants: [{ id: 'a', name: '김하늘', gender: 'F', at: 1 }], paid: [] }]])); });
   // 주소에 // 가 겹친 채로 열어서 링크 만들기

@@ -9,7 +9,7 @@ const { chromium } = require('playwright'); const fs = require('fs'); const T = 
   const dows = () => p.evaluate(() => [...document.querySelectorAll('.dow')].map(x => x.textContent).join(''));
   const firstDay = () => p.evaluate(() => document.querySelector('.grid [data-day]').dataset.day);
   await p.goto('http://localhost:8765/cal/index.html');
-  await p.evaluate(() => { localStorage.clear(); sessionStorage.clear(); localStorage.setItem('tc-guide', '1'); localStorage.setItem('tc-news-share-1', '1');
+  await p.evaluate(() => { localStorage.clear(); sessionStorage.clear(); localStorage.setItem('tc-guide', '1'); localStorage.setItem('tc-news-photo-1', '1');
     localStorage.setItem('__store', JSON.stringify([['users/u1', { name: '정다슬', gender: 'F', theme: 'lime' }],
       ['users/u1/events/e1', { date: '2026-12-21', start: '20:00', end: '22:00', place: '양재', court: '3번', participants: [{ name: '정다슬', g: 'F' }, { name: '김하늘', g: 'F' }] }],
       ['users/u1/events/e2', { date: '2026-12-27', start: '08:00', end: '10:00', place: '올림픽공원', participants: [{ name: '정다슬', g: 'F' }] }]])); });

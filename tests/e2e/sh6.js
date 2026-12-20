@@ -13,9 +13,9 @@ let ok = 0, bad = 0; const chk = (c, m) => { if (c) { ok++; console.log('ok  ', 
   await p.reload(); await W(1200);
   chk(await open(), '원래 쓰던 사람: 팝업 뜸');
   await p.click('#nw-guide'); await W(300);
-  chk(!(await open()) && /친구와 같이 보기/.test(await p.textContent('#gd-title')), '사용법 보기 → 친구와 같이 보기 열림');
+  chk(!(await open()) && /사진으로 일정 넣기/.test(await p.textContent('#gd-title')), '사용법 보기 → 사진으로 일정 넣기 열림');
   await p.reload(); await W(1200); chk(!(await open()), '다시 열면 안 뜸');
-  await p.evaluate(() => { localStorage.removeItem('tc-guide'); localStorage.removeItem('tc-news-share-1'); }); await p.reload(); await W(1200);
+  await p.evaluate(() => { localStorage.removeItem('tc-guide'); localStorage.removeItem('tc-news-photo-1'); }); await p.reload(); await W(1200);
   chk(!(await open()), '사용법도 안 보고 일정도 없는 처음 온 사람: 안 뜸');
   await p.evaluate(() => { const s = new Map(JSON.parse(localStorage.getItem('__store'))); s.set('users/u1/events/e1', { date: '2026-12-20', start: '20:00', end: '22:00', place: '양재', mine: true, participants: [] }); localStorage.setItem('__store', JSON.stringify([...s])); });
   await p.reload(); await W(1200);

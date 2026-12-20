@@ -24,7 +24,7 @@ require('fs').mkdirSync(__dirname + '/../out', { recursive: true });
   const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message)); p.on('dialog', d => d.accept());
   await p.goto('http://localhost:8765/cal/index.html');
   await p.evaluate(() => { const P = (n, g) => ({ id: n, name: n, gender: g, at: 1 });
-    sessionStorage.clear(); localStorage.setItem('__signed', '1'); localStorage.setItem('tc-news-share-1', '1');
+    sessionStorage.clear(); localStorage.setItem('__signed', '1'); localStorage.setItem('tc-news-photo-1', '1');
     localStorage.setItem('__store', JSON.stringify([['users/u1', { name: '정다슬', gender: 'F', theme: 'lime' }],
       ['users/u1/events/a', { date: '2026-12-20', start: '20:00', end: '22:00', place: '매헌', court: '3', capF: 2, capM: 2, mine: true, hosts: ['정다슬'], courtFee: 22000, participants: [P('정다슬','F'), P('김지훈','M')], memo: '주차 B2' }],
       ['users/u1/events/b', { date: '2026-12-22', place: '내곡', kind: 'club', clubTag: '교류전', host: '테니스클럽', participants: [P('정다슬','F')] }]])); });

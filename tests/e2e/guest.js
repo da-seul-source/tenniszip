@@ -8,7 +8,7 @@ require('fs').mkdirSync(__dirname + '/../out', { recursive: true });
   const st = () => p.evaluate(() => ({ ready: document.body.classList.contains('ready'), guest: document.body.classList.contains('guest'), ban: !document.getElementById('lc-ban').hidden, login: !document.getElementById('lc-ban').hidden, prof: !document.getElementById('btn-prof').hidden,
     open: [...document.querySelectorAll('dialog[open]')].map(d => d.id), local: (JSON.parse(localStorage.getItem('tc-local') || 'null') || { events: {} }), store: JSON.parse(localStorage.getItem('__store') || '[]').map(x => x[0]) }));
   await p.goto('http://localhost:8765/cal/index.html');
-  await p.evaluate(() => { localStorage.clear(); sessionStorage.clear(); localStorage.setItem('tc-guide', '1'); localStorage.setItem('tc-news-share-1', '1'); });
+  await p.evaluate(() => { localStorage.clear(); sessionStorage.clear(); localStorage.setItem('tc-guide', '1'); localStorage.setItem('tc-news-photo-1', '1'); });
   await p.reload(); await p.waitForTimeout(1000);
   let s = await st(); console.log('1 guest start', s.ready, s.guest, s.ban, s.login, s.prof, s.open);
   await p.screenshot({ path: O + '/1-start.png' });

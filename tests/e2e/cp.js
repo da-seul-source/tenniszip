@@ -12,7 +12,7 @@ let ok = 0, fail = 0; const t = (c, m) => { if (c) ok++; else { fail++; console.
   const p = await ctx.newPage(); await p.clock.setFixedTime(new Date('2026-12-18T15:00:00+09:00')); const errs = []; p.on('pageerror', e => errs.push(e.message));
   const shot = async n => { await p.waitForTimeout(350); await p.screenshot({ path: `${O}/${n}.png` }); };
   await p.goto('http://localhost:8765/cal/index.html');
-  await p.evaluate(d => { localStorage.clear(); localStorage.setItem('tc-guide', '1'); localStorage.setItem('tc-news-share-1', '1'); localStorage.setItem('__signed', '1'); localStorage.setItem('__store', JSON.stringify(d)); }, DATA);
+  await p.evaluate(d => { localStorage.clear(); localStorage.setItem('tc-guide', '1'); localStorage.setItem('tc-news-photo-1', '1'); localStorage.setItem('__signed', '1'); localStorage.setItem('__store', JSON.stringify(d)); }, DATA);
   await p.reload(); await p.waitForTimeout(1200);
   await p.click('.seg [data-mode="list"]'); await p.click('[data-id="a"] .court'); await shot('1-detail');
   await p.click('[data-copy]'); await shot('2-copy-top');
