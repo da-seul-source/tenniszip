@@ -12,4 +12,6 @@ done
 [ -n "$OCR_NM" ] && [ -n "$OCR_IMG" ] && { printf "== ocr: "; timeout 300 node ocr.js /tmp/ocr-out 1 "$OCR_IMG" 2>&1 | tail -1; printf "== ocr-fail: "; [ -n "$OCR_FAIL_IMG" ] && timeout 300 node ocr-fail.js /tmp/ocrf-out 1 "$OCR_FAIL_IMG" 2>&1 | tail -1; }
 # 서울시 공공예약 화면 3장 (OCR_SEOUL 에 사진 3개를 공백으로)
 [ -n "$OCR_NM" ] && [ -n "$OCR_SEOUL" ] && { printf "== ocr-seoul: "; timeout 400 node ocr-seoul.js /tmp/ocrs-out 1 $OCR_SEOUL 2>&1 | tail -1; }
+# 예약 앱 캡처 2장 (OCR_TWO 에 사진 2개를 공백으로)
+[ -n "$OCR_NM" ] && [ -n "$OCR_TWO" ] && { printf "== ocr-two: "; timeout 400 node ocr-two.js /tmp/ocr2-out 1 $OCR_TWO 2>&1 | tail -1; }
 rm -rf ../out/vis-now && node vis.js ../out/vis-now >/dev/null && python3 viscmp.py ../vis-before ../out/vis-now

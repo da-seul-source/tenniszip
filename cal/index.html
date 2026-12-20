@@ -1388,6 +1388,14 @@ const PLACE_RE = /([가-힣A-Za-z0-9]{1,20}\s?(?:테니스장|테니스코트|�
 const LABEL_RE = /(시설명|시설구분|시설|장소|예약장소|구장|이용시설|예약시설)\s*[:：]?/g;
 const MER = "(오전|오후|AM|PM|am|pm)?";
 const TIME_RE = new RegExp(MER + "\\s*(\\d{1,2})\\s*(?:[:;]\\s*(\\d{2})|시(?:\\s*(\\d{2})\\s*분)?)\\s*[-~〜∼–—]\\s*" + MER + "\\s*(\\d{1,2})\\s*(?:[:;]\\s*(\\d{2})|시(?:\\s*(\\d{2})\\s*분)?)");
+/* 숫자를 잘못 읽은 시간 바로잡기: '12:00'→'122:00'(글자 하나 더), '20:00'→'20000'(쌍점을 0으로) */
+const TSEP = "[-~〜∼–—]";
+function fixTime(l) {
+  return l.replace(new RegExp("(^|[^\\d])(\\d{2})\\d(\\s*[:;]\\s*\\d{2}\\s*" + TSEP + ")", "g"), "$1$2$3")
+    .replace(new RegExp("(" + TSEP + "\\s*)(\\d{2})\\d(\\s*[:;]\\s*\\d{2})", "g"), "$1$2$3")
+    .replace(new RegExp("(^|[^\\d])([01]\\d|2[0-3])0([0-5]\\d)(?=\\s*" + TSEP + "\\s*\\d{1,2}\\s*[:;]\\s*\\d{2})", "g"), "$1$2:$3")
+    .replace(new RegExp("(\\d{1,2}\\s*[:;]\\s*\\d{2}\\s*" + TSEP + "\\s*)([01]\\d|2[0-3])0([0-5]\\d)(?!\\d)", "g"), "$1$2:$3");
+}
 function ocrTime(l) {
   const m = TIME_RE.exec(l); if (!m) return null;
   const pm = x => /오후|pm/i.test(x || ""), am = x => /오전|am/i.test(x || "");
@@ -1401,7 +1409,7 @@ function ocrTime(l) {
 }
 function ocrParse(text) {
   // 한글 사이에 낀 띄어쓰기는 붙인다 (인식 모델이 "잠 실 유 수 지"처럼 띄워 읽는다)
-  const L = text.split("\n").map(x => x.replace(/\s+/g, " ").split(" ").reduce((a, w) => { const n = a.length; if (n && /^[가-힣]$/.test(a[n - 1].slice(-1)) && /^[가-힣]/.test(w) && a[n - 1].glue) { a[n - 1] = Object.assign(new String(a[n - 1] + w), { glue: w.length === 1 }); } else a.push(Object.assign(new String(w), { glue: /^[가-힣]$/.test(w) })); return a; }, []).join(" ").trim()).filter(Boolean);
+  const L = text.split("\n").map(x => x.replace(/\s+/g, " ").split(" ").reduce((a, w) => { const n = a.length; if (n && /^[가-힣]$/.test(a[n - 1].slice(-1)) && /^[가-힣]/.test(w) && a[n - 1].glue) { a[n - 1] = Object.assign(new String(a[n - 1] + w), { glue: w.length === 1 }); } else a.push(Object.assign(new String(w), { glue: /^[가-힣]$/.test(w) })); return a; }, []).join(" ").trim()).filter(Boolean).map(fixTime);
   const T = L.map(ocrTime);
   const money = x => { if (/무\s?료/.test(x)) return -1;   // 무료 = 0원으로 읽음
     const m = /(\d{1,3}(?:[,.]\d{3})+)\s*원?/.exec(x) || /(\d{4,6})\s*원/.exec(x); return m ? +m[1].replace(/[,.]/g, "") : 0; };
@@ -1462,6 +1470,21 @@ const normPlace = x => String(x || "").replace(/\s|테니스장/g, "");
 /* 같은 날·같은 시작·같은 테니스장이면 같은 예약. 다만 둘 다 코트가 적혀 있고 서로 다르면 다른 예약 (같은 시간에 코트 여러 면) */
 const sameCourt = (a, b) => !a || !b || String(a).replace(/\s/g, "") === String(b).replace(/\s/g, "");
 function sameEv(it) { const p = normPlace(it.place); return events.find(e => e.date === it.date && e.start === it.start && normPlace(e.place) === p && sameCourt(e.court, it.court)) || null; }
+/* 처음 보는 테니스장 이름이 내가 쓰던 이름과 한 글자만 다르면 쓰던 이름으로 (내곡 → 니곡 처럼 한 글자 잘못 읽음) */
+function edit1(a, b) {
+  if (a === b) return true; if (Math.abs(a.length - b.length) > 1) return false;
+  let i = 0, j = 0, n = 0;
+  while (i < a.length && j < b.length) { if (a[i] === b[j]) { i++; j++; continue; } if (++n > 1) return false; if (a.length > b.length) i++; else if (b.length > a.length) j++; else { i++; j++; } }
+  return n + (a.length - i) + (b.length - j) <= 1;
+}
+function ocrSnapPlace(it) {
+  const p = normPlace(it.place); if (p.length < 2) return it;
+  const known = [...new Set(events.map(e => normPlace(e.place)).filter(Boolean))];
+  if (known.includes(p)) return it;
+  const hit = known.filter(k => k.length >= 2 && edit1(k, p));
+  if (hit.length === 1) it.place = hit[0];
+  return it;
+}
 /* 사진에 없는 칸(유형·인원·캔볼 값·메모)은 같은 테니스장의 가장 최근 내 일정에서 */
 function ocrBase(it) {
   const p = normPlace(it.place);
@@ -1474,7 +1497,7 @@ async function startOcr(files) {
   if (!el("dlg-ocr").open) el("dlg-ocr").showModal();
   try {
     const seen = new Set();
-    OCR = ocrParse(await ocrText(files)).filter(it => { const k = [it.place, it.date, it.start, it.court].join("|"); if (seen.has(k)) return false; seen.add(k); return true; });
+    OCR = ocrParse(await ocrText(files)).map(ocrSnapPlace).filter(it => { const k = [it.place, it.date, it.start, it.court].join("|"); if (seen.has(k)) return false; seen.add(k); return true; });
     OCR.forEach(it => { ocrFee(it); ocrFlags(it); });
   } catch (err) { OCR = []; OCR_ERR = err && err.message || "사진을 읽지 못했어요."; }
   OCR_BUSY = false; renderOcr();

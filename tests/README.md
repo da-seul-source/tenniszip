@@ -10,7 +10,7 @@ bash tests/run.sh
 
 - `e2e/*.js` — Playwright 로 실제 앱(cal/index.html)을 열어 누르고 확인한다. 진짜 Firebase 대신 `e2e/fake-fs3.js`(Firestore), `fake-auth-g.js`(로그인), `fake-app.js` 를 끼운다.
   - `sh*.js` 공유 일정(참여 링크, 동명이인, 이름 바꾸기, 합치기, 새 기능 안내, `//` 주소)
-  - `gcal-cal`, `gl2`, `gdel`, `gchip-run` 구글 캘린더 연동 / `guest` 로그인 안 함 / `au2` 새 버전 자동 새로고침 / `wk` 달력 시작 요일(일요일·월요일) / `cp` 일정 복사 / `ocr` 사진으로 넣기(`npm i tesseract.js @tesseract.js-data/kor` 한 폴더를 `OCR_NM`, 예약 화면 캡처를 `OCR_IMG` 로 주면 돈다. `@tesseract.js-data/eng` 도 깔고 서울시 공공예약 캡처 3장을 `OCR_SEOUL` 로 주면 `ocr-seoul` 도 돈다)
+  - `gcal-cal`, `gl2`, `gdel`, `gchip-run` 구글 캘린더 연동 / `guest` 로그인 안 함 / `au2` 새 버전 자동 새로고침 / `wk` 달력 시작 요일(일요일·월요일) / `cp` 일정 복사 / `ocr` 사진으로 넣기(`npm i tesseract.js @tesseract.js-data/kor` 한 폴더를 `OCR_NM`, 예약 화면 캡처를 `OCR_IMG` 로 주면 돈다. `@tesseract.js-data/eng` 도 깔고 서울시 공공예약 캡처 3장을 `OCR_SEOUL` 로 주면 `ocr-seoul`, 예약 앱 캡처 2장을 `OCR_TWO` 로 주면 `ocr-two` 도 돈다)
 - 각 줄이 `errors []` 이거나 `N ok, 0 fail` 이면 통과.
 - 마지막 줄은 주요 화면 스크린샷을 `vis-before/` 와 비교한다. `same` 이면 그대로. 일부러 화면을 바꿨으면 `out/vis-now/` 의 새 사진을 `vis-before/` 로 옮긴다.
 - 필요한 것: node, playwright(크로미움), python3 + Pillow. 저장소를 `localhost:8765` 로 띄운다(없으면 run.sh 가 띄움).
