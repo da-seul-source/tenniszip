@@ -29,6 +29,11 @@ let ok = 0, fail = 0; const t = (c, m) => { if (c) ok++; else { fail++; console.
   t(await p.isVisible('#ad-photo') && await p.isVisible('#ad-hand'), 'choices visible');
   await p.setInputFiles('#f-ocr-file', IMG); await p.waitForTimeout(300); await shot('2-reading');
   await p.waitForSelector('.oc-row', { timeout: 120000 }); await shot('3-list');
+  t(/예약 5건을 찾았어요/.test(await p.textContent('.oc-sum')), 'summary');
+  await p.click('[data-ochand]'); await p.waitForTimeout(200);
+  t(await p.evaluate(() => document.getElementById('dlg').open), 'hand form open');
+  await p.click('#dlg [data-close]'); await p.waitForTimeout(300);
+  t(await p.evaluate(() => document.getElementById('dlg-ocr').open) && (await p.$$('.oc-row')).length === 5, 'back to list');
   const r1 = await rows(); console.log(r1.join('\n'));
   t(r1.length === 5, 'rows ' + r1.length);
   t(!/확인 필요/.test(r1.join()), 'nothing needs check');
