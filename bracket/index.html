@@ -614,12 +614,21 @@ input,select,textarea{border-radius:12px;background:var(--soft)}
 #notice:empty,#noticeH:has(+#notice:empty){display:none}
 #dockTxt{min-width:0;font-size:12px}#dockTxt>b,#dockTxt>span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}  /* 가운데 글은 두 줄로 고정, 넘치면 … */
 #sDock .dockin{gap:12px}
+/* 버튼은 디자인 규칙(.btn) 하나로: 알약, 높이 40, 13px. 주 버튼 = 라임 700, 보조 = 흰 바탕+테두리 500. 그림자 없음
+   머리줄 작은 버튼(멤버·초대)은 캘린더 '사용법'과 같은 32/12px */
+.hact>button,button.go,button.pri,.btn.pri,.redo,#prevBtn,.joinb,.ntadd,#loginBtn,.md .row>button,.md .sheetb+.row>button,button.sm:not(.ghost){height:40px!important;border-radius:999px!important;font-size:13px!important;box-shadow:none!important}
+button.go,button.pri,.btn.pri{font-weight:700!important}
+.tbtn{height:32px!important;font-size:12px!important}
+.dock .dockin>button{height:40px!important}
+button.ghost,button.sm,.md .row>button:not(.pri):not(.go),.md .sheetb+.row>button:not(.pri){height:40px!important;border-radius:999px!important;background:#fff!important;border:1px solid #DADDE2!important;color:var(--ink)!important;font-size:13px!important;font-weight:500!important;box-shadow:none!important;padding:0 16px!important}
+.ntc button.sm{height:32px!important;padding:0 12px!important}
+#delBtn,#ntDel{background:transparent!important;border:0!important;color:#D4605A!important;padding:0 8px!important}  /* 지우기류 = 규칙의 .btn.danger */
 /* 아이폰에서 상태바·주소창 뒤로 내용이 비치지 않게 그 자리를 흰 띠로 덮는다 (캘린더 tokens.css 와 같게) */
 body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:#fff;z-index:25}
 .top{padding-top:env(safe-area-inset-top,0px)}
 #sum,.sum{padding:0!important}.fair2{margin:0 0 4px!important}.info{margin:0 0 4px!important}
 .sech,#result .sech-nt,#sum .sech.sech-info:first-child{margin-left:4px!important;margin-right:4px!important}.rt,.round.ex .rt{margin-left:4px!important;margin-right:4px!important}.rest{margin-left:4px!important}
-#sDock .dockin>button{flex:none;border-radius:999px!important;height:44px;padding:0 24px}  /* 규칙의 알약 버튼(.btn) 그대로. 글자가 짧아 동그라미처럼 보이지 않게 좌우만 넉넉히 */
+#sDock .dockin>button{flex:none;border-radius:999px!important;height:40px;padding:0 24px}  /* 규칙의 알약 버튼(.btn) 그대로. 글자가 짧아 동그라미처럼 보이지 않게 좌우만 넉넉히 */
 </style>
 <script>/* 개발 사이트(dev.tenniszip.com)나 내 컴퓨터에서 열면 DEV 표시 — 운영 사이트와 헷갈리지 않게 */
 (function () { var h = location.hostname; if (!/^dev\.|^localhost$|^127\./.test(h)) return;
@@ -890,7 +899,7 @@ ${bigChar({name:'효기c',ci:1},260,70,140,'')}${racket(270,150,-25,'')}
 ${clayBall(210,52,17)}
 </svg>`;
 $('#genSvg').innerHTML=`<ellipse cx="280" cy="204" rx="250" ry="12" fill="#F3FCD6"/>
-<path d="M30 196h500" stroke="#C4E25A" stroke-width="3"/><rect x="277" y="110" width="6" height="88" rx="2" fill="#DADDE2"/><path d="M240 120h80" stroke="#C4E25A" stroke-width="2"/>
+<path d="M30 196h500" stroke="#C4E25A" stroke-width="3"/><rect x="272" y="112" width="16" height="84" fill="#F3F4F6" stroke="#A9AFB8" stroke-width="1.5"/><path d="M272 126h16M272 140h16M272 154h16M272 168h16M272 182h16M280 112v84" stroke="#C9CED6" stroke-width="1"/><rect x="270" y="108" width="20" height="6" rx="2" fill="#6B7280"/>
 ${bigChar({name:'다슬',ci:0},20,66,130,'pa')}${racket(140,140,20,'rk','rkA')}
 ${bigChar({name:'효기c',ci:1},410,66,130,'pb')}${racket(420,140,-20,'rk','rkB')}
 <ellipse id="gsh" cx="0" cy="197" rx="9" ry="2.6" fill="#0a1226" opacity=".25"/>${flatBall(146,123,11,'gball')}`;
