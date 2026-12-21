@@ -1465,10 +1465,13 @@ function ocrPlaceName(p) {
   if (m && m[1]) return m[1] + (m[2] ? " " + m[2] : "");
   return p.replace(/\s*테니스장$/, "") || p;
 }
-function ocrParse(text) {
+function ocrLines(text) {
   // 한글 사이에 낀 띄어쓰기는 붙인다 (인식 모델이 "잠 실 유 수 지"처럼 띄워 읽는다)
-  const L = text.split("\n").map(x => x.replace(/\s+/g, " ").split(" ").reduce((a, w) => { const n = a.length; if (n && /\d$/.test(a[n - 1]) && /^[월일시분면번]$/.test(w)) { a[n - 1] = Object.assign(new String(a[n - 1] + w), { glue: false }); return a; }   // '7 월'·'(7 월' → '7월' (뒤 이름에 붙지 않게)
+  return text.split("\n").map(x => x.replace(/\s+/g, " ").split(" ").reduce((a, w) => { const n = a.length; if (n && /\d$/.test(a[n - 1]) && /^[월일시분면번]$/.test(w)) { a[n - 1] = Object.assign(new String(a[n - 1] + w), { glue: false }); return a; }   // '7 월'·'(7 월' → '7월' (뒤 이름에 붙지 않게)
     if (n && /^[가-힣]$/.test(a[n - 1].slice(-1)) && /^[가-힣]/.test(w) && a[n - 1].glue) { a[n - 1] = Object.assign(new String(a[n - 1] + w), { glue: w.length === 1 }); } else a.push(Object.assign(new String(w), { glue: /^[가-힣]$/.test(w) })); return a; }, []).join(" ").trim()).filter(Boolean).map(fixTime);
+}
+function ocrParse(text) {
+  const L = ocrLines(text);
   const T = L.map(ocrTime);
   // 사진에 '20:00 ~ 22:00' 꼴 시간이 있으면 '18시~20시' 꼴은 안내 문구(운영 시간)로 보고 뺀다
   if (T.some(t => t && t.colon)) T.forEach((t, i) => { if (t && !t.colon) T[i] = null; });
@@ -1480,11 +1483,6 @@ function ocrParse(text) {
     m = /(?:^|[\s(])([A-Z]|\d{1,2})\s*면(?![가-힣])/.exec(x); if (m) return m[1] + "면";
     m = /(?:^|\s)(\d{1,2})\s*번(?![지길호])/.exec(x); return m ? m[1] + "번" : ""; };
   const place = x => { const m = PLACE_RE.exec(x.replace(LABEL_RE, " ")); return m ? m[1].trim().replace(/^\d{1,2}월\s*/, "") : ""; };   // 앞의 '7월'은 뗀다
-  // 클럽 앱 일정 화면: 시간 아래 '📍 성내천2 / 미정' (장소 / 코트) 꼴. 테니스장 줄이 없을 때만 쓴다
-  const slash = x => /^[^가-힣A-Za-z0-9]*([가-힣][가-힣A-Za-z0-9 ]{0,15}?)\s*\/\s*([가-힣A-Za-z0-9 ]{1,8})$/.exec(x);
-  const slashPlace = x => { const m = slash(x); return m ? m[1].replace(/\s+(?=\d+$)/, "") : ""; };
-  const slashCourt = x => { const m = slash(x); return m && !/미\s?정/.test(m[2]) ? court(" " + m[2]) || (/^\d{1,2}$/.test(m[2].trim()) ? m[2].trim() + "번" : "") : ""; };
-  const courtFee = x => { const m = /코\s*트\s*(?:비|요금|대여료)?\s*:?\s*(\d{1,3}(?:,\d{3})+)\s*원/.exec(x); return m ? +m[1].replace(/,/g, "") : 0; };   // '코트 20,800원 + 캔볼 5,000원'
   // 날짜: 2027-01-31 · 2027.1.31 · 2027년 1월 31일 · 1월 31일 · 27.1.3 · 12.22 · 1/31
   const date = (x, head) => {
     let m = /(20\d{2})\s*[-./년]\s*(\d{1,2})\s*[-./월]\s*(\d{1,2})/.exec(x); if (m) return okDate(+m[1], +m[2], +m[3]);
@@ -1509,10 +1507,9 @@ function ocrParse(text) {
     const down = L.slice(a + 1, e);
     const first = (fn, lists) => { for (const ls of lists) for (const l of ls) { const v = fn(l); if (v) return v; } return ""; };
     const d = date(line.slice(0, t.index), true) || date(bare) || first(l => date(l), [up, down]) || lastDate;
-    const sp = place(line) || first(place, [up, down]) ? "" : first(slashPlace, [down, up]);
-    const p = place(line) || first(place, [up, down]) || sp || lastPlace;
-    const c = court(bare) || (sp ? first(slashCourt, [down, up]) : first(court, [down, up]));
-    const f = money(bare) || first(courtFee, [down, up]) || first(money, [down, up]);
+    const p = place(line) || first(place, [up, down]) || lastPlace;
+    const c = court(bare) || first(court, [down, up]);
+    const f = money(bare) || first(money, [down, up]);
     seen = Math.max(seen, e);
     // 다음 건이 쓸 날짜: 이 건의 날짜, 그 뒤(시간 줄 아래)에 날짜가 또 있으면 그것 (날짜 머리글 아래 코트 여러 개)
     if (p) lastPlace = p; if (d) lastDate = d;
@@ -1527,7 +1524,7 @@ function ocrParse(text) {
 /* 확인 필요 = 날짜나 테니스장을 못 읽음, 또는 시간이 이상함(시작이 종료보다 늦거나 같음, 1시간 미만, 4시간 초과).
    이미 있음 = 내 캘린더에 같은 날·시작·테니스장(코트가 둘 다 있으면 코트도). 둘 다 아니면 체크를 켠다 */
 /* 금액을 못 읽으면 같은 테니스장 지난 코트비로 채우고 빨갛게 보인다 (지난 일정이 없으면 비워 두고 빨갛게) */
-function ocrFee(it) { it.feeGuess = !it.fee && !it.free; if (it.feeGuess) { const b = ocrBase(it); it.fee = b ? b.courtFee || 0 : 0; } }
+function ocrFee(it) { it.feeGuess = !it.host && !it.fee && !it.free; if (it.feeGuess) { const b = ocrBase(it); it.fee = b ? b.courtFee || 0 : 0; } }
 function ocrBadTime(it) { const a = toMin(it.start), b = toMin(it.end); return a === null || b === null || b - a < 60 || b - a > 240; }
 function ocrFlags(it) {
   it.badTime = ocrBadTime(it);
@@ -1541,6 +1538,41 @@ const sameCourt = (a, b) => !a || !b || String(a).replace(/\s/g, "") === String(
 function sameEv(it) { const p = normPlace(it.place); return events.find(e => e.date === it.date && e.start === it.start && normPlace(e.place) === p && sameCourt(e.court, it.court)) || null; }
 /* 이름 앞에 찌꺼기 한두 글자가 붙은 것 떼기: '깨내곡'인데 같은 사진에 '내곡'이 있거나 내가 쓰던 이름이 '내곡'이면 '내곡'.
    글자를 바꾸지는 않고, 앞에 붙은 것만 뗀다 */
+/* ===== 동호회 일정 상세 화면 (예약 사이트가 아니라 우리 동호회 앱) — 걷어낼 땐 이 덩어리와 startOcr 의 ocrClub 호출을 지운다 =====
+   화면: '12/25(금) 16:00–18:00' / '📍 성내천2 / 미정' (장소 / 코트) / '개설 캔볼' 아래 이름 두 개 / 정산 '코트 20,800원 + 캔볼 5,000원', 사람별 금액
+   화면에 '개설'과 '캔볼'이 같이 보일 때만 돈다. 개설자가 나면 내 코트, 남이면 그 사람 코트(내 몫 = 정산의 내 금액) */
+function ocrClub(text, list) {
+  const L = ocrLines(text), nm = x => String(x).replace(/\s/g, "");
+  L.forEach((x, i) => {
+    if (!/개설/.test(x) || !/캔\s?볼/.test(x)) return;
+    let t = -1; for (let k = i - 1; k >= Math.max(0, i - 6); k--) if (ocrTime(L[k])) { t = k; break; }
+    if (t < 0) return;
+    const tm = ocrTime(L[t]), it = list.find(o => o.start === tm.start && o.end === tm.end && !o.club);
+    if (!it) return;
+    it.club = true;
+    for (let k = t + 1; k < i; k++) {   // '? 성내천 2 / 미정'
+      const m = /^[^가-힣A-Za-z0-9]*([가-힣][가-힣A-Za-z0-9 ]{0,15}?)\s*\/\s*([가-힣A-Za-z0-9 ]{1,8})$/.exec(L[k]);
+      if (!m) continue;
+      if (!it.place) it.place = m[1].replace(/\s+(?=\d+$)/, "");
+      const c = m[2].trim(); it.court = /미\s?정/.test(c) ? "" : /^\d{1,2}$/.test(c) ? c + "번" : c; break;
+    }
+    const tail = L.slice(i + 1, i + 30), cut = tail.findIndex(l => ocrTime(l)), rest = cut < 0 ? tail : tail.slice(0, cut);
+    // 개설·캔볼 이름 줄: 띄어 읽은 글자를 붙이다 보니 '정다슬정다슬'처럼 한 덩어리가 된다 → 정산에 나온 이름·내 이름으로 앞에서 끊는다
+    const names = [nm(ME)].concat(rest.map(l => (/([가-힣]{2,4})\s*\d{1,3}[,.]\s?\d{3}\s*[원워]/.exec(l) || [])[1]).filter(Boolean)).filter(Boolean);
+    const split = w => { for (const n of names) for (const k of [n, n.slice(-3), n.slice(-2)]) if (k.length >= 2 && w.startsWith(k)) return [k, w.slice(k.length)];
+      const h = w.length / 2; return w.length % 2 === 0 && w.slice(0, h) === w.slice(h) ? [w.slice(0, h), w.slice(h)] : w.length <= 4 ? [w, ""] : [w.slice(0, 3), w.slice(3)]; };
+    const row = (L[i + 1] || "").split(" ").filter(w => /^[가-힣]{2,}$/.test(w));
+    const who = row.length >= 2 ? row : row.length ? split(row[0]).filter(Boolean) : [];
+    for (const l of rest) { const m = /코\s*트\s*(?:비|요금)?\s*:?\s*(\d{1,3}(?:,\d{3})+)\s*원/.exec(l); if (m) { it.fee = +m[1].replace(/,/g, ""); break; } }
+    if (who[0] && nm(who[0]) !== nm(ME)) {
+      it.host = who[0];
+      for (const l of rest) if (nm(l).indexOf(nm(ME)) >= 0) { const m = /(\d{1,3}(?:[,.]\s?\d{3})+)\s*[원워]/.exec(l); if (m) { it.myDue = +m[1].replace(/\D/g, ""); break; } }
+    }
+    if (who[1]) it.ball = who[1];
+  });
+  return list;
+}
+/* ===== 동호회 화면 끝 ===== */
 function ocrTrimPlaces(list) {
   const names = [...new Set(list.map(it => normPlace(it.place)).concat(events.map(e => normPlace(e.place))).filter(n => n.length >= 2))];
   list.forEach(it => {
@@ -1562,7 +1594,8 @@ async function startOcr(files) {
   if (!el("dlg-ocr").open) el("dlg-ocr").showModal();
   try {
     const seen = new Set();
-    OCR = ocrTrimPlaces(ocrParse(await ocrText(files))).filter(it => { const k = [it.place, it.date, it.start, it.court].join("|"); if (seen.has(k)) return false; seen.add(k); return true; });
+    const txt = await ocrText(files);
+    OCR = ocrTrimPlaces(ocrClub(txt, ocrParse(txt))).filter(it => { const k = [it.place, it.date, it.start, it.court].join("|"); if (seen.has(k)) return false; seen.add(k); return true; });
     OCR.forEach(it => { ocrFee(it); ocrFlags(it); });
   } catch (err) { OCR = []; OCR_ERR = err && err.message || "사진을 읽지 못했어요."; }
   OCR_BUSY = false; renderOcr();
@@ -1608,7 +1641,7 @@ function renderOcr() {
     const when = (it.date ? dateShort(it.date) : miss("날짜?")) + " " + tm;
     return '<div class="oc-row">' + box +
       '<button type="button" class="oc-main" data-ocopen="' + i + '"><b>' + (it.place ? esc(it.place) : miss("테니스장?")) + court + tag + '</b>' +
-      '<span>' + when + (it.feeGuess ? " · " + miss(it.fee ? won(it.fee) : "코트비?") : it.fee ? " · " + won(it.fee) : it.free ? " · 무료" : "") + '</span></button><button type="button" class="oc-go" data-ocopen="' + i + '">수정</button></div>';
+      '<span>' + when + (it.host ? " · " + esc(it.host) + " 코트" + (it.myDue ? " · 내 몫 " + won(it.myDue) : "") : it.feeGuess ? " · " + miss(it.fee ? won(it.fee) : "코트비?") : it.fee ? " · " + won(it.fee) : it.free ? " · 무료" : "") + '</span></button><button type="button" class="oc-go" data-ocopen="' + i + '">수정</button></div>';
   }).join("") + '</div>' + (OCR_DEV && OCR_RAW ? '<p class="oc-note"><button type="button" class="oc-raw" data-ocraw>읽은 글자 복사 (개발계에서만 보여요)</button></p>' : "") + '<p class="oc-note">잘못 읽은 칸이 있으면 [수정]을 눌러 고쳐요. 예약자·캔볼은 나, 유형은 ' + (ME_GENDER === "M" ? "남복" : "여복") + ', 인원은 2시간 4명·3시간 6명·4시간 8명으로 넣어요. 참석자는 등록한 뒤 일정에서 추가해요.</p>';
   const n = OCR.filter(it => it.on).length;
   go.hidden = false; go.disabled = !n; go.textContent = n ? "선택한 " + n + "건 등록" : "등록";
@@ -1620,12 +1653,13 @@ function ocrCap(it) {
   return ME_GENDER === "M" ? { type: "남복", f: 0, m: n } : { type: "여복", f: n, m: 0 };
 }
 function ocrPayload(it) {
-  const b = ocrBase(it), balls = [ME], cap = ocrCap(it);   // 예약자·캔볼은 기본으로 나
+  const b = ocrBase(it), cap = ocrCap(it), theirs = !!it.host;   // 예약자·캔볼은 기본으로 나 (동호회 화면은 개설·캔볼 이름)
+  const balls = it.ball ? [it.ball] : theirs ? [] : [ME], hosts = theirs ? [it.host] : [ME];
   return {
     date: it.date, start: it.start, end: it.end, place: it.place, court: it.court, gameType: cap.type,
     capF: cap.f, capM: cap.m, capacity: cap.f + cap.m, memo: b ? b.memo : "",
-    courtFee: it.fee || (b ? b.courtFee : 0), ballPrice: b ? b.ballPrice : 0, myDue: 0,
-    kind: "court", clubTag: "", feeMode: "split", entryFee: 0, mine: true, hosts: [ME], host: ME,
+    courtFee: theirs ? 0 : it.fee || (b ? b.courtFee : 0), ballPrice: theirs || !b ? 0 : b.ballPrice, myDue: theirs ? it.myDue || 0 : 0,
+    kind: "court", clubTag: "", feeMode: "split", entryFee: 0, mine: !theirs, hosts: hosts, host: hosts[0],
     ball: balls.length > 0, ballOwners: balls, ballOwner: balls[0] || "",
     participants: [{ id: uid(), name: ME, gender: ME_GENDER, at: Date.now() }], paid: [], myPaid: false, createdAt: Date.now()
   };
