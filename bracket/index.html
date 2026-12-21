@@ -1343,10 +1343,12 @@ const saveList=()=>{try{localStorage.setItem('tbk1list',JSON.stringify(LIST))}ca
 const saveR=()=>{if(!R)return;if(R.did){pushCloud();return}if(!R.id)R.id='s'+Date.now();const i=LIST.findIndex(x=>x.id===R.id);if(i>=0)LIST[i]=R;else LIST.unshift(R);saveList();try{localStorage.setItem('tbk1r',JSON.stringify(R))}catch(e){}renderHome()};
 try{const x=JSON.parse(localStorage.getItem('tbk1r'));if(x&&x.rounds&&x.meta&&x.ps){R=x;if(!R.id){R.id='s'+Date.now();LIST.unshift(R);saveList()}else R=LIST.find(y=>y.id===x.id)||x}}catch(e){}
 const FMTN={rot:'개인전',pair:'고정 페어',team:'팀전',single:'단식'};
+let AUTH_KNOWN=false;
 function renderHome(){
   const loc=LIST.map(r=>{const m=r.meta;let t=0,d=0;r.rounds.forEach(x=>x.games.forEach(g=>{t++;if(g.sa!==''&&g.sb!=='')d++}));
     return `<div class="sitem"><button data-open="${esc(r.id)}"><b>${esc(m.title||'테니스')}</b><span>${esc(wd(m.date))} ${esc(m.start)}–${esc(m.end)}${m.loc?' · '+esc(m.loc):''}</span><span class="tags"><i>${esc(fmtLabel(m))}</i><i>${Object.keys(r.ps).length}명 · ${t}게임</i><i class="${d&&d<t?'live':''}">${d?(d===t?'경기 끝':`점수 ${d}/${t}`):'시작 전'}</i></span></button>${CLOUD?`<button class="sm up" data-up="${esc(r.id)}">올리기</button>`:''}<button class="x" data-del="${esc(r.id)}" aria-label="삭제">×</button></div>`}).join('');
   if(GUEST){$('#homeNote').textContent='공개 보기 링크로 보고 있어요. 점수를 넣으려면 초대 링크로 참여해 주세요.';$('#slist').innerHTML='';return}
+  if(!AUTH_KNOWN){$('#homeNote').textContent='';$('#slist').innerHTML='';return}  // 로그인 확인 전에는 '로그인하세요'를 그리지 않는다 (로그인돼 있어도 잠깐 보이던 것)
   if(!CLOUD){$('#homeNote').textContent='';
     $('#slist').innerHTML=`<div class="empty" style="padding:32px 10px"><p>구글로 로그인하면 내 대진이 계정에 저장되고, 친구를 초대해 함께 점수를 넣을 수 있어요.</p><button id="loginBtn" class="pri" style="width:100%">구글로 로그인</button></div>`;return}
   $('#homeNote').innerHTML='';if(!location.hash||location.hash==='#home')renderTopAct(false);
@@ -2034,7 +2036,7 @@ async function migrateLocal(){if(MIGRATING||!LIST.length)return;MIGRATING=true;l
     const keep=new URLSearchParams(location.search);['new','title','date','start','end','loc','courts','cn','p','src'].forEach(k=>keep.delete(k));const qs=keep.toString();
     history.replaceState(null,'',location.pathname+(qs?'?'+qs:'')+'#home')}
   let first=true;
-  Au.onAuthStateChanged(AUTH,async u=>{USER=u;ME=u?u.uid:null;
+  Au.onAuthStateChanged(AUTH,async u=>{USER=u;ME=u?u.uid:null;AUTH_KNOWN=true;
     if(view){const [b,c]=view.split('.');
       if(!u){try{await Au.signInAnonymously(AUTH)}catch(e){toast('공개 보기를 열지 못했어요')}return}
       if(u.isAnonymous){GUEST=true;CLOUD=true;try{await F.setDoc(D(`brackets/${b}/guests/${ME}`),{code:c,createdAt:TS()})}catch(e){toast('공개 보기가 꺼져 있거나 링크가 바뀌었어요');renderHome();return}
