@@ -18,7 +18,7 @@ const SHOTS = (process.argv[3] || '').split(',').filter(Boolean);
   await p.evaluate(() => document.querySelectorAll('dialog[open]').forEach(d => d.close())); await p.waitForTimeout(200);
   await p.click('#mnBtn').then(() => p.click('.mn-me')); await p.waitForTimeout(300);
   const keys = await p.evaluate(() => [...document.querySelectorAll('#p-themes [data-th]')].map(b => b.dataset.th));
-  chk('테마 14개 ' + keys.join(','), keys.length === 14);
+  chk('테마 13개 ' + keys.join(','), keys.length === 13);
   await p.evaluate(() => document.getElementById('p-th').scrollIntoView({ block: 'center' }));
   if (SHOTS.length) await p.screenshot({ path: O + '/0-setting.png' });
   await p.click('#p-themes [data-th="coral"]'); await p.waitForTimeout(200);

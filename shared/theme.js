@@ -14,12 +14,12 @@ export const THEMES = {
   aqua:     { label: "청록",   accent: "#BDEDF0", on: "#0B4A50", text: "#1F949C", tint: "#EAFAFB", tintFg: "#16707A", sh: "rgba(50, 170, 180, .4)" },
   blue:     { label: "블루",   accent: "#CDD6FF", on: "#1E2B6E", text: "#5468D0", tint: "#F0F3FF", tintFg: "#3D4FB0", sh: "rgba(90, 110, 220, .4)" },
   lilac:    { label: "라일락", accent: "#F3D2F5", on: "#5A1D60", text: "#B24DBB", tint: "#FCF0FD", tintFg: "#8A3492", sh: "rgba(190, 100, 200, .4)" },
-  sand:     { label: "모래",   accent: "#EEDFC4", on: "#4A3714", text: "#9C7A3C", tint: "#FAF5EC", tintFg: "#7A5C24", sh: "rgba(180, 150, 90, .4)" },
-  gray:     { label: "그레이", accent: "#DDE1E6", on: "#2A3038", text: "#5F6B7A", tint: "#E7EAEE", tintFg: "#4A5562", sh: "rgba(110, 120, 135, .35)" }
+  sand:     { label: "모래",   accent: "#EEDFC4", on: "#4A3714", text: "#9C7A3C", tint: "#FAF5EC", tintFg: "#7A5C24", sh: "rgba(180, 150, 90, .4)" }
 };
 export function applyTheme(key) {
-  const t = THEMES[key] || THEMES.lime, r = document.documentElement.style, set = (ks, v) => ks.forEach(k => r.setProperty(k, v));
-  set(["--accent", "--ball", "--p200", "--s200"], t.accent);
+  if (!THEMES[key]) key = "lime";   // 없어진 테마(그레이)를 골랐던 사람은 라임으로
+  const t = THEMES[key], r = document.documentElement.style, set = (ks, v) => ks.forEach(k => r.setProperty(k, v));
+  set(["--accent", "--ball", "--p200", "--p400", "--s200"], t.accent);
   set(["--on", "--p800"], t.on);
   set(["--accent-text", "--court", "--p600"], t.text);
   set(["--tint", "--p50", "--p100", "--s50", "--s100"], t.tint);
