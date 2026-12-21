@@ -11,8 +11,8 @@ const IC = {
   ham: I('<path d="M4 7h16M4 12h16M4 17h16"/>', 2.2),
   x: I('<path d="M6 6l12 12M18 6 6 18"/>', 2.2),
   chev: I('<path d="m9 5 7 7-7 7"/>', 2.6),
-  cal: I('<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4M16 3v4M3 10h18"/>'),
-  bracket: I('<path d="M3 5h5v4H3M3 15h5v4H3M8 7h3v10H8M11 12h4"/><rect x="15" y="9.5" width="6" height="5" rx="1"/>'),
+  cal: I('<rect x="3.5" y="5" width="17" height="15.5" rx="3.5"/><path d="M8 3.2v3.6M16 3.2v3.6M3.5 10h17"/>', 1.9),
+  bracket: I('<path d="M7 4h10v5.5a5 5 0 0 1-10 0z"/><path d="M7 6.5H4.5v1a3.5 3.5 0 0 0 3.2 3.5M17 6.5h2.5v1a3.5 3.5 0 0 1-3.2 3.5M12 14.5v5M8.5 20h7"/>', 1.9),
   book: I('<path d="M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2zM22 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7z"/>'),
   gear: I('<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/>'),
   home: I('<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/>'),
@@ -42,9 +42,10 @@ const CSS = `
 .mn .mn-x svg{width:24px;height:24px}
 .mn .mn-sec{display:grid;gap:4px}
 .mn .mn-lb{font-size:12px;font-weight:500;color:#A9AFB8;margin-bottom:8px}
-.mn .mn-sec a{display:flex;align-items:center;gap:14px;padding:12px 0;color:#1F2329;text-decoration:none;font-size:16px;font-weight:700}
-.mn .mn-sec a svg{width:24px;height:24px;color:#6B7280;flex:none}
-.mn .mn-sec a.on svg{color:var(--accent-text,#6A9A10)}
+.mn .mn-sec a{display:flex;align-items:center;gap:14px;padding:8px 0;color:#1F2329;text-decoration:none;font-size:16px;font-weight:700}
+.mn .mn-sec a i{width:36px;height:36px;border-radius:11px;background:#F3F4F6;display:grid;place-items:center;flex:none;color:#6B7280}
+.mn .mn-sec a i svg{width:22px;height:22px}
+.mn .mn-sec a.on i{background:var(--tint,#F3FCD6);color:var(--tint-fg,#4F7A08)}
 .mn .mn-sec a.on::after{content:'지금';font-size:11px;font-weight:700;color:var(--tint-fg,#4F7A08);background:var(--tint,#F3FCD6);border-radius:999px;padding:2px 8px}
 .mn .mn-foot{margin-top:auto;display:flex;gap:16px}
 .mn .mn-foot a,.mn .mn-foot button{display:inline-flex;align-items:center;gap:6px;height:auto;padding:4px 0;border:0;background:none;font-size:12px;font-weight:500;color:#6B7280;text-decoration:none;cursor:pointer;border-radius:0}
@@ -73,7 +74,7 @@ export function mountMenu({ cur, slot, me, onMe, onGuide }) {
     box = document.createElement("nav"); box.className = "mn"; box.setAttribute("aria-label", "메뉴");
     box.innerHTML = `<div class="mn-top"><button type="button" class="mn-me"><b><span>${u ? esc(u.name || "내 계정") + "님" : "내 설정"}</span>${IC.chev}</b><small>${u ? esc(u.email || "") : "로그인하지 않았어요"}</small></button><button type="button" class="mn-x" aria-label="닫기">${IC.x}</button></div>
 <div class="mn-sec"><div class="mn-lb">서비스</div>
-${SERVICES.map(s => `<a href="${s.href}" class="${s.id === cur ? "on" : ""}"${s.id === cur ? ' aria-current="page"' : ""}>${IC[s.id]}${s.name}</a>`).join("")}
+${SERVICES.map(s => `<a href="${s.href}" class="${s.id === cur ? "on" : ""}"${s.id === cur ? ' aria-current="page"' : ""}><i>${IC[s.id]}</i>${s.name}</a>`).join("")}
 </div>
 <div class="mn-foot">${onGuide ? `<button type="button" data-k="guide">${IC.book}사용법</button>` : ""}<a href="/">${IC.home}tenniszip 처음 화면</a></div>`;
     document.body.append(dim, box);

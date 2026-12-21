@@ -19,8 +19,8 @@
 <!-- 폰트는 화면 그리기를 막지 않게 뒤에서 받는다 -->
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap" media="print" onload="this.media='all'">
 <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap"></noscript>
-<link rel="stylesheet" href="../shared/tokens.css?v=01b7116c">
-<link rel="stylesheet" href="../shared/ui.css?v=01b7116c">
+<link rel="stylesheet" href="../shared/tokens.css?v=6f871336">
+<link rel="stylesheet" href="../shared/ui.css?v=6f871336">
 <style>
   /* 캘린더에만 쓰는 모양. 공통은 /shared/tokens.css, /shared/ui.css */
 
@@ -654,12 +654,12 @@ import {
   reauthenticateWithPopup, reauthenticateWithRedirect, deleteUser,
   onAuthStateChanged, signOut, setPersistence, browserLocalPersistence
 } from "https://www.gstatic.com/firebasejs/11.3.1/firebase-auth.js";
-import { auth } from "../shared/firebase.js?v=01b7116c";
-import { esc, el, toast, errText, mountLocalNotes } from "../shared/ui.js?v=01b7116c";
-import { THEMES, applyTheme } from "../shared/theme.js?v=01b7116c";
-import { mountMenu } from "../shared/menu.js?v=01b7116c";
-import * as store from "../shared/store.js?v=01b7116c";
-import { googleProvider, signInGoogle } from "../shared/auth.js?v=01b7116c";
+import { auth } from "../shared/firebase.js?v=6f871336";
+import { esc, el, toast, errText, mountLocalNotes } from "../shared/ui.js?v=6f871336";
+import { THEMES, applyTheme } from "../shared/theme.js?v=6f871336";
+import { mountMenu } from "../shared/menu.js?v=6f871336";
+import * as store from "../shared/store.js?v=6f871336";
+import { googleProvider, signInGoogle } from "../shared/auth.js?v=6f871336";
 
 
 /* 캘린더 주인 = 로그인한 사람. 설정에서 고른 이름·성별이 들어간다.
