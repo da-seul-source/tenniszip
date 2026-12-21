@@ -31,7 +31,7 @@
 | 상단바 | `.top .brand .tr` | |
 | 탭 | `.seg` | |
 | 안내 띠 | `.ban` + `.ban-warn` / `.ban-tip` | 아이콘 `.ban-ic` · 글 `.ban-t`(b + small) · 버튼 `.go` · 닫기 `.bx` |
-| 버튼 | `.btn` `.gbtn` `.fab` | 보조 `.btn` = 흰 바탕 + `--line2` 테두리 + 진한 글자. 주 버튼 `.btn.primary` = 라임. 한 줄 꽉 찬 `.btn.wide` (높이 46, 모서리 14) |
+| 버튼 | `.btn` `.gbtn` `.fab` | 회색 바탕 버튼은 꺼진 것처럼 보여서 쓰지 않는다(칩·탭·상태 토글 제외). 보조 `.btn` = 흰 바탕 + `--line2` 테두리 + 진한 글자. 주 버튼 `.btn.primary` = 라임. 한 줄 꽉 찬 `.btn.wide` (높이 46, 모서리 14) |
 | 입력 | `.fld .lbl input .hint .err` | |
 | 칩·스위치 | `.opt .chips .switch .gseg` | |
 | 시트 | `dialog.sheet .sh-head .sh-body .x` | |

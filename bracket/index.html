@@ -612,7 +612,14 @@ input,select,textarea{border-radius:12px;background:var(--soft)}
 
 .ntc .nth>b{display:none}
 #notice:empty,#noticeH:has(+#notice:empty){display:none}
+#sDock .dockin>button{border-radius:14px!important;min-width:84px;padding:0 20px}
 </style>
+<script>/* 개발 사이트(dev.tenniszip.com)나 내 컴퓨터에서 열면 DEV 표시 — 운영 사이트와 헷갈리지 않게 */
+(function () { var h = location.hostname; if (!/^dev\.|^localhost$|^127\./.test(h)) return;
+  document.title = "[DEV] " + document.title;
+  addEventListener("DOMContentLoaded", function () { var b = document.createElement("div"); b.textContent = "DEV";
+    b.style.cssText = "position:fixed;left:50%;top:calc(4px + env(safe-area-inset-top,0px));transform:translateX(-50%);z-index:2147483647;background:#E5484D;color:#fff;font:700 10px/1 system-ui,sans-serif;letter-spacing:.08em;padding:4px 8px;border-radius:999px;pointer-events:none;opacity:.92";
+    document.body.appendChild(b); }); })();</script>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs id="sharedDefs"></defs></svg>
@@ -2024,7 +2031,7 @@ async function migrateLocal(){if(MIGRATING||!LIST.length)return;MIGRATING=true;l
   // 카카오톡 안의 브라우저는 구글 로그인을 막는다. 초대 링크는 바깥 브라우저로 연다.
   if((join||q.get('new')==='1')&&/KAKAOTALK/i.test(navigator.userAgent)&&!EMU){location.href='kakaotalk://web/openExternal?url='+encodeURIComponent(location.href);return}
   // 테니스모음집 Firebase 하나를 캘린더와 같이 쓴다 (같은 로그인). 운영/개발 프로젝트는 shared/firebase.js 가 고른다
-  const [Au,F,S]=await Promise.all([import(FBU+'firebase-auth.js'),import(FBU+'firebase-firestore.js'),import('/shared/firebase.js?v=ef7b0665')]);
+  const [Au,F,S]=await Promise.all([import(FBU+'firebase-auth.js'),import(FBU+'firebase-firestore.js'),import('/shared/firebase.js?v=d69353dc')]);
   FS=F;AU=Au;AUTH=S.auth;DB=S.db;
   if(EMU){F.connectFirestoreEmulator(DB,'127.0.0.1',8080);Au.connectAuthEmulator(AUTH,'http://127.0.0.1:9099',{disableWarnings:true});
     window.__emuLogin=(uid,name)=>Au.signInWithCredential(AUTH,Au.GoogleAuthProvider.credential(JSON.stringify({sub:uid,email:uid+'@example.com',name,email_verified:true})))}
