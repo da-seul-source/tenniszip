@@ -88,6 +88,8 @@ button.ghost{background:transparent;border-color:transparent;color:var(--mut);pa
 .brand span{display:block;font-size:var(--fs-s);color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .back{display:none;place-items:center;width:36px;height:40px;margin-left:-8px;font-size:30px;line-height:1;color:var(--ink);text-decoration:none;font-weight:400}
 .top.sub .back{display:grid}.top.sub #logo{display:none}
+/* 캘린더에서 왔으면 내 대진 화면 왼쪽 위에 캘린더로 돌아가는 화살표 (홈 화면 앱엔 뒤로 가기가 없어서) */
+.top.sub #homeBack{display:none}body.fromcal .top:not(.sub) #homeBack{display:grid}body.fromcal .top:not(.sub) #logo{display:none}
 .topin{padding-bottom:10px!important}
 .tabs{max-width:680px;margin:0 auto;display:flex;gap:4px;padding:0 12px}
 .tabs a{flex:1;text-align:center;padding:10px 4px 11px;font-weight:700;font-size:var(--fs-b);color:var(--mut);text-decoration:none;border-bottom:2.5px solid transparent;min-height:44px}
@@ -638,6 +640,31 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 #sum,.sum{padding:0!important}.fair2{margin:0 0 4px!important}.info{margin:0 0 4px!important}
 .sech,#result .sech-nt,#sum .sech.sech-info:first-child{margin-left:4px!important;margin-right:4px!important}.rt,.round.ex .rt{margin-left:4px!important;margin-right:4px!important}.rest{margin-left:4px!important}
 #sDock .dockin>button{flex:none;border-radius:999px!important;height:40px;padding:0 24px}  /* 규칙의 알약 버튼(.btn) 그대로. 글자가 짧아 동그라미처럼 보이지 않게 좌우만 넉넉히 */
+
+/* 공지 띠·창 (여러 개) */
+#noticeH{display:none!important}
+#notice:empty{display:none!important}
+#notice{display:block!important;border:0!important;padding:0!important;min-height:0!important;margin:0 0 24px}
+#sum .sech.sech-info:first-child{margin-top:4px}
+#sum .sech-info{display:flex;align-items:center;justify-content:space-between}
+.ntban{display:flex;align-items:center;gap:8px;width:100%;background:var(--tint,#F3FCD6);border:0;border-radius:14px;padding:12px 16px;font-size:13px;color:var(--ink);text-align:left;cursor:pointer}
+.ntban b{color:var(--tint-fg,#4F7A08);font-weight:700;flex:none}.ntban span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ntban i{font-style:normal;color:var(--fg2,#6B7280);font-size:12px;flex:none}
+.ntw{height:32px;padding:0 12px;border-radius:999px;background:#fff;border:1px solid #DADDE2;color:var(--ink);font-size:12px;font-weight:500;flex:none}
+.nthd{display:flex;align-items:center;justify-content:space-between}.nthd h3{margin:0}.ntcnt{font-size:12px;color:var(--fg3,#A9AFB8);font-weight:500}
+.ntmeta{color:var(--fg3,#A9AFB8);font-size:12px;margin:4px 0 12px}
+.ntbody{font-size:15px;line-height:1.6;white-space:pre-wrap;word-break:break-word;margin:0 0 20px;max-height:50vh;overflow:auto}
+.ntrow{gap:8px;align-items:center}.ntrow .danger{color:var(--sun,#D4605A)!important}
+.md .row>button.ntnav{width:40px;padding:0!important;font-size:20px!important}.ntnav:disabled{opacity:.35}
+#topAct .tbtn{height:32px!important;font-size:12px!important;padding:0 12px!important}
+
+/* 토스트: 캘린더와 같은 모양(12px, 한 줄 알약) */
+.toast{padding:8px 14px!important;font-size:12px!important;line-height:1.45;border-radius:18px!important;max-width:calc(100% - 32px)!important;text-align:center;bottom:calc(88px + env(safe-area-inset-bottom,0px))}
+/* 머리줄 제목·설명 사이 간격 */
+.brand b{line-height:1.3}.brand span{margin-top:3px;line-height:1.3}.brand .rchip{vertical-align:2px}
+/* 공유 창 두 버튼: 같은 넓은 버튼(46, 둥근 14) */
+.shl{gap:8px!important}.shl button{height:46px!important;border-radius:14px!important;font-size:14px!important;font-weight:700!important;padding:0 16px!important;display:flex!important;align-items:center}
+.shl button:not(.pri){background:#fff!important;border:1px solid #DADDE2!important;color:var(--ink)!important}
+.shl button small{font-size:12px!important;font-weight:500!important}
 </style>
 <script>/* 개발 사이트(dev.tenniszip.com)나 내 컴퓨터에서 열면 DEV 표시 — 운영 사이트와 헷갈리지 않게 */
 (function () { var h = location.hostname; if (!/^dev\.|^localhost$|^127\./.test(h)) return;
@@ -651,7 +678,7 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 
 <header class="top">
   <div class="topin">
-    <div class="brand"><a href="#home" id="backBtn" class="back" aria-label="내 대진으로">‹</a><svg width="30" height="30" viewBox="0 0 64 64" aria-hidden="true" id="logo"></svg><div style="flex:1;min-width:0"><b id="topTitle">내 대진</b><span id="topSub">테니스 대진</span></div><div class="tact" id="topAct"></div></div>
+    <div class="brand"><a href="#home" id="backBtn" class="back" aria-label="내 대진으로">‹</a><a href="/cal/" id="homeBack" class="back" aria-label="캘린더로">‹</a><svg width="30" height="30" viewBox="0 0 64 64" aria-hidden="true" id="logo"></svg><div style="flex:1;min-width:0"><b id="topTitle">내 대진</b><span id="topSub">테니스 대진</span></div><div class="tact" id="topAct"></div></div>
   </div>
   <nav class="tabs" role="tablist" id="subtabs">
     <a href="#bracket" role="tab" data-tab="bracket">경기 일정</a>
@@ -809,7 +836,7 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 
 <div id="editBar" hidden><span><b>직접 고치는 중</b> · 이름을 눌러 바꿔요</span><button id="editDone">끝내기</button></div>
 
-<div class="dock" id="rDock"><div class="dockin"><button id="bRedo" class="redo">다시 짜기</button><button id="bShare" class="go share"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3.5"/><path d="M7.5 8 12 3.5 16.5 8"/><path d="M5 12.5v6A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5v-6"/></svg>공유하기</button><button id="bAgain" hidden></button><button id="bEdit" hidden></button></div></div>
+<div class="dock" id="rDock"><div class="dockin"><button id="bRedo" class="redo"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg>다시 짜기</button><button id="bShare" class="go share"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3.5"/><path d="M7.5 8 12 3.5 16.5 8"/><path d="M5 12.5v6A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5v-6"/></svg>공유하기</button><button id="bAgain" hidden></button><button id="bEdit" hidden></button></div></div>
 
 
 <div class="gen" id="gen" role="status" aria-live="polite">
@@ -1498,12 +1525,12 @@ function renderResult(){
   const m=R.meta,P=R.ps;
   const fr=R.fair,nop=m.format==='pair'||m.format==='single';
   const ids=Object.keys(P),nF=ids.filter(id=>P[id].g==='F').length,nM=ids.filter(id=>P[id].g==='M').length,cN=m.courtNames.length;
-  renderNotice();
   // 대진 위 정보: 일정·방식·게임 세 줄 (펼치기 없음)
   {const per=fr.min===fr.max?fr.min:fr.min+'~'+fr.max,fl=fmtLabel(m).split(' · ').filter(x=>x!=='복식').join(' · ');
    const L=[['일정',`${wd(m.date)} ${m.start}–${m.end}${m.loc?' · '+m.loc:''}`],['방식',fl],['게임',`1인당 ${per}게임 · 한 게임 ${m.slot}분`]];
   $('#sum').innerHTML=`<h3 class="sech sech-info">경기 정보</h3><dl class="info">${L.map(([k,v])=>`<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>
     ${R.role==='guest'?'<p class="gnote">공개 보기 링크로 보고 있어요. 점수는 멤버만 넣을 수 있어요.</p>':''}`;}
+  renderNotice();
   $('#bHead').innerHTML=`<h3 class="sech">대진표</h3><details class="fair2"><summary>골고루 짜였는지 확인하기</summary>${typeTable()}</details>`;
   const CP=comp(R);$('#teamsBox').innerHTML=CP.length?`<div class="tbox">${CP.map(c=>`<div class="tl"><b>${c.k?`<i class="tmk ${c.k}">${c.label[0]}</i>`:esc(c.label)}</b>${c.ids.map(id=>`<span class="tp">${av(P[id],20)}${esc(P[id].name)}</span>`).join('')}</div>`).join('')}</div>`:'';
   const W=(R.warns||[]).filter(w=>Array.isArray(w));ADJ=new Map(W.map(w=>[w[0],w[1]]));
@@ -1587,17 +1614,35 @@ async function saveEdit(games){if(!R.did)return saveR();await pushCloud();
 
 addEventListener('hashchange',()=>{if(EDIT&&location.hash!=='#bracket')exitEdit(true)});
 /* ---------- 공지: 주최자·운영자가 쓰고 모두가 본다 ---------- */
-function renderNotice(){const el=$('#notice');if(!el)return;const n=R&&R.notice&&R.notice.text,adm=R&&R.did&&isAdm()&&R.role!=='guest';
-  if(!n){el.innerHTML=R&&R.did?'<span class="ntempty">아직 등록된 공지가 없어요</span>'+(adm?'<button class="ntadd" id="ntAdd">쓰기</button>':''):'';}
-  else{const t=R.notice.at&&R.notice.at.toMillis?new Date(R.notice.at.toMillis()):null;
-    el.innerHTML=`<div class="ntc"><div class="nth"><b>공지</b><span>${esc(nm(R.notice.by)||'')}${t?` · ${t.getMonth()+1}/${t.getDate()} ${pad(t.getHours())}:${pad(t.getMinutes())}`:''}</span>${adm?'<button class="sm ghost" id="ntEdit">고치기</button>':''}</div><p>${esc(n)}</p></div>`}
-  const o=$('#ntAdd')||$('#ntEdit');if(o)o.onclick=noticeSheet}
-function noticeSheet(){const cur=(R.notice&&R.notice.text)||'';
-  modal(`<h3>공지</h3><p class="mepd">경기 일정 맨 위에 보여요. 참가자·관전자 모두 봐요.</p><textarea id="ntIn" maxlength="300" style="min-height:120px" placeholder="예) 2번 코트는 3시까지만 써요">${esc(cur)}</textarea><div class="row" style="justify-content:space-between;margin-top:12px">${cur?'<button class="ghost" id="ntDel" style="color:#b45309">지우기</button>':'<span></span>'}<div class="row" style="gap:8px"><button id="mClose">닫기</button><button class="pri" id="ntSave">올리기</button></div></div>`);
+/* 공지: 여러 개. 대진 문서의 notices 배열 [{id,text,by,at(ms)}], 새 것이 앞. (예전 notice 한 개도 읽는다)
+   있으면 탭 아래 연두 띠로 가장 새 공지를 보여 주고, 안 본 공지가 있으면 들어올 때 창으로 띄운다(여러 개면 넘겨 보기) */
+const NT_MAX=10;
+function ntsOf(d){if(Array.isArray(d.notices))return d.notices.filter(n=>n&&n.text).slice().sort((a,b)=>(b.at||0)-(a.at||0));const o=d.notice;if(o&&o.text)return [{id:'n0',text:o.text,by:o.by||'',at:o.at&&o.at.toMillis?o.at.toMillis():0}];return []}
+const ntSeenK=()=>'tbNt:'+R.did;
+function ntSeen(){try{return +localStorage.getItem(ntSeenK())||0}catch(e){return 0}}
+function ntMarkSeen(){const m=Math.max(0,...(R.nts||[]).map(n=>n.at||0));try{if(m>ntSeen())localStorage.setItem(ntSeenK(),String(m))}catch(e){}}
+const ntWhen=at=>{if(!at)return '';const t=new Date(at);return `${t.getMonth()+1}/${t.getDate()} ${pad(t.getHours())}:${pad(t.getMinutes())}`};
+function renderNotice(){const el=$('#notice');if(!el)return;const L=(R&&R.did&&R.nts)||[];
+  el.innerHTML=L.length?`<button class="ntban" id="ntBan"><b>공지</b><span>${esc(L[0].text)}</span><i>${L.length>1?L.length+'개 ':''}›</i></button>`:'';
+  if(L.length)$('#ntBan').onclick=()=>ntPopup(L);
+  const h=document.querySelector('#sum .sech-info');if(h&&!h.querySelector('.ntw')&&R&&R.did&&isAdm()&&R.role!=='guest'){h.insertAdjacentHTML('beforeend','<button class="ntw" id="ntAdd">+ 공지 쓰기</button>');$('#ntAdd').onclick=()=>noticeSheet()}
+  // 안 본 공지는 들어오자마자 창으로 (다른 창이 떠 있으면 다음에)
+  const seen=ntSeen(),un=L.filter(n=>(n.at||0)>seen&&n.by!==ME);
+  if(un.length&&!$('#md').classList.contains('on')&&/^#(bracket|rank)/.test(location.hash))ntPopup(un)}
+function ntPopup(list,i=0){ntMarkSeen();const n=list[i],N=list.length,adm=R.did&&isAdm()&&R.role!=='guest';
+  modal(`<div class="nthd"><h3>공지</h3>${N>1?`<span class="ntcnt">${i+1} / ${N}</span>`:''}</div><p class="ntmeta">${esc(nm(n.by)||'')}${n.at?' · '+ntWhen(n.at):''}</p><div class="ntbody" id="ntBody">${esc(n.text)}</div>
+  <div class="row ntrow">${adm?`<button class="ghost" id="ntEd">고치기</button><button class="ghost danger" id="ntRm">지우기</button>`:''}<span style="flex:1"></span>${N>1?`<button class="ghost ntnav" id="ntPrev" aria-label="이전 공지" ${i?'':'disabled'}>‹</button><button class="ghost ntnav" id="ntNext" aria-label="다음 공지" ${i<N-1?'':'disabled'}>›</button>`:''}<button class="pri" id="mClose">확인</button></div>`);
   $('#mClose').onclick=closeModal;
-  const put=async v=>{try{await FS.updateDoc(D('brackets/'+R.did),{notice:v,updatedAt:TS(),updatedBy:ME});R.notice=v?{...v,at:{toMillis:()=>Date.now()}}:null;closeModal();renderNotice();toast(v?'공지를 올렸어요':'공지를 지웠어요')}catch(e){console.error(e);toast('올리지 못했어요. 운영진만 쓸 수 있어요')}};
-  $('#ntSave').onclick=()=>{const t=$('#ntIn').value.trim().slice(0,300);put(t?{text:t,by:ME,at:TS()}:null)};
-  if($('#ntDel'))$('#ntDel').onclick=()=>put(null)}
+  if(N>1){$('#ntPrev').onclick=()=>i&&ntPopup(list,i-1);$('#ntNext').onclick=()=>i<N-1&&ntPopup(list,i+1);
+    let x0=null;const b=$('#mdBox');b.ontouchstart=e=>{x0=e.touches[0].clientX};b.ontouchend=e=>{if(x0==null)return;const dx=e.changedTouches[0].clientX-x0;x0=null;if(dx<-40&&i<N-1)ntPopup(list,i+1);else if(dx>40&&i)ntPopup(list,i-1)}}
+  if(adm){$('#ntEd').onclick=()=>noticeSheet(n.id);$('#ntRm').onclick=()=>ntSave((R.nts||[]).filter(x=>x.id!==n.id),'공지를 지웠어요')}}
+async function ntSave(L,msg){try{await FS.updateDoc(D('brackets/'+R.did),{notices:L,notice:null,updatedAt:TS(),updatedBy:ME});R.nts=L;ntMarkSeen();closeModal();renderNotice();toast(msg)}catch(e){console.error(e);toast('올리지 못했어요. 운영진만 쓸 수 있어요')}}
+function noticeSheet(id){const L=R.nts||[],cur=id?L.find(n=>n.id===id):null;
+  modal(`<h3>${cur?'공지 고치기':'새 공지'}</h3><p class="mepd">경기 일정 맨 위에 보여요. 참가자·관전자 모두 봐요.${!cur&&L.length>=NT_MAX?` 공지는 ${NT_MAX}개까지라 가장 오래된 공지가 지워져요.`:''}</p><textarea id="ntIn" maxlength="300" style="min-height:120px" placeholder="예) 2번 코트는 3시까지만 써요">${esc(cur?cur.text:'')}</textarea><div class="row" style="justify-content:flex-end;gap:8px;margin-top:12px"><button id="mClose">닫기</button><button class="pri" id="ntSave">올리기</button></div>`);
+  $('#mClose').onclick=closeModal;
+  $('#ntSave').onclick=()=>{const t=$('#ntIn').value.trim().slice(0,300);if(!t){toast('내용을 적어 주세요');return}
+    const at=Date.now();const nl=cur?L.map(n=>n.id===id?{...n,text:t}:n):[{id:'n'+at.toString(36)+Math.random().toString(36).slice(2,6),text:t,by:ME,at},...L].slice(0,NT_MAX);
+    ntSave(nl,cur?'공지를 고쳤어요':'공지를 올렸어요')}}
 /* ---------- standings ---------- */
 function standings(){
   const P=R.ps,m=R.meta,ind={};Object.keys(P).forEach(id=>ind[id]={id,w:0,l:0,d:0,f:0,a:0,g:0});
@@ -1805,7 +1850,7 @@ $('#bShare').addEventListener('click',async()=>{
   modal(`<h3>공유하기</h3>
     <div class="seg wide" id="sSeg" style="margin:4px 0 8px">${imgs.r?'<button data-k="r" aria-pressed="true">결과</button>':''}<button data-k="t" aria-pressed="${cur==='t'}">표 · 가로</button><button data-k="p" aria-pressed="false">표 · 세로</button><button data-k="c" aria-pressed="${cur==='c'}">카드</button></div>
     <img id="sImg" src="${imgs[cur]?imgs[cur].url:''}" alt="공유 이미지 미리보기" style="max-height:34vh;object-fit:contain;background:#fff">
-    <div class="shl">${canFile?'<button id="sSend" class="pri">바로 보내기<small>카톡 등 앱 선택</small></button>':''}
+    <div class="shl">${canFile?'<button id="sSend" class="pri">이미지 보내기<small>카톡 등 앱 선택</small></button>':''}
     ${DL?'<button id="sSave">이 이미지 저장<small>인쇄도 이 이미지로</small></button>':''}
     <button id="sCopy">글 복사<small>카톡방에 붙여넣기</small></button></div>
     <p class="mut s" style="margin:10px 0 0">${canFile?'':'이 화면에서는 앱으로 바로 보낼 수 없어요. 이미지를 저장하거나 글을 복사해서 보내 주세요. '}${DL?'':'이미지를 길게 눌러 저장할 수 있어요.'}</p>
@@ -1913,7 +1958,7 @@ async function openCloud(did,{quiet}={}){
   // 주최자 자동 승계: 주최자 멤버십이 사라졌으면 가장 먼저 지정된 운영자가 이어받는다
   if(!GUEST&&!ms.find(x=>x.id===d.ownerUid)){const co=ms.filter(x=>x.role==='co').sort((a,b)=>msOf(a.coAt||a.joinedAt)-msOf(b.coAt||b.joinedAt))[0];
     if(co&&co.id===ME){try{const w=FS.writeBatch(DB);w.update(D(`brackets/${did}/members/${ME}`),{role:'host'});w.update(D('brackets/'+did),{ownerUid:ME,updatedAt:TS(),updatedBy:ME});await w.commit();m={...m,role:'host'};d.ownerUid=ME;toast('주최자가 없어서 내가 주최자가 됐어요')}catch(e){}}}
-  unsub();LAYOUT=d.layout;R=JSON.parse(d.layout);Object.assign(R,{did,role:m.role,status:d.status||'live',owner:d.ownerUid,gen:d.gen||1,pid:m.playerId||'',upd:msOf(d.updatedAt),notice:d.notice||null});
+  unsub();LAYOUT=d.layout;R=JSON.parse(d.layout);Object.assign(R,{did,role:m.role,status:d.status||'live',owner:d.ownerUid,gen:d.gen||1,pid:m.playerId||'',upd:msOf(d.updatedAt),nts:ntsOf(d)});
   await loadLinks();
   GS={};try{(await FS.getDocs(C(`brackets/${did}/matches`))).docs.forEach(x=>{if(x.id.startsWith(R.gen+'_')){const v=x.data();GS[v.n]=gsOf(v)}})}catch(e){}
   applyGS();
@@ -1922,8 +1967,8 @@ async function openCloud(did,{quiet}={}){
   UNS.push(FS.onSnapshot(C(`brackets/${did}/matches`),s=>{if(!R||R.did!==did)return;GS={};s.docs.forEach(x=>{if(x.id.startsWith(R.gen+'_')){const v=x.data();GS[v.n]=gsOf(v)}});applyGS();renderResult()},()=>{}));
   UNS.push(FS.onSnapshot(D('brackets/'+did),s=>{if(!R||R.did!==did)return;const x=s.exists()?s.data():null;if(!x||x.deletedAt)return gone(GUEST?'공개 보기가 끝났어요':'대진이 지워졌어요');
     if(GUEST)FS.getDocFromServer(D('brackets/'+did)).catch(()=>gone('공개 보기가 꺼졌거나 링크가 바뀌었어요'));
-    R.status=x.status||'live';R.owner=x.ownerUid;{const was=R.notice&&R.notice.text,nw=x.notice&&x.notice.text;R.notice=x.notice||null;if(nw&&nw!==was&&x.notice.by!==ME)toast('새 공지가 있어요')}
-    if(x.layout!==LAYOUT||(x.gen||1)!==R.gen){const sameGen=(x.gen||1)===R.gen,old=sameGen?sig(R):null;LAYOUT=x.layout;const keep={did,role:R.role,status:R.status,owner:R.owner,codes:R.codes,links:R.links,pid:R.pid,notice:R.notice,gen:x.gen||1,upd:msOf(x.updatedAt)};R=Object.assign(JSON.parse(x.layout),keep);applyGS();if(old){const nw=sig(R),ch=Object.keys(nw).filter(k=>nw[k]!==old[k]).map(Number);if(ch.length){FLASH=new Set(ch);FLASHT=Date.now()+2500;if(x.updatedBy&&x.updatedBy!==ME)toast(`${nm(x.updatedBy)}님이 ${ch.map(n=>n+'게임').join(', ')}을 고쳤어요`)}}}
+    R.status=x.status||'live';R.owner=x.ownerUid;R.nts=ntsOf(x);
+    if(x.layout!==LAYOUT||(x.gen||1)!==R.gen){const sameGen=(x.gen||1)===R.gen,old=sameGen?sig(R):null;LAYOUT=x.layout;const keep={did,role:R.role,status:R.status,owner:R.owner,codes:R.codes,links:R.links,pid:R.pid,nts:R.nts,gen:x.gen||1,upd:msOf(x.updatedAt)};R=Object.assign(JSON.parse(x.layout),keep);applyGS();if(old){const nw=sig(R),ch=Object.keys(nw).filter(k=>nw[k]!==old[k]).map(Number);if(ch.length){FLASH=new Set(ch);FLASHT=Date.now()+2500;if(x.updatedBy&&x.updatedBy!==ME)toast(`${nm(x.updatedBy)}님이 ${ch.map(n=>n+'게임').join(', ')}을 고쳤어요`)}}}
     renderResult();showTab()},()=>gone(GUEST?'공개 보기가 꺼졌거나 링크가 바뀌었어요':'이 대진을 더 볼 수 없어요')));
   if(!GUEST)UNS.push(FS.onSnapshot(C(`brackets/${did}/members`),s=>{s.docs.forEach(x=>NAMES[x.id]=x.data().displayName||'')},()=>{}));
   if(GUEST){const iv=setInterval(async()=>{if(!R||R.did!==did){clearInterval(iv);return}try{await FS.getDocFromServer(D('brackets/'+did))}catch(e){clearInterval(iv);gone('공개 보기가 꺼졌거나 링크가 바뀌었어요')}},15000);UNS.push(()=>clearInterval(iv))}
@@ -2076,6 +2121,7 @@ async function migrateLocal(){if(MIGRATING||!LIST.length)return;MIGRATING=true;l
 /* 시작 */
 (async()=>{try{
   const q=new URLSearchParams(location.search),join=q.get('join'),view=q.get('view'),EMU=q.get('emu');
+  try{if(/\/cal\//.test(document.referrer)||q.get('src'))sessionStorage.setItem('tbFromCal','1');if(sessionStorage.getItem('tbFromCal'))document.body.classList.add('fromcal')}catch(e){}
   // 카카오톡 안의 브라우저는 구글 로그인을 막는다. 초대 링크는 바깥 브라우저로 연다.
   if((join||q.get('new')==='1')&&/KAKAOTALK/i.test(navigator.userAgent)&&!EMU){location.href='kakaotalk://web/openExternal?url='+encodeURIComponent(location.href);return}
   // 테니스모음집 Firebase 하나를 캘린더와 같이 쓴다 (같은 로그인). 운영/개발 프로젝트는 shared/firebase.js 가 고른다
@@ -2101,7 +2147,7 @@ async function migrateLocal(){if(MIGRATING||!LIST.length)return;MIGRATING=true;l
     // 링크로 새 대진을 열 때: 날짜·출처가 없으면 같은 날 대진을 찾을 일이 없으니 목록을 기다리지 않고 바로 연다
     {let pre=null;try{pre=JSON.parse(localStorage.getItem('tbkNew')||'null')}catch(e){}
       if(u&&pre&&Date.now()-pre.t<=3600e3&&!pre.date&&!pre.src){try{localStorage.removeItem('tbkNew')}catch(e){}applyPrefill(pre);loadHome().then(()=>migrateLocal());return}
-      if(u&&pre&&Date.now()-pre.t<=3600e3)toast('같은 날 만든 대진이 있는지 확인하는 중이에요')}
+      if(u&&pre&&Date.now()-pre.t<=3600e3)toast('대진 목록을 확인하는 중이에요')}
     await loadHome();
     if(u)await migrateLocal();
     {let pre=null;try{pre=JSON.parse(localStorage.getItem('tbkNew')||'null')}catch(e){}
@@ -2118,7 +2164,7 @@ async function migrateLocal(){if(MIGRATING||!LIST.length)return;MIGRATING=true;l
 }catch(e){console.error(e)}})();
 renderSettings();renderFmt();renderScale();renderResult();renderStep();renderHome();showTab();
 // 테스트용 (?emu=1 일 때만): 대진 짜는 함수를 바깥에서 부를 수 있게
-if(/[?&]emu=1/.test(location.search))window.__T={avBody,get S(){return S},get R(){return R},get FIX(){return FIX},mk,sumG,buildPlan,generate,renderReadout,trial,polish,scoreR,setTemp:v=>TEMP0=v};
+if(/[?&]emu=1/.test(location.search))window.__T={avBody,get S(){return S},get R(){return R},get FIX(){return FIX},mk,sumG,buildPlan,generate,renderReadout,trial,polish,scoreR,setTemp:v=>TEMP0=v,makePNG,makeTablePNG,makeResultPNG};
 }
 </script>
 </body>

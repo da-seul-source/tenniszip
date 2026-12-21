@@ -356,7 +356,7 @@
     </div>
     <div class="sh-body" id="v-body"></div>
     <div class="sh-foot">
-      <a class="btn" id="v-bracket" href="#" target="_blank" rel="noopener">대진표</a>
+      <a class="btn" id="v-bracket" href="#">대진표</a>
       <button type="button" class="btn" id="v-share">리마인드 보내기</button>
       <span class="sp"></span>
       <button type="button" class="btn primary" id="v-edit">수정</button>
@@ -1286,18 +1286,7 @@ function bracketLink(ev) {
   add("p", sortFM(ev.ins).map(p => D(ev, p.name).replace(/[~|]/g, " ") + "~" + p.gender).join("|"));
   return BRACKET_URL + "?" + q.map(([k, v]) => k + "=" + encodeURIComponent(v)).join("&");
 }
-/* 아이폰 홈 화면 앱(PWA)에서는 다른 주소가 앱 안 창으로 열려 대진 앱 로그인이 안 이어진다.
-   사파리 본 앱으로 열고(iOS 17+), 안 열리면 원래대로 새 창으로 연다 */
-el("v-bracket").addEventListener("click", e => {
-  if (!navigator.standalone) return;
-  e.preventDefault();
-  const href = el("v-bracket").href;
-  let left = false;
-  const onHide = () => { left = true; };
-  document.addEventListener("visibilitychange", onHide, { once: true });
-  location.href = "x-safari-" + href;
-  setTimeout(() => { document.removeEventListener("visibilitychange", onHide); if (!left && !document.hidden) window.open(href, "_blank"); }, 900);
-});
+/* 대진표는 같은 주소(/bracket/)라 홈 화면 앱 안에서 그대로 연다 */
 el("v-edit").addEventListener("click", () => {
   const ev = findEvent(viewId);
   el("dlg-view").close();

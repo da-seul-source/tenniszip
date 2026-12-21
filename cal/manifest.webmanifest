@@ -1,8 +1,9 @@
 {
   "name": "테니스 캘린더",
   "short_name": "테니스 캘린더",
-  "start_url": "./",
-  "scope": "./",
+  "id": "/cal/",
+  "start_url": "/cal/",
+  "scope": "/",
   "display": "standalone",
   "background_color": "#FFFFFF",
   "theme_color": "#FFFFFF",
