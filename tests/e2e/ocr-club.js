@@ -1,6 +1,6 @@
 // 사진으로 넣기: 동호회 앱 일정 상세 화면 (테니스장 줄 없이 '📍 성내천2 / 미정', 개설·캔볼 이름, 정산 '코트 20,800원 + 캔볼 5,000원'·사람별 금액)
 // node ocr-club.js <출력 폴더> <배율> <사진>   (OCR_NM 필요. 사진엔 실명이 있어 저장소에 안 넣고, 이름도 환경변수로 받는다)
-// OCR_CLUB_HOST = 사진의 개설자 이름, OCR_CLUB_OTHER = 정산에 있는 다른 참가자 이름, OCR_CLUB_DUE = 그 사람 금액(숫자)
+// OCR_CLUB_HOST = 사진의 개설자 이름, OCR_CLUB_PEOPLE = 참석자 칸 이름들(띄어 씀), OCR_CLUB_OTHER = 정산에 있는 다른 참가자 이름, OCR_CLUB_DUE = 그 사람 금액(숫자)
 const { chromium } = require('playwright'); const fs = require('fs'); const path = require('path'); const T = __dirname;
 const O = process.argv[2] || '/tmp/ocr', SC = +(process.argv[3] || 1), IMG = process.argv[4], NM = process.env.OCR_NM;
 const HOST = process.env.OCR_CLUB_HOST, OTHER = process.env.OCR_CLUB_OTHER, DUE = +process.env.OCR_CLUB_DUE;
@@ -35,8 +35,10 @@ const won = n => n.toLocaleString('en-US') + '원';
   // 1) 내가 개설자
   let { r, saved } = await run(HOST);
   t(r.length === 1, 'rows ' + r.length);
-  t(/^성내천2 \| 12\/25 .*16:00–18:00 · 20,800원 \[v\]$/.test(r[0]), "장소 / 코트 줄에서 장소, 코트 '미정'은 비움, 코트비는 '코트 20,800원' " + r[0]);
+  t(/^성내천2 \| 12\/25 .*16:00–18:00 · 4명 · 20,800원 \[v\]$/.test(r[0]), "장소 / 코트 줄에서 장소, 코트 '미정'은 비움, 코트비는 '코트 20,800원' " + r[0]);
   t(saved.length === 1 && saved[0].mine === true && saved[0].courtFee === 20800 && saved[0].ballPrice === 5000 && saved[0].hosts[0] === HOST, '내 코트로 저장, 캔볼 5,000원 ' + JSON.stringify(saved[0] && { mine: saved[0].mine, fee: saved[0].courtFee, ball: saved[0].ballPrice }));
+  const PEOPLE = (process.env.OCR_CLUB_PEOPLE || '').split(' ').filter(Boolean);
+  t(saved[0] && JSON.stringify(saved[0].participants.map(p => p.name)) === JSON.stringify(PEOPLE), '참석자 칸 이름 ' + JSON.stringify(saved[0] && saved[0].participants.map(p => p.name)));
   // 2) 남이 개설 (나는 정산에 있는 다른 참가자)
   ({ r, saved } = await run(OTHER));
   t(r.length === 1 && r[0].includes(HOST + ' 코트 · 내 몫 ' + won(DUE)), '남 코트, 내 몫 ' + r[0]);
