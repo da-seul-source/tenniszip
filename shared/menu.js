@@ -19,8 +19,8 @@ const IC = {
 };
 const BALL = '<svg class="ball" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7.25" fill="#D5E36B"/><path d="M2.6 3.2C5.3 5 5.3 11 2.6 12.8M13.4 3.2C10.7 5 10.7 11 13.4 12.8" fill="none" stroke="#FFFFFF" stroke-width="1.3" stroke-linecap="round"/></svg>';
 export const SERVICES = [
-  { id: "cal", name: "테니스 캘린더", sub: "일정 · 참석자 · 정산", href: "/cal/" },
-  { id: "bracket", name: "테니스 대진표", sub: "대진 짜기 · 점수 · 순위", href: "/bracket/" },
+  { id: "cal", emoji: "📅", name: "테니스 캘린더", sub: "일정 · 참석자 · 정산", href: "/cal/" },
+  { id: "bracket", emoji: "🎾", name: "테니스 대진표", sub: "대진 짜기 · 점수 · 순위", href: "/bracket/" },
 ];
 const CSS = `
 .mn-btn,.mn-btn:hover{width:40px;height:40px;border:0;background:none;color:#1F2329;display:inline-flex;align-items:center;justify-content:center;padding:0;margin-right:-8px;flex:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
@@ -43,9 +43,8 @@ const CSS = `
 .mn .mn-sec{display:grid;gap:4px}
 .mn .mn-lb{font-size:12px;font-weight:500;color:#A9AFB8;margin-bottom:8px}
 .mn .mn-sec a{display:flex;align-items:center;gap:14px;padding:8px 0;color:#1F2329;text-decoration:none;font-size:16px;font-weight:700}
-.mn .mn-sec a i{width:36px;height:36px;border-radius:11px;background:#F3F4F6;display:grid;place-items:center;flex:none;color:#6B7280}
-.mn .mn-sec a i svg{width:22px;height:22px}
-.mn .mn-sec a.on i{background:var(--tint,#F3FCD6);color:var(--tint-fg,#4F7A08)}
+.mn .mn-sec a i{width:36px;height:36px;border-radius:11px;background:#F3F4F6;display:grid;place-items:center;flex:none;font-style:normal;font-size:19px;line-height:1}
+.mn .mn-sec a.on i{background:var(--tint,#F3FCD6)}
 .mn .mn-sec a.on::after{content:'지금';font-size:11px;font-weight:700;color:var(--tint-fg,#4F7A08);background:var(--tint,#F3FCD6);border-radius:999px;padding:2px 8px}
 .mn .mn-foot{margin-top:auto;display:flex;gap:16px}
 .mn .mn-foot a,.mn .mn-foot button{display:inline-flex;align-items:center;gap:6px;height:auto;padding:4px 0;border:0;background:none;font-size:12px;font-weight:500;color:#6B7280;text-decoration:none;cursor:pointer;border-radius:0}
@@ -74,7 +73,7 @@ export function mountMenu({ cur, slot, me, onMe, onGuide }) {
     box = document.createElement("nav"); box.className = "mn"; box.setAttribute("aria-label", "메뉴");
     box.innerHTML = `<div class="mn-top"><button type="button" class="mn-me"><b><span>${u ? esc(u.name || "내 계정") + "님" : "내 설정"}</span>${IC.chev}</b><small>${u ? esc(u.email || "") : "로그인하지 않았어요"}</small></button><button type="button" class="mn-x" aria-label="닫기">${IC.x}</button></div>
 <div class="mn-sec"><div class="mn-lb">서비스</div>
-${SERVICES.map(s => `<a href="${s.href}" class="${s.id === cur ? "on" : ""}"${s.id === cur ? ' aria-current="page"' : ""}><i>${IC[s.id]}</i>${s.name}</a>`).join("")}
+${SERVICES.map(s => `<a href="${s.href}" class="${s.id === cur ? "on" : ""}"${s.id === cur ? ' aria-current="page"' : ""}><i>${s.emoji}</i>${s.name}</a>`).join("")}
 </div>
 <div class="mn-foot">${onGuide ? `<button type="button" data-k="guide">${IC.book}사용법</button>` : ""}<a href="/">${IC.home}tenniszip 처음 화면</a></div>`;
     document.body.append(dim, box);
