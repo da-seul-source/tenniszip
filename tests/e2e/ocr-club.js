@@ -36,7 +36,7 @@ const won = n => n.toLocaleString('en-US') + '원';
   let { r, saved } = await run(HOST);
   t(r.length === 1, 'rows ' + r.length);
   t(/^성내천2 \| 12\/25 .*16:00–18:00 · 20,800원 \[v\]$/.test(r[0]), "장소 / 코트 줄에서 장소, 코트 '미정'은 비움, 코트비는 '코트 20,800원' " + r[0]);
-  t(saved.length === 1 && saved[0].mine === true && saved[0].courtFee === 20800 && saved[0].hosts[0] === HOST, '내 코트로 저장 ' + JSON.stringify(saved[0] && { mine: saved[0].mine, fee: saved[0].courtFee }));
+  t(saved.length === 1 && saved[0].mine === true && saved[0].courtFee === 20800 && saved[0].ballPrice === 5000 && saved[0].hosts[0] === HOST, '내 코트로 저장, 캔볼 5,000원 ' + JSON.stringify(saved[0] && { mine: saved[0].mine, fee: saved[0].courtFee, ball: saved[0].ballPrice }));
   // 2) 남이 개설 (나는 정산에 있는 다른 참가자)
   ({ r, saved } = await run(OTHER));
   t(r.length === 1 && r[0].includes(HOST + ' 코트 · 내 몫 ' + won(DUE)), '남 코트, 내 몫 ' + r[0]);
