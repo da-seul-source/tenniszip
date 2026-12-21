@@ -1,35 +1,45 @@
-// 사진으로 넣기: 클럽 앱 일정 상세 화면 (테니스장 줄 없이 '📍 성내천2 / 미정', 정산에 '코트 20,800원 + 캔볼 5,000원')
-// node ocr-club.js <출력 폴더> <배율> <사진>   (OCR_NM 필요. 사진엔 실명이 있어 저장소에 안 넣음)
+// 사진으로 넣기: 동호회 앱 일정 상세 화면 (테니스장 줄 없이 '📍 성내천2 / 미정', 개설·캔볼 이름, 정산 '코트 20,800원 + 캔볼 5,000원'·사람별 금액)
+// node ocr-club.js <출력 폴더> <배율> <사진>   (OCR_NM 필요. 사진엔 실명이 있어 저장소에 안 넣고, 이름도 환경변수로 받는다)
+// OCR_CLUB_HOST = 사진의 개설자 이름, OCR_CLUB_OTHER = 정산에 있는 다른 참가자 이름, OCR_CLUB_DUE = 그 사람 금액(숫자)
 const { chromium } = require('playwright'); const fs = require('fs'); const path = require('path'); const T = __dirname;
 const O = process.argv[2] || '/tmp/ocr', SC = +(process.argv[3] || 1), IMG = process.argv[4], NM = process.env.OCR_NM;
+const HOST = process.env.OCR_CLUB_HOST, OTHER = process.env.OCR_CLUB_OTHER, DUE = +process.env.OCR_CLUB_DUE;
 fs.mkdirSync(O, { recursive: true });
-const P = (n, g, i) => ({ id: 'p' + i, name: n, gender: g, at: i });
-const DATA = [['users/u1', { name: '김하늘', gender: 'F', theme: 'lime' }],
-  ['users/u1/events/a', { date: '2026-12-15', start: '20:00', end: '22:00', place: '내곡테니스장', court: '8번', gameType: '혼복', capF: 2, capM: 2, courtFee: 18000, ballPrice: 5000, mine: true, hosts: ['김하늘'], ballOwners: ['김하늘'], memo: '주차 2시간 무료', participants: [P('김하늘','F',1), P('이준호','M',2)] }],
-  ['users/u1/events/b', { date: '2027-01-03', start: '10:00', end: '12:00', place: '내곡 테니스장', court: '4번', gameType: '여복', capF: 4, capM: 0, courtFee: 20000, ballPrice: 4000, memo: '3층 주차', mine: true, hosts: ['김하늘'], ballOwners: ['김하늘'], participants: [P('김하늘','F',1)] }]];
 let ok = 0, fail = 0; const t = (c, m) => { if (c) ok++; else { fail++; console.log('FAIL', m); } };
+const won = n => n.toLocaleString('en-US') + '원';
 (async () => {
-  const b = await chromium.launch(); const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: SC });
-  for (const [g, f] of [['firestore', 'fake-fs3'], ['auth', 'fake-auth-g'], ['app', 'fake-app']]) await ctx.route(`**/firebase-${g}.js`, r => r.fulfill({ contentType: 'application/javascript', body: fs.readFileSync(`${T}/${f}.js`, 'utf8') }));
-  await ctx.route('**/firebase-analytics.js', r => r.abort()); await ctx.route('**/fonts.g*/**', r => r.abort());
-  await ctx.route('https://cdn.jsdelivr.net/npm/**', r => {
-    const u = new URL(r.request().url()).pathname.replace('/npm/', '');
-    const f = path.join(NM, u.replace(/^(tesseract\.js(-core)?)@[^/]+/, '$1'));
-    if (!fs.existsSync(f)) { console.log('no file', u); return r.abort(); }
-    r.fulfill({ body: fs.readFileSync(f), contentType: f.endsWith('.js') ? 'application/javascript' : f.endsWith('.wasm') ? 'application/wasm' : 'application/octet-stream' });
-  });
-  const p = await ctx.newPage(); await p.clock.setFixedTime(new Date('2026-12-20T22:00:00+09:00')); const errs = []; p.on('pageerror', e => errs.push(e.message));
-  const shot = async n => { await p.waitForTimeout(350); await p.screenshot({ path: `${O}/${n}.png` }); };
-  const rows = () => p.$$eval('.oc-row', rs => rs.map(r => r.querySelector('.oc-main').innerText.replace(/\n/g, ' | ') + (r.querySelector('input').checked ? ' [v]' : ' [ ]')));
-  await p.goto('http://localhost:8765/cal/index.html');
-  await p.evaluate(d => { localStorage.clear(); localStorage.setItem('tc-guide', '1'); localStorage.setItem('tc-news-photo-1', '1'); localStorage.setItem('__signed', '1'); localStorage.setItem('__store', JSON.stringify(d)); }, DATA);
-  await p.reload(); await p.waitForTimeout(1200);
-  await p.click('#fab'); await p.setInputFiles('#f-ocr-file', IMG);
-  await p.waitForSelector('.oc-row, .oc-fail', { timeout: 280000 });
-  const r = await rows(); console.log(r.join('\n'));
+  const b = await chromium.launch(); const errs = [];
+  const run = async me => {
+    const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: SC });
+    for (const [g, f] of [['firestore', 'fake-fs3'], ['auth', 'fake-auth-g'], ['app', 'fake-app']]) await ctx.route(`**/firebase-${g}.js`, r => r.fulfill({ contentType: 'application/javascript', body: fs.readFileSync(`${T}/${f}.js`, 'utf8') }));
+    await ctx.route('**/firebase-analytics.js', r => r.abort()); await ctx.route('**/fonts.g*/**', r => r.abort());
+    await ctx.route('https://cdn.jsdelivr.net/npm/**', r => {
+      const u = new URL(r.request().url()).pathname.replace('/npm/', '');
+      const f = path.join(NM, u.replace(/^(tesseract\.js(-core)?)@[^/]+/, '$1'));
+      if (!fs.existsSync(f)) { console.log('no file', u); return r.abort(); }
+      r.fulfill({ body: fs.readFileSync(f), contentType: f.endsWith('.js') ? 'application/javascript' : f.endsWith('.wasm') ? 'application/wasm' : 'application/octet-stream' });
+    });
+    const p = await ctx.newPage(); await p.clock.setFixedTime(new Date('2026-12-21T08:00:00+09:00')); p.on('pageerror', e => errs.push(e.message));
+    await p.goto('http://localhost:8765/cal/index.html');
+    await p.evaluate(d => { localStorage.clear(); localStorage.setItem('tc-guide', '1'); localStorage.setItem('tc-news-photo-1', '1'); localStorage.setItem('__signed', '1'); localStorage.setItem('__store', JSON.stringify(d)); }, [['users/u1', { name: me, gender: 'F', theme: 'lime' }]]);
+    await p.reload(); await p.waitForTimeout(1200);
+    await p.click('#fab'); await p.setInputFiles('#f-ocr-file', IMG);
+    await p.waitForSelector('.oc-row, .oc-fail', { timeout: 280000 }); await p.waitForTimeout(300);
+    const r = await p.$$eval('.oc-row', rs => rs.map(r => r.querySelector('.oc-main').innerText.replace(/\n/g, ' | ') + (r.querySelector('input').checked ? ' [v]' : ' [ ]')));
+    console.log(r.join('\n'));
+    await p.screenshot({ path: `${O}/club-${me === HOST ? 'mine' : 'theirs'}.png` });
+    await p.click('#oc-go'); await p.waitForTimeout(800);
+    const saved = await p.evaluate(() => { const s = JSON.parse(localStorage.getItem('__store') || '[]'); return (Array.isArray(s) ? s : Object.entries(s)).filter(([k]) => /\/events\//.test(k)).map(([, v]) => v); });
+    await ctx.close(); return { r, saved };
+  };
+  // 1) 내가 개설자
+  let { r, saved } = await run(HOST);
   t(r.length === 1, 'rows ' + r.length);
-  t(/^성내천2 \| 12\/25 .*16:00–18:00/.test(r[0]), "장소 / 코트 줄에서 장소, 코트 '미정'은 비움 " + r[0]);
-  t(/20,800원/.test(r[0]), "코트비는 총 합계 25,800 이 아니라 '코트 20,800원' " + r[0]);
-  t(!/20번/.test(r[0]), "'코트 20,800원' 을 20번 코트로 읽지 않음");
+  t(/^성내천2 \| 12\/25 .*16:00–18:00 · 20,800원 \[v\]$/.test(r[0]), "장소 / 코트 줄에서 장소, 코트 '미정'은 비움, 코트비는 '코트 20,800원' " + r[0]);
+  t(saved.length === 1 && saved[0].mine === true && saved[0].courtFee === 20800 && saved[0].ballPrice === 5000 && saved[0].hosts[0] === HOST, '내 코트로 저장, 캔볼 5,000원 ' + JSON.stringify(saved[0] && { mine: saved[0].mine, fee: saved[0].courtFee, ball: saved[0].ballPrice }));
+  // 2) 남이 개설 (나는 정산에 있는 다른 참가자)
+  ({ r, saved } = await run(OTHER));
+  t(r.length === 1 && r[0].includes(HOST + ' 코트 · 내 몫 ' + won(DUE)), '남 코트, 내 몫 ' + r[0]);
+  t(saved.length === 1 && saved[0].mine === false && saved[0].hosts[0] === HOST && saved[0].myDue === DUE && saved[0].courtFee === 0, '남 코트로 저장 ' + JSON.stringify(saved[0] && { mine: saved[0].mine, hosts: saved[0].hosts, myDue: saved[0].myDue }));
   console.log('errors', errs, ok + ' ok, ' + fail + ' fail'); await b.close();
 })();
