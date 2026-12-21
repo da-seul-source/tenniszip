@@ -1437,6 +1437,9 @@ const TIME_RE = new RegExp(MER + "\\s*(\\d{1,2})\\s*(?:[:;]\\s*(\\d{2})|시(?:\\
 /* 쌍점을 0으로 읽은 시간 바로잡기: '20000 - 22:00' → 20:00 (옆에 다른 시간이 붙어 있을 때만) */
 const TSEP = "[-~〜∼–—]";
 function fixTime(l) {
+  // 네이버 예약 '오후 6:00~오후 8:00'의 6:00 을 '6500'·'6000'으로 읽은 것: 한 자리 시 + (':'를 5·0으로) + 분, 뒤에 'HH:MM' 끝 시간이 올 때만
+  //  ('1000'은 10:00 일 수도 있어서 앞 두 자리가 시간이 못 되는 것만: 65·60 → 6:00)
+  l = l.replace(new RegExp("(^|[^\\d])([1-9])([05])([0-5]0)(?!\\d)(?=\\s*" + TSEP + "\\s*(?:오\\s?[전후]\\s*)?\\d{1,2}\\s*[:;]\\s*\\d{2})", "g"), (w, a, h, c, m) => +(h + c) > 23 ? a + h + ":" + m : w);
   return l.replace(new RegExp("(^|[^\\d])([01]\\d|2[0-3])0([0-5]\\d)(?=\\s*" + TSEP + "\\s*\\d{1,2}\\s*[:;]\\s*\\d{2})", "g"), "$1$2:$3")
     .replace(new RegExp("(\\d{1,2}\\s*[:;]\\s*\\d{2}\\s*" + TSEP + "\\s*)([01]\\d|2[0-3])0([0-5]\\d)(?!\\d)", "g"), "$1$2:$3");
 }
@@ -1509,7 +1512,9 @@ function ocrParse(text) {
     for (let i = a + 1; i < e; i++) { const dv = date(L[i]); if (dv) lastDate = dv; }
     // 등록할 땐 끝의 "테니스장"·"테니스코트"는 뗀다 (내곡테니스장 → 내곡)
     // 취소된 예약은 뺀다
-    if (L.slice(s, e).some(l => /예약\s?취소|취소\s?완료|취소됨/.test(l))) return;
+    // 네이버 예약 상세의 [예약취소] 버튼(옆에 [공유하기]·'예약 변경 시' 안내)은 취소된 게 아니다
+    const rec = L.slice(s, e), btn = rec.some(l => /공유\s?하기|변경\s?시/.test(l));
+    if (rec.some(l => /취소\s?완료|취소됨/.test(l) || /예약\s?취소/.test(l) && !(btn && /^\W*예약\s?취소\W*$/.test(l)))) return;
     out.push({ place: ocrPlaceName(p), date: d, start: t.start, end: t.end, court: c, fee: Math.max(f, 0), free: f < 0 });
   });
   return out;
