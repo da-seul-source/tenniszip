@@ -19,8 +19,8 @@
 <!-- 폰트는 화면 그리기를 막지 않게 뒤에서 받는다 -->
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap" media="print" onload="this.media='all'">
 <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap"></noscript>
-<link rel="stylesheet" href="../shared/tokens.css?v=d9059980">
-<link rel="stylesheet" href="../shared/ui.css?v=d9059980">
+<link rel="stylesheet" href="../shared/tokens.css?v=01b7116c">
+<link rel="stylesheet" href="../shared/ui.css?v=01b7116c">
 <style>
   /* 캘린더에만 쓰는 모양. 공통은 /shared/tokens.css, /shared/ui.css */
 
@@ -293,7 +293,7 @@
   .land .dots i { width: 6px; height: 6px; border-radius: 50%; background: var(--line); }
   .land .dots i.on { width: 18px; border-radius: var(--r-pill); background: var(--accent-text); }
   .land .fld input { height: 48px; border: 0; border-radius: var(--r-ctl); background: var(--soft); padding: 0 14px; font-size: 15px; }
-  .land .act { display: flex; align-items: center; justify-content: center; padding: 0; height: 50px; border: 0; border-radius: var(--r-card); font-size: 15px; font-weight: 700; font-family: inherit; background: var(--accent); color: var(--on); }
+  .land .act { display: flex; align-items: center; justify-content: center; padding: 0; height: 50px; border: 0; border-radius: var(--r-pill); font-size: 15px; font-weight: 700; font-family: inherit; background: var(--accent); color: var(--on); }
   .land .act.sub { background: #fff; color: var(--fg); box-shadow: inset 0 0 0 1px var(--line2); font-weight: 500; }
   .land .act:disabled { opacity: .6; }
   .land .err { text-align: center; }
@@ -654,12 +654,12 @@ import {
   reauthenticateWithPopup, reauthenticateWithRedirect, deleteUser,
   onAuthStateChanged, signOut, setPersistence, browserLocalPersistence
 } from "https://www.gstatic.com/firebasejs/11.3.1/firebase-auth.js";
-import { auth } from "../shared/firebase.js?v=d9059980";
-import { esc, el, toast, errText, mountLocalNotes } from "../shared/ui.js?v=d9059980";
-import { THEMES, applyTheme } from "../shared/theme.js?v=d9059980";
-import { mountMenu } from "../shared/menu.js?v=d9059980";
-import * as store from "../shared/store.js?v=d9059980";
-import { googleProvider, signInGoogle } from "../shared/auth.js?v=d9059980";
+import { auth } from "../shared/firebase.js?v=01b7116c";
+import { esc, el, toast, errText, mountLocalNotes } from "../shared/ui.js?v=01b7116c";
+import { THEMES, applyTheme } from "../shared/theme.js?v=01b7116c";
+import { mountMenu } from "../shared/menu.js?v=01b7116c";
+import * as store from "../shared/store.js?v=01b7116c";
+import { googleProvider, signInGoogle } from "../shared/auth.js?v=01b7116c";
 
 
 /* 캘린더 주인 = 로그인한 사람. 설정에서 고른 이름·성별이 들어간다.
@@ -2941,7 +2941,7 @@ function openGuide() {
 }
 el("btn-guide").addEventListener("click", openGuide);
 /* 오른쪽 위 ☰: 사용법·내 설정·다른 서비스 (사용법·설정 버튼은 숨겨 두고 메뉴로 옮김) */
-mountMenu({ cur: "cal", slot: document.querySelector(".top .tr"), me: () => USER ? { name: ME || USER.displayName, email: USER.email } : null, onMe: () => openProfile(false), onGuide: openGuide });
+mountMenu({ cur: "cal", slot: document.querySelector(".top .tr"), me: () => USER ? { name: ME || USER.displayName, email: USER.email, photo: USER.photoURL } : null, onMe: () => openProfile(false), onGuide: openGuide });
 el("gd-ban-go").addEventListener("click", openGuide);
 el("gd-ban-x").addEventListener("click", guideMark);
 el("gd-x").addEventListener("click", () => el("dlg-guide").close());

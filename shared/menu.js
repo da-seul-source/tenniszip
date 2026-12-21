@@ -3,7 +3,7 @@
    mountMenu({ cur, slot, me, onMe, onGuide })
    - cur: 지금 서비스 id ('cal' | 'bracket')
    - slot: ☰ 버튼을 넣을 요소 (맨 끝에 붙는다)
-   - me(): { name, email } 또는 null(로그인 안 함)
+   - me(): { name, email, photo } 또는 null(로그인 안 함)
    - onMe(): 이름 줄을 눌렀을 때 (내 설정)
    - onGuide(): 사용법 (없으면 줄을 안 보인다) */
 const I = (d, w = 2) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
@@ -14,37 +14,41 @@ const IC = {
   cal: I('<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4M16 3v4M3 10h18"/>'),
   bracket: I('<path d="M3 5h5v4H3M3 15h5v4H3M8 7h3v10H8M11 12h4"/><rect x="15" y="9.5" width="6" height="5" rx="1"/>'),
   book: I('<path d="M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2zM22 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7z"/>'),
+  gear: I('<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/>'),
   home: I('<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/>'),
 };
+const BALL = '<svg class="ball" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7.25" fill="#D5E36B"/><path d="M2.6 3.2C5.3 5 5.3 11 2.6 12.8M13.4 3.2C10.7 5 10.7 11 13.4 12.8" fill="none" stroke="#FFFFFF" stroke-width="1.3" stroke-linecap="round"/></svg>';
 export const SERVICES = [
-  { id: "cal", name: "테니스 캘린더", href: "/cal/" },
-  { id: "bracket", name: "테니스 대진표", href: "/bracket/" },
+  { id: "cal", name: "테니스 캘린더", sub: "일정 · 참석자 · 정산", href: "/cal/" },
+  { id: "bracket", name: "테니스 대진표", sub: "대진 짜기 · 점수 · 순위", href: "/bracket/" },
 ];
 const CSS = `
 .mn-btn,.mn-btn:hover{width:40px;height:40px;border:0;background:none;color:#1F2329;display:inline-flex;align-items:center;justify-content:center;padding:0;margin-right:-8px;flex:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .mn-btn svg{width:26px;height:26px}
-.mn-dim{position:fixed;inset:0;z-index:1000;background:rgba(31,35,41,.45);opacity:0;transition:opacity .2s}
-.mn{position:fixed;top:0;right:0;bottom:0;width:62%;max-width:320px;z-index:1001;background:#fff;border-radius:20px 0 0 20px;
-  padding:calc(env(safe-area-inset-top,0px) + 8px) 16px calc(env(safe-area-inset-bottom,0px) + 24px);box-sizing:border-box;
-  display:flex;flex-direction:column;gap:8px;overflow-y:auto;transform:translateX(100%);transition:transform .22s ease;
-  font-family:"Noto Sans KR",-apple-system,"Apple SD Gothic Neo",system-ui,sans-serif;letter-spacing:-.01em}
+.mn-dim{position:fixed;inset:0;z-index:1000;background:rgba(31,35,41,.35);opacity:0;transition:opacity .2s}
+.mn{position:fixed;top:0;right:0;bottom:0;width:72%;max-width:340px;z-index:1001;background:#fff;border-radius:20px 0 0 20px;
+  padding:calc(env(safe-area-inset-top,0px) + 16px) 24px calc(env(safe-area-inset-bottom,0px) + 24px);box-sizing:border-box;
+  display:flex;flex-direction:column;gap:32px;overflow-y:auto;transform:translateX(100%);transition:transform .22s ease;
+  font-family:"Noto Sans KR",-apple-system,"Apple SD Gothic Neo",system-ui,sans-serif;letter-spacing:-.01em;color:#1F2329}
 .mn.on{transform:none}.mn-dim.on{opacity:1}
 .mn button{font-family:inherit}
-.mn .mn-x{align-self:flex-end;border-radius:50%;width:40px;height:40px;border:0;background:none;color:#1F2329;display:flex;align-items:center;justify-content:center;margin-right:-8px;padding:0;cursor:pointer}
-.mn .mn-x svg{width:24px;height:24px}
-.mn .mn-me{display:grid;height:auto;width:100%;border-radius:0;justify-content:stretch;white-space:normal;gap:4px;padding:4px 4px 16px;border:0;border-bottom:1px solid #E9EBEE;background:none;text-align:left;cursor:pointer;color:#1F2329}
-.mn .mn-me b{font-size:20px;font-weight:700;display:flex;align-items:center;gap:4px;min-width:0}
+.mn .mn-top{display:flex;align-items:flex-start;gap:8px}
+.mn .mn-me{flex:1;min-width:0;display:grid;gap:4px;height:auto;padding:4px 0;border:0;background:none;text-align:left;cursor:pointer;color:#1F2329;border-radius:0;white-space:normal}
+.mn .mn-me b{font-size:20px;font-weight:700;display:flex;align-items:center;gap:2px;min-width:0}
 .mn .mn-me b span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.mn .mn-me b svg{width:20px;height:20px;flex:none}
-.mn .mn-me small{font-size:12px;font-weight:400;color:#6B7280;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.mn .mn-lb{font-size:12px;font-weight:700;color:#A9AFB8;padding:12px 4px 0}
-.mn a{display:flex;align-items:center;gap:12px;padding:8px;border-radius:14px;color:#1F2329;text-decoration:none;font-size:15px;font-weight:700}
-.mn a .i{width:36px;height:36px;border-radius:12px;background:#F3F4F6;display:flex;align-items:center;justify-content:center;flex:none}
-.mn a .i svg{width:20px;height:20px}
-.mn a.on{background:var(--tint,#F3FCD6)}.mn a.on .i{background:var(--accent,#DDF77E);color:var(--on,#2F4200)}
-.mn .mn-sub{border-top:1px solid #E9EBEE;margin-top:8px;padding-top:8px;display:grid}
-.mn .mn-sub a,.mn .mn-sub button{display:flex;height:auto;width:100%;justify-content:flex-start;align-items:center;gap:12px;padding:12px 8px;border:0;background:none;font-size:13px;font-weight:500;color:#6B7280;text-align:left;cursor:pointer;border-radius:14px}
-.mn .mn-sub svg{width:18px;height:18px}
+.mn .mn-me b svg{width:18px;height:18px;color:#A9AFB8;flex:none}
+.mn .mn-me small{font-size:12px;font-weight:400;color:#A9AFB8;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mn .mn-x{width:40px;height:40px;margin:-4px -10px 0 0;border:0;background:none;color:#1F2329;display:grid;place-items:center;padding:0;cursor:pointer;flex:none}
+.mn .mn-x svg{width:24px;height:24px}
+.mn .mn-sec{display:grid;gap:4px}
+.mn .mn-lb{font-size:12px;font-weight:500;color:#A9AFB8;margin-bottom:8px}
+.mn .mn-sec a{display:flex;align-items:center;gap:14px;padding:12px 0;color:#1F2329;text-decoration:none;font-size:16px;font-weight:700}
+.mn .mn-sec a svg{width:24px;height:24px;color:#6B7280;flex:none}
+.mn .mn-sec a.on svg{color:var(--accent-text,#6A9A10)}
+.mn .mn-sec a.on::after{content:'지금';font-size:11px;font-weight:700;color:var(--tint-fg,#4F7A08);background:var(--tint,#F3FCD6);border-radius:999px;padding:2px 8px}
+.mn .mn-foot{margin-top:auto;display:flex;gap:16px}
+.mn .mn-foot a,.mn .mn-foot button{display:inline-flex;align-items:center;gap:6px;height:auto;padding:4px 0;border:0;background:none;font-size:12px;font-weight:500;color:#6B7280;text-decoration:none;cursor:pointer;border-radius:0}
+.mn .mn-foot svg{width:16px;height:16px}
 `;
 let styled = false;
 export function mountMenu({ cur, slot, me, onMe, onGuide }) {
@@ -67,17 +71,17 @@ export function mountMenu({ cur, slot, me, onMe, onGuide }) {
     const u = me && me();
     dim = document.createElement("div"); dim.className = "mn-dim";
     box = document.createElement("nav"); box.className = "mn"; box.setAttribute("aria-label", "메뉴");
-    box.innerHTML = `<button type="button" class="mn-x" aria-label="닫기">${IC.x}</button>
-<button type="button" class="mn-me"><b><span>${u ? esc(u.name || "내 계정") + "님" : "내 설정"}</span>${IC.chev}</b>${u && u.email ? `<small>${esc(u.email)}</small>` : u ? "" : "<small>로그인하지 않았어요</small>"}</button>
-<div class="mn-lb">서비스</div>
-${SERVICES.map(s => `<a href="${s.href}" class="${s.id === cur ? "on" : ""}"${s.id === cur ? ' aria-current="page"' : ""}><span class="i">${IC[s.id]}</span>${s.name}</a>`).join("")}
-<div class="mn-sub">${onGuide ? `<button type="button" data-k="guide">${IC.book}사용법</button>` : ""}<a href="/">${IC.home}처음 화면</a></div>`;
+    box.innerHTML = `<div class="mn-top"><button type="button" class="mn-me"><b><span>${u ? esc(u.name || "내 계정") + "님" : "내 설정"}</span>${IC.chev}</b><small>${u ? esc(u.email || "") : "로그인하지 않았어요"}</small></button><button type="button" class="mn-x" aria-label="닫기">${IC.x}</button></div>
+<div class="mn-sec"><div class="mn-lb">서비스</div>
+${SERVICES.map(s => `<a href="${s.href}" class="${s.id === cur ? "on" : ""}"${s.id === cur ? ' aria-current="page"' : ""}>${IC[s.id]}${s.name}</a>`).join("")}
+</div>
+<div class="mn-foot">${onGuide ? `<button type="button" data-k="guide">${IC.book}사용법</button>` : ""}<a href="/">${IC.home}tenniszip 처음 화면</a></div>`;
     document.body.append(dim, box);
     dim.addEventListener("click", close);
     box.querySelector(".mn-x").addEventListener("click", close);
     box.querySelector(".mn-me").addEventListener("click", () => { close(); onMe && onMe(); });
     const g = box.querySelector('[data-k="guide"]'); if (g) g.addEventListener("click", () => { close(); onGuide(); });
-    box.querySelectorAll("a").forEach(a => a.addEventListener("click", e => { if (a.classList.contains("on")) { e.preventDefault(); close(); } }));
+    box.querySelectorAll(".mn-sec a").forEach(a => a.addEventListener("click", e => { if (a.classList.contains("on")) { e.preventDefault(); close(); } }));
     document.addEventListener("keydown", onKey);
     requestAnimationFrame(() => requestAnimationFrame(() => { dim && dim.classList.add("on"); box && box.classList.add("on"); }));
   }
