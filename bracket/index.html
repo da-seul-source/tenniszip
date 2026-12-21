@@ -2098,6 +2098,10 @@ async function migrateLocal(){if(MIGRATING||!LIST.length)return;MIGRATING=true;l
         if(await openCloud(b)){location.hash='bracket';showTab()}return}}
     if(u&&u.isAnonymous){await Au.signOut(AUTH);return}
     GUEST=false;CLOUD=!!u;unsub();if(!u){R=null;renderResult()}
+    // 링크로 새 대진을 열 때: 날짜·출처가 없으면 같은 날 대진을 찾을 일이 없으니 목록을 기다리지 않고 바로 연다
+    {let pre=null;try{pre=JSON.parse(localStorage.getItem('tbkNew')||'null')}catch(e){}
+      if(u&&pre&&Date.now()-pre.t<=3600e3&&!pre.date&&!pre.src){try{localStorage.removeItem('tbkNew')}catch(e){}applyPrefill(pre);loadHome().then(()=>migrateLocal());return}
+      if(u&&pre&&Date.now()-pre.t<=3600e3)toast('같은 날 만든 대진이 있는지 확인하는 중이에요')}
     await loadHome();
     if(u)await migrateLocal();
     {let pre=null;try{pre=JSON.parse(localStorage.getItem('tbkNew')||'null')}catch(e){}
