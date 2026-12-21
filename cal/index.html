@@ -1563,6 +1563,7 @@ function ocrClub(text, list) {
     const row = (L[i + 1] || "").split(" ").filter(w => /^[가-힣]{2,}$/.test(w));
     const who = row.length >= 2 ? row : row.length ? split(row[0]).filter(Boolean) : [];
     for (const l of rest) { const m = /코\s*트\s*(?:비|요금)?\s*:?\s*(\d{1,3}(?:,\d{3})+)\s*원/.exec(l); if (m) { it.fee = +m[1].replace(/,/g, ""); break; } }
+    for (const l of rest) { const m = /캔\s*볼\s*:?\s*(\d{1,3}(?:,\d{3})+)\s*원/.exec(l); if (m) { it.ballPrice = +m[1].replace(/,/g, ""); break; } }   // '+ 캔볼 5,000원'
     if (who[0] && nm(who[0]) !== nm(ME)) {
       it.host = who[0];
       for (const l of rest) if (nm(l).indexOf(nm(ME)) >= 0) { const m = /(\d{1,3}(?:[,.]\s?\d{3})+)\s*[원워]/.exec(l); if (m) { it.myDue = +m[1].replace(/\D/g, ""); break; } }
@@ -1657,7 +1658,7 @@ function ocrPayload(it) {
   return {
     date: it.date, start: it.start, end: it.end, place: it.place, court: it.court, gameType: cap.type,
     capF: cap.f, capM: cap.m, capacity: cap.f + cap.m, memo: b ? b.memo : "",
-    courtFee: theirs ? 0 : it.fee || (b ? b.courtFee : 0), ballPrice: theirs || !b ? 0 : b.ballPrice, myDue: theirs ? it.myDue || 0 : 0,
+    courtFee: theirs ? 0 : it.fee || (b ? b.courtFee : 0), ballPrice: theirs ? 0 : it.ballPrice || (b ? b.ballPrice : 0), myDue: theirs ? it.myDue || 0 : 0,
     kind: "court", clubTag: "", feeMode: "split", entryFee: 0, mine: !theirs, hosts: hosts, host: hosts[0],
     ball: balls.length > 0, ballOwners: balls, ballOwner: balls[0] || "",
     participants: [{ id: uid(), name: ME, gender: ME_GENDER, at: Date.now() }], paid: [], myPaid: false, createdAt: Date.now()
