@@ -1552,24 +1552,26 @@ function ocrClub(text, list) {
     const tm = ocrTime(L[t]), it = list.find(o => o.start === tm.start && o.end === tm.end && !o.club);
     if (!it) return;
     it.club = true;
-    for (let k = t + 1; k < i; k++) {   // '? 성내천 2 / 미정'
-      const m = /^[^가-힣A-Za-z0-9]*([가-힣][가-힣A-Za-z0-9 ]{0,15}?)\s*\/\s*([가-힣A-Za-z0-9 ]{1,8})$/.exec(L[k]);
-      if (!m) continue;
+    for (let k = t + 1; k < i; k++) {   // '📍 성내천2 / 미정' (장소 / 코트) 또는 코트 없이 '📍 매헌7' (시간 바로 아래 줄만)
+      const m = /^[^가-힣A-Za-z0-9]*([가-힣][가-힣A-Za-z0-9 ]{0,15}?)\s*(?:\/\s*([가-힣A-Za-z0-9 ]{1,8}))?$/.exec(L[k]);
+      if (!m || (!m[2] && k > t + 1)) continue;
       if (!it.place) it.place = m[1].replace(/\s+(?=\d+$)/, "");
-      const c = m[2].trim(); it.court = /미\s?정/.test(c) ? "" : /^\d{1,2}$/.test(c) ? c + "번" : c; break;
+      const c = (m[2] || "").trim(); it.court = !c || /미\s?정/.test(c) ? "" : /^\d{1,2}$/.test(c) ? c + "번" : c; break;
     }
     const tail = L.slice(i + 1, i + 30), cut = tail.findIndex(l => ocrTime(l)), rest = cut < 0 ? tail : tail.slice(0, cut);
     // 개설·캔볼 이름 줄: 띄어 읽은 글자를 붙이다 보니 '정다슬정다슬'처럼 한 덩어리가 된다 → 정산에 나온 이름·내 이름으로 앞에서 끊는다
     const names = [nm(ME)].concat(((L.find(l => /^〔참석자〕/.test(l)) || "").split(" ").slice(1)), rest.map(l => (/([가-힣]{2,4})\s*\d{1,3}[,.]\s?\d{3}\s*[원워]/.exec(l) || [])[1]).filter(Boolean)).filter(Boolean);
     const split = w => { for (const n of names) for (const k of [n, n.slice(-3), n.slice(-2)]) if (k.length >= 2 && w.startsWith(k)) return [k, w.slice(k.length)];
       const h = w.length / 2; return w.length % 2 === 0 && w.slice(0, h) === w.slice(h) ? [w.slice(0, h), w.slice(h)] : w.length <= 4 ? [w, ""] : [w.slice(0, 3), w.slice(3)]; };
-    const row = (L[i + 1] || "").split(" ").filter(w => /^[가-힣]{2,}$/.test(w));
+    const row = (L[i + 1] || "").replace(/쪽\s?지/g, " ").split(" ").filter(w => /^[가-힣]{2,}$/.test(w));   // 개설자 옆 [쪽지] 버튼은 뺀다
     const who = row.length >= 2 ? row : row.length ? split(row[0]).filter(Boolean) : [];
     for (const l of rest) { const m = /코\s*트\s*(?:비|요금)?\s*:?\s*(\d{1,3}(?:,\d{3})+)\s*원/.exec(l); if (m) { it.fee = +m[1].replace(/,/g, ""); break; } }
     for (const l of rest) { const m = /캔\s*볼\s*:?\s*(\d{1,3}(?:,\d{3})+)\s*원/.exec(l); if (m) { it.ballPrice = +m[1].replace(/,/g, ""); break; } }   // '+ 캔볼 5,000원'
     if (who[0] && nm(who[0]) !== nm(ME)) {
       it.host = who[0];
-      for (const l of rest) if (nm(l).indexOf(nm(ME)) >= 0) { const m = /(\d{1,3}(?:[,.]\s?\d{3})+)\s*[원워]/.exec(l); if (m) { it.myDue = +m[1].replace(/\D/g, ""); break; } }
+      // 내 몫: 정산의 '🙋 내 몫 11,000원' 칸(읽으면 '나 몽'처럼 깨짐), 없으면 사람별 줄에서 내 이름 줄
+      for (const l of rest) { const m = /^\S{0,3}\s*[내나]\s?[몫몽목묶뭇]\s*(\d{1,3}(?:[,.]\s?\d{3})+)\s*[원워]/.exec(l); if (m) { it.myDue = +m[1].replace(/\D/g, ""); break; } }
+      if (!it.myDue) for (const l of rest) if (nm(l).indexOf(nm(ME)) >= 0) { const m = /(\d{1,3}(?:[,.]\s?\d{3})+)\s*[원워]/.exec(l); if (m) { it.myDue = +m[1].replace(/\D/g, ""); break; } }
     }
     if (who[1]) it.ball = who[1];
     const pl = L.find(l => /^〔참석자〕/.test(l));
