@@ -582,7 +582,16 @@ input,select,textarea{border-radius:12px;background:var(--soft)}
 .st .bar{background:var(--soft)}.st .bar i{background:var(--ball)}
 .rl .sc,.rl .w{color:var(--ink)}
 .toast{background:var(--ink);border-radius:999px;font-size:12px}
-.gen{background:#fff;color:var(--ink)}.gen p{color:var(--mut)}.gen .pg{background:var(--soft)}.gen .pg i{background:var(--ball)}
+/* 대진 짜는 중: 흐린 배경 위 가운데 흰 창 */
+.gen{background:rgba(31,35,41,.35);color:var(--ink)}
+.gen>div{background:#fff;border-radius:20px;padding:24px 16px 28px;width:min(360px,88vw);box-shadow:0 24px 60px -20px rgba(0,0,0,.35)}
+.gen .court{width:100%;height:150px;background:#F3FCD6;border-radius:14px;overflow:hidden}
+.gen .scn{position:absolute;inset:0}.gen .scn svg{width:100%;height:100%;display:block}
+.gen .cl{animation:drift linear infinite}@keyframes drift{from{transform:translateX(360px)}to{transform:translateX(-80px)}}
+.gen .bd{animation:fly linear infinite}@keyframes fly{from{transform:translate(-40px,8px)}to{transform:translate(360px,-6px)}}
+.gen .sun{animation:glow 3s ease-in-out infinite alternate;transform-box:fill-box;transform-origin:center}@keyframes glow{to{transform:scale(1.08)}}
+.gen .tw{animation:tw 1.6s ease-in-out infinite alternate}@keyframes tw{to{opacity:.2}}
+.gen p{color:var(--mut)}.gen .pg{background:var(--soft)}.gen .pg i{background:var(--ball)}
 /* 창: 아래에서 올라오는 시트 대신 가운데 모달 */
 .md{place-items:center;background:rgba(31,35,41,.35)}
 .md .box{border-radius:20px;box-shadow:0 24px 60px -20px rgba(0,0,0,.35)}
@@ -805,7 +814,7 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 
 <div class="gen" id="gen" role="status" aria-live="polite">
   <div>
-    <div class="court"><svg viewBox="0 0 560 220" id="genSvg"></svg></div>
+    <div class="court"><div class="scn" id="genScn"></div><svg viewBox="0 0 560 220" preserveAspectRatio="xMidYMax meet" id="genSvg"></svg></div>
     <h2><span>대진 짜는중</span></h2>
     <p id="genStep"></p>
     <div class="pg"><i id="genBar"></i></div>
@@ -898,11 +907,34 @@ ${bigChar({name:'다슬',ci:0},20,70,140,'')}${racket(150,150,25,'')}
 ${bigChar({name:'효기c',ci:1},260,70,140,'')}${racket(270,150,-25,'')}
 ${clayBall(210,52,17)}
 </svg>`;
-$('#genSvg').innerHTML=`<ellipse cx="280" cy="204" rx="250" ry="12" fill="#F3FCD6"/>
-<path d="M30 196h500" stroke="#C4E25A" stroke-width="3"/><rect x="272" y="112" width="16" height="84" fill="#F3F4F6" stroke="#A9AFB8" stroke-width="1.5"/><path d="M272 126h16M272 140h16M272 154h16M272 168h16M272 182h16M280 112v84" stroke="#C9CED6" stroke-width="1"/><rect x="270" y="108" width="20" height="6" rx="2" fill="#6B7280"/>
+$('#genSvg').innerHTML=`<path d="M30 196h500" stroke="#C4E25A" stroke-width="3"/><rect x="272" y="112" width="16" height="84" fill="#fff" stroke="#A9AFB8" stroke-width="1.5"/><path d="M272 126h16M272 140h16M272 154h16M272 168h16M272 182h16M280 112v84" stroke="#C9CED6" stroke-width="1"/><rect x="270" y="108" width="20" height="6" rx="2" fill="#6B7280"/>
 ${bigChar({name:'다슬',ci:0},20,66,130,'pa')}${racket(140,140,20,'rk','rkA')}
 ${bigChar({name:'효기c',ci:1},410,66,130,'pb')}${racket(420,140,-20,'rk','rkB')}
 <ellipse id="gsh" cx="0" cy="197" rx="9" ry="2.6" fill="#0a1226" opacity=".25"/>${flatBall(146,123,11,'gball')}`;
+/* 대진 짜는 중 배경: 대진 시작 시간에 맞춰 낮(공원 언덕)·저녁(노을)·밤 */
+{const cloud=(x,y,s,cls,dur,delay)=>`<g class="cl" style="animation-duration:${dur}s;animation-delay:-${delay}s"><g transform="translate(${x} ${y}) scale(${s})"><path d="M0 18a10 10 0 0 1 10-10a14 14 0 0 1 26-2a10 10 0 0 1 14 12z" fill="#fff"/></g></g>`;
+const tree=(x,y,r,c)=>`<rect x="${x-1.5}" y="${y}" width="3" height="${r*0.9}" fill="#B9A27A"/><circle cx="${x}" cy="${y}" r="${r}" fill="${c}"/>`;
+const bird=(x,y,dur,delay)=>`<g class="bd" style="animation-duration:${dur}s;animation-delay:-${delay}s"><path transform="translate(${x} ${y})" d="M0 0q4-4 8 0q4-4 8 0" fill="none" stroke="#8A7A70" stroke-width="1.4" stroke-linecap="round"/></g>`;
+const SCN={day:`<rect width="330" height="150" fill="#EEF6FF"/>
+${cloud(0,10,.7,'',30,6)}${cloud(0,30,.55,'',38,24)}${bird(0,36,14,3)}
+<path d="M0 112q60-34 130-10t120-8t80 6V150H0z" fill="#E4F5B2"/>
+${tree(40,96,9,'#C6E46A')}${tree(58,100,7,'#B5D85A')}${tree(262,92,10,'#C6E46A')}${tree(284,98,7,'#B5D85A')}
+<path d="M0 128q90-16 170 0t160 0V150H0z" fill="#D7EF8E"/><rect y="134" width="330" height="16" fill="#F3FCD6"/>`,
+eve:`<defs><linearGradient id="ns" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFE3D1"/><stop offset="1" stop-color="#FFF6EC"/></linearGradient></defs>
+<rect width="330" height="150" fill="url(#ns)"/><circle class="sun" cx="165" cy="104" r="34" fill="#FFCFAE"/>
+${bird(0,30,16,2)}${bird(0,44,19,10)}${cloud(0,20,.6,'',36,8)}
+<path d="M0 116h20v-14h14v8h18v-20h16v26h22v-10h18v10h150v-12h14v-10h16v22h12v-16h14v16h22V150H0z" fill="#F6D7C3"/>
+<rect y="134" width="330" height="16" fill="#F8E6D8"/>`,
+night:`<defs><linearGradient id="nt" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#26304A"/><stop offset="1" stop-color="#3E4B6B"/></linearGradient><radialGradient id="lt"><stop offset="0" stop-color="#FFF6C8" stop-opacity=".55"/><stop offset="1" stop-color="#FFF6C8" stop-opacity="0"/></radialGradient></defs>
+<rect width="330" height="150" fill="url(#nt)"/>
+${[[30,20],[70,44],[110,16],[150,36],[200,22],[240,48],[300,58],[20,62],[180,60]].map(([x,y],i)=>`<circle class="tw" style="animation-delay:-${i*0.37}s" cx="${x}" cy="${y}" r="1.4" fill="#fff"/>`).join('')}
+<path d="M290 18a14 14 0 1 0 10 24a11 11 0 1 1 -10 -24z" fill="#FFF3B0"/>
+${cloud(0,40,.55,'',40,12).replace('#fff','#56637F')}
+<circle cx="26" cy="70" r="40" fill="url(#lt)"/><circle cx="304" cy="70" r="40" fill="url(#lt)"/>
+<path d="M26 72v62M304 72v62" stroke="#6B7280" stroke-width="2.5"/><rect x="18" y="66" width="16" height="6" rx="2" fill="#FFF3B0"/><rect x="296" y="66" width="16" height="6" rx="2" fill="#FFF3B0"/>
+<rect y="134" width="330" height="16" fill="#4F6A2A"/>`};
+  window.genScene=(t=S.start)=>{const m=toMin(t),k=m>=300&&m<1020?'day':m>=1020&&m<1140?'eve':'night';
+    $('#genScn').innerHTML=`<svg viewBox="0 0 330 150" preserveAspectRatio="xMidYMax slice">${SCN[k]}</svg>`;$('#gen').dataset.t=k}}
 /* 랠리: 라켓에서 맞은 공이 네트를 넘어 상대 코트에 한 번 튀고, 상대 라켓에 맞아 돌아온다 */
 {const A={x:150,y:122},B={x:410,y:122},G=192,D=1050;let t0=0;
   const arc=(p,q,h,u)=>({x:p.x+(q.x-p.x)*u,y:p.y+(q.y-p.y)*u-4*h*u*(1-u)});
@@ -1355,7 +1387,7 @@ function generate(){
 /* ---------- generating animation ---------- */
 const GSTEPS=['참가자 명단 섞는 중','실력 밸런스 맞추는 중','여복·혼복·남복 나누는 중','쉬는 순서 공평하게 조정 중','파트너 겹치지 않게 다듬는 중'];
 function play(done){
-  const g=$('#gen'),reduce=matchMedia('(prefers-reduced-motion: reduce)').matches,dur=reduce?500:2800;g.classList.add('on');
+  const g=$('#gen'),reduce=matchMedia('(prefers-reduced-motion: reduce)').matches,dur=reduce?500:2800;genScene();g.classList.add('on');
   let i=0;$('#genStep').textContent=GSTEPS[0];$('#genBar').style.width='4%';
   const iv=setInterval(()=>{i++;$('#genStep').textContent=GSTEPS[i%GSTEPS.length];$('#genBar').style.width=Math.min(100,(i+1)/GSTEPS.length*100)+'%'},dur/GSTEPS.length);
   setTimeout(()=>{clearInterval(iv);$('#genBar').style.width='100%';setTimeout(()=>{g.classList.remove('on');done()},250)},dur);
