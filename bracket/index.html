@@ -1707,105 +1707,123 @@ function rr(c,x,y,w,h,r){c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);
 let AVI={};
 function cav(c,p,x,y,r){const im=AVI[p.id];if(im)c.drawImage(im,x-r*1.2,y-r*1.3,r*2.4,r*2.4)}
 function loadAv(p){return new Promise(res=>{const im=new Image();im.onload=()=>res([p.id,im]);im.onerror=()=>res([p.id,null]);im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(avFile(p,160))})}
+/* 공유 이미지 (테니스모음집 디자인): 흰/연회색 바탕, 진회색 글자, 연두 포인트, 둥근 카드 */
+const IC={ink:'#1F2329',fg2:'#6B7280',fg3:'#A9AFB8',line:'#E9EBEE',line2:'#DADDE2',soft:'#F3F4F6',bg:'#F7F8FA',acc:'#DDF77E',on:'#2F4200',tint:'#F3FCD6',tfg:'#4F7A08',atx:'#6A9A10'};
+const IF='"Noto Sans KR","Montserrat",sans-serif',IN='"Montserrat","Noto Sans KR",sans-serif';
+function imgBall(c,x,y,r){c.fillStyle='#D5E36B';c.beginPath();c.arc(x,y,r,0,7);c.fill();c.strokeStyle='#fff';c.lineWidth=Math.max(2,r*.15);c.lineCap='round';c.beginPath();c.moveTo(x-r*.68,y-r*.61);c.bezierCurveTo(x-r*.34,y-r*.37,x-r*.34,y+r*.37,x-r*.68,y+r*.61);c.moveTo(x+r*.68,y-r*.61);c.bezierCurveTo(x+r*.34,y-r*.37,x+r*.34,y+r*.37,x+r*.68,y+r*.61);c.stroke();c.lineCap='butt'}
+function imgFit(c,t,w){if(c.measureText(t).width<=w)return t;while(t.length>1&&c.measureText(t+'…').width>w)t=t.slice(0,-1);return t+'…'}
+function imgChip(c,x,y,t,font,bg,fg,h){c.font=font;const w=c.measureText(t).width+h;c.fillStyle=bg;rr(c,x,y,w,h,h/2);c.fill();c.fillStyle=fg;c.textBaseline='middle';c.fillText(t,x+h/2,y+h/2+1);c.textBaseline='alphabetic';return w}
+async function imgFonts(){try{await Promise.all(['800 40px Montserrat','700 20px Montserrat','500 20px Montserrat','800 20px "Noto Sans KR"','700 20px "Noto Sans KR"','600 20px "Noto Sans KR"','500 20px "Noto Sans KR"'].map(f=>document.fonts.load(f,'가A1')));await document.fonts.ready}catch(e){}}
+
+/* 카드: 폰에서 보기 좋은 세로 한 장. 라운드마다 시간 + 코트별 카드(위 팀 / vs / 아래 팀) */
 async function makePNG(){
-  try{await Promise.all(['800 40px Montserrat','700 20px Montserrat','500 20px Montserrat','700 20px "Noto Sans KR"','500 20px "Noto Sans KR"','800 40px "Noto Sans KR"'].map(f=>document.fonts.load(f,'가A1')));await document.fonts.ready}catch(e){}
-  AVI=Object.fromEntries(await Promise.all(Object.values(R.ps).map(loadAv)));
-  const m=R.meta,P=R.ps,W=1240,pad=56,colW=(W-pad*2-24*(m.courts>1?1:0))/(m.courts>1?2:1);
-  const perRow=m.courts>1?2:1;let h=300;R.rounds.forEach(r=>{h+=70+Math.ceil(Math.max(r.games.length,1)/perRow)*196+(r.rest.length?40:0)});h+=110+Math.ceil(Object.keys(P).length/4)*44+60;const CP=comp(R);if(CP.length)h+=80+CP.length*40;const EX=extras(m);h+=(EX.pre?70:0)+(EX.post?70:0);
-  const st=standings(),sRows=st.done&&m.ranked?[...(st.grp||[]).map(r=>({...r,grp:1})),...(st.gl!=='페어 순위'?st.ind.slice(0,8):[])]:[];if(sRows.length)h+=110+sRows.length*40+(st.grp?60:0);
-  const cv=document.createElement('canvas');cv.width=W;cv.height=h;const c=cv.getContext('2d');
-  const F1='"Montserrat","Noto Sans KR",sans-serif',F2='"Montserrat","Noto Sans KR",sans-serif';
-  c.fillStyle='#fff';c.fillRect(0,0,W,h);
-  let g=c.createLinearGradient(0,0,0,240);g.addColorStop(0,'#e9edff');g.addColorStop(1,'#dfe5ff');c.fillStyle=g;c.fillRect(0,0,W,240);
-  c.strokeStyle='#c9d4fb';c.lineWidth=4;c.strokeRect(24,24,W-48,192);c.beginPath();c.moveTo(W/2,24);c.lineTo(W/2,216);c.stroke();
-  c.fillStyle='#2b3047';c.font=`700 72px ${F1}`;c.fillText((m.title||'테니스')+' 경기 일정',pad,124);
-  c.font=`500 30px ${F2}`;c.fillStyle='#5468c9';c.fillText(`${wd(m.date)} ${m.start}–${m.end}${m.loc?' · '+m.loc:''}`,pad,176);
-  c.fillStyle='#5468c9';c.font=`700 24px ${F2}`;c.textAlign='right';c.fillText(`게임당 ${m.slot}분 · ${m.courtNames.map(cl).join(', ')}`,W-pad,176);c.textAlign='left';
-  g=c.createRadialGradient(W-130,82,6,W-120,92,46);g.addColorStop(0,'#f8ffb8');g.addColorStop(.5,'#dff23d');g.addColorStop(1,'#9fb21c');c.fillStyle=g;c.beginPath();c.arc(W-120,92,44,0,7);c.fill();
-  let y=290;const exC=e=>{c.fillStyle='#2b3047';c.font=`700 44px ${F1}`;const tw=c.measureText(`${fmt(e.t0)} – ${fmt(e.t1)}`).width;c.fillText(`${fmt(e.t0)} – ${fmt(e.t1)}`,pad,y);c.font=`700 34px ${F2}`;c.fillText(e.label,pad+tw+28,y);y+=80};
-  if(EX.pre)exC(EX.pre);
-  R.rounds.forEach((r,ri)=>{
-    c.fillStyle='#2b3047';c.font=`700 44px ${F1}`;const tt=`${fmt(r.t0)} – ${fmt(r.t1)}`;c.fillText(tt,pad,y);const tw=c.measureText(tt).width;c.font=`500 22px ${F2}`;c.fillStyle='#5b6787';c.fillText(`${ri+1}라운드`,pad+tw+20,y-4);y+=22;
-    r.games.forEach((gm,gi)=>{
-      const x=pad+(gi%perRow)*(colW+24),yy=y+Math.floor(gi/perRow)*196;
-      const gg=c.createLinearGradient(x,yy,x+colW,yy+180);gg.addColorStop(0,'#e9edff');gg.addColorStop(1,'#dfe5ff');c.fillStyle=gg;rr(c,x,yy,colW,180,20);c.fill();
-      c.fillStyle='#2b3047';c.font=`700 20px ${F2}`;c.fillText(`${cl(gm.cn)} · ${gm.n}게임`,x+18,yy+34);
-      const tlb=tl(gm.type,m.format),tw=c.measureText(tlb).width+24;c.fillStyle='#dcec98';rr(c,x+colW-tw-18,yy+12,tw,32,16);c.fill();c.fillStyle='#5b6a14';c.fillText(tlb,x+colW-tw-6,yy+35);
-      c.setLineDash([6,6]);c.strokeStyle='#c9d4fb';c.lineWidth=2;c.beginPath();c.moveTo(x+colW/2,yy+56);c.lineTo(x+colW/2,yy+168);c.stroke();c.setLineDash([]);
-      const half=colW/2;
-      [[gm.A,x+16,'left'],[gm.B,x+half+16,'right']].forEach(([ids,bx])=>{ids.forEach((id,k)=>{const py=yy+70+k*54;c.fillStyle='#ffffff';rr(c,bx,py,half-32,46,14);c.fill();cav(c,P[id],bx+26,py+22,22);c.fillStyle='#2b3047';c.font=`700 24px ${F2}`;c.fillText(P[id].name.slice(0,8),bx+58,py+31)})});
-      c.fillStyle='#ffffff';c.beginPath();c.arc(x+half,yy+118,24,0,7);c.fill();c.fillStyle='#5468c9';c.font=`700 28px ${F1}`;c.textAlign='center';c.fillText(gm.sa||gm.sb?`${gm.sa||0}:${gm.sb||0}`:'vs',x+half,yy+127);c.textAlign='left';
-    });
-    y+=Math.ceil(Math.max(r.games.length,1)/perRow)*196;
-    if(r.rest.length){c.fillStyle='#5b6787';c.font=`500 22px ${F2}`;c.fillText('휴식  '+r.rest.map(id=>P[id].name).join(', '),pad,y+18);y+=40}
-    c.strokeStyle='#e3e8f4';c.setLineDash([8,8]);c.beginPath();c.moveTo(pad,y+8);c.lineTo(W-pad,y+8);c.stroke();c.setLineDash([]);y+=70;
-  });
-  if(EX.post)exC(EX.post);
-  if(sRows.length){c.fillStyle='#2b3047';c.font=`700 34px ${F1}`;c.fillText('순위',pad,y);y+=24;let lastG=null,gi2=0,ii2=0;
-    sRows.forEach(r=>{if(lastG!==!!r.grp){lastG=!!r.grp;y+=20;c.fillStyle='#5b6787';c.font=`700 18px ${F2}`;c.fillText(r.grp?st.gl:'개인 순위',pad,y);y+=8}
-      const rank=r.grp?++gi2:++ii2;
-      if(rank===1){c.fillStyle='#f7fbe6';rr(c,pad-8,y+4,W-pad*2+16,36,10);c.fill()}
-      c.fillStyle='#5468c9';c.font=`700 24px ${F1}`;c.fillText(String(rank),pad,y+31);c.fillStyle='#2b3047';c.font=`700 22px ${F2}`;c.fillText(r.name||P[r.id].name,pad+50,y+30);
-      c.textAlign='right';c.font=`500 22px ${F2}`;c.fillText(`${r.w}승 ${r.l}패   득 ${r.f} 실 ${r.a}   득실 ${r.f-r.a>0?'+':''}${r.f-r.a}`,W-pad,y+30);c.textAlign='left';y+=40});y+=60}
-  if(CP.length){c.fillStyle='#2b3047';c.font=`700 34px ${F1}`;c.fillText(m.format==='team'?'팀 구성':'페어 구성',pad,y);y+=18;CP.forEach(cg=>{c.fillStyle='#5468c9';c.font=`700 22px ${F1}`;c.fillText(cg.label,pad,y+28);c.fillStyle='#2b3047';c.font=`600 22px ${F2}`;c.fillText(cg.ids.map(id=>P[id].name).join(', '),pad+120,y+28);y+=40});y+=62}
-  c.fillStyle='#2b3047';c.font=`700 34px ${F1}`;c.fillText('게임 · 휴식 횟수',pad,y);y+=30;
-  Object.keys(P).forEach((id,i)=>{const x=pad+(i%4)*((W-pad*2)/4),yy=y+Math.floor(i/4)*44;cav(c,P[id],x+16,yy+18,16);c.fillStyle='#2b3047';c.font=`700 20px ${F2}`;c.fillText(P[id].name.slice(0,6),x+42,yy+26);c.fillStyle='#5b6787';c.font=`500 18px ${F2}`;c.fillText(`${R.plays[id]}게임 · 휴식 ${R.rests[id]}`,x+130,yy+26)});
+  await imgFonts();AVI=Object.fromEntries(await Promise.all(Object.values(R.ps).map(loadAv)));
+  const m=R.meta,P=R.ps,W=1080,pad=56,EX=extras(m),two=m.courts>1,gap=20,colW=two?(W-pad*2-gap)/2:W-pad*2,cardH=212;
+  const st=standings(),sRows=st.done&&m.ranked?[...(st.grp||[]).map(r=>({...r,grp:1})),...(st.gl!=='페어 순위'?st.ind.slice(0,8):[])]:[];const CP=comp(R);
+  const paint=c=>{let y=pad;
+    imgBall(c,pad+16,y+16,16);c.fillStyle=IC.fg2;c.font=`700 26px ${IN}`;c.fillText('tenniszip',pad+44,y+26);
+    y+=96;c.fillStyle=IC.atx;c.font=`700 26px ${IF}`;c.fillText('경기 일정',pad,y);
+    y+=74;c.fillStyle=IC.ink;c.font=`800 64px ${IF}`;c.fillText(imgFit(c,m.title||'테니스',W-pad*2),pad,y);
+    y+=34;let x=pad;[`${wd(m.date)}`,`${m.start} – ${m.end}`,...(m.loc?[m.loc]:[]),`게임당 ${m.slot}분`].forEach(t=>{const w=imgChip(c,x,y,t,`600 24px ${IF}`,'#fff',IC.fg2,48);c.strokeStyle=IC.line;c.lineWidth=2;rr(c,x,y,w,48,24);c.stroke();x+=w+10;if(x>W-pad-160){x=pad;y+=58}});
+    y+=48+48;
+    const exRow=e=>{c.fillStyle=IC.ink;c.font=`800 40px ${IN}`;c.fillText(`${fmt(e.t0)} – ${fmt(e.t1)}`,pad,y+30);y+=52;c.fillStyle='#fff';rr(c,pad,y,W-pad*2,112,28);c.fill();c.strokeStyle=IC.line;c.lineWidth=2;c.stroke();c.fillStyle=IC.ink;c.font=`800 34px ${IF}`;c.fillText(e.label,pad+32,y+68);y+=112+56};
+    if(EX.pre)exRow(EX.pre);
+    R.rounds.forEach((r,ri)=>{
+      c.fillStyle=IC.ink;c.font=`800 40px ${IN}`;c.fillText(`${fmt(r.t0)} – ${fmt(r.t1)}`,pad,y+30);
+      c.font=`700 22px ${IF}`;c.textAlign='right';c.fillStyle=IC.fg3;c.fillText(`${ri+1}라운드`,W-pad,y+28);c.textAlign='left';y+=52;
+      r.games.forEach((g,gi)=>{const x=pad+(two?(gi%2)*(colW+gap):0),yy=y+(two?Math.floor(gi/2):gi)*(cardH+gap);
+        c.fillStyle='#fff';rr(c,x,yy,colW,cardH,28);c.fill();c.strokeStyle=IC.line;c.lineWidth=2;c.stroke();
+        const cw=imgChip(c,x+20,yy+18,cl(g.cn),`700 20px ${IF}`,IC.acc,IC.on,36);c.fillStyle=IC.fg2;c.font=`600 20px ${IF}`;c.fillText(tl(g.type,m.format),x+20+cw+10,yy+43);
+        c.fillStyle=IC.fg3;c.textAlign='right';c.fillText(`${g.n}게임`,x+colW-22,yy+43);c.textAlign='left';
+        const sc=g.sa!==''&&g.sb!=='',a=+g.sa,b=+g.sb;
+        const team=(ids,ty,s,win)=>{let ax=x+38;ids.forEach((id,k)=>{c.fillStyle='#fff';c.beginPath();c.arc(ax+k*28,ty,21,0,7);c.fill();cav(c,P[id],ax+k*28,ty,18)});
+          const nx=x+38+(ids.length-1)*28+32;c.fillStyle=IC.ink;c.font=`700 30px ${IF}`;c.fillText(imgFit(c,ids.map(id=>P[id].name).join(' · '),colW-(nx-x)-(sc?70:20)),nx,ty+10);
+          if(sc){c.font=`800 34px ${IN}`;c.fillStyle=win?IC.ink:IC.fg3;c.textAlign='right';c.fillText(String(s),x+colW-24,ty+12);c.textAlign='left'}};
+        team(g.A,yy+98,a,sc&&a>b);
+        c.strokeStyle=IC.line;c.lineWidth=2;c.beginPath();c.moveTo(x+20,yy+136);c.lineTo(x+colW-20,yy+136);c.stroke();
+        c.fillStyle=IC.ink;rr(c,x+20,yy+122,52,28,14);c.fill();c.fillStyle='#fff';c.font=`800 16px ${IN}`;c.textAlign='center';c.fillText('VS',x+46,yy+142);c.textAlign='left';
+        team(g.B,yy+176,b,sc&&b>a)});
+      y+=Math.ceil(r.games.length/(two?2:1))*(cardH+gap)-gap+16;
+      if(r.rest.length){c.fillStyle=IC.fg2;c.font=`700 26px ${IF}`;c.fillText('휴식',pad+4,y+30);c.fillStyle=IC.ink;c.font=`700 26px ${IF}`;c.fillText(imgFit(c,r.rest.map(id=>P[id].name).join(', '),W-pad*2-80),pad+76,y+30);y+=44}
+      y+=40});
+    if(EX.post)exRow(EX.post);
+    const box=(title,n,rowH,fn)=>{c.fillStyle=IC.ink;c.font=`800 32px ${IF}`;c.fillText(title,pad,y+30);y+=56;const h=n*rowH+32;c.fillStyle='#fff';rr(c,pad,y,W-pad*2,h,28);c.fill();c.strokeStyle=IC.line;c.lineWidth=2;c.stroke();fn(y+16);y+=h+56};
+    if(sRows.length)box('순위',sRows.length,52,y0=>sRows.forEach((r,i)=>{const yy=y0+i*52+36,rk=r.grp?sRows.filter(x=>x.grp).indexOf(r)+1:sRows.filter(x=>!x.grp).indexOf(r)+1;
+      if(rk===1){c.fillStyle=IC.tint;rr(c,pad+12,yy-34,W-pad*2-24,48,16);c.fill()}
+      c.fillStyle=IC.atx;c.font=`800 26px ${IN}`;c.fillText(String(rk),pad+32,yy);c.fillStyle=IC.ink;c.font=`700 26px ${IF}`;c.fillText(r.name||P[r.id].name,pad+80,yy);
+      c.fillStyle=IC.fg2;c.font=`500 22px ${IF}`;c.textAlign='right';c.fillText(`${r.w}승 ${r.l}패 · 득실 ${r.f-r.a>0?'+':''}${r.f-r.a}`,W-pad-32,yy);c.textAlign='left'}));
+    if(CP.length)box(m.format==='team'?'팀 구성':'페어 구성',CP.length,48,y0=>CP.forEach((cg,i)=>{const yy=y0+i*48+34;c.fillStyle=IC.atx;c.font=`700 24px ${IF}`;c.fillText(cg.label,pad+32,yy);c.fillStyle=IC.ink;c.font=`600 24px ${IF}`;c.fillText(imgFit(c,cg.ids.map(id=>P[id].name).join(', '),W-pad*2-200),pad+170,yy)}));
+    const ids=Object.keys(P),cols=3,cw=(W-pad*2-32)/cols;
+    box('게임 · 휴식 횟수',Math.ceil(ids.length/cols),52,y0=>ids.forEach((id,i)=>{const x=pad+16+(i%cols)*cw,yy=y0+Math.floor(i/cols)*52+26;cav(c,P[id],x+22,yy,16);c.fillStyle=IC.ink;c.font=`700 22px ${IF}`;c.fillText(imgFit(c,P[id].name,cw-150),x+48,yy+8);c.fillStyle=IC.fg2;c.font=`500 20px ${IF}`;c.textAlign='right';c.fillText(`${R.plays[id]}게임 · 휴식 ${R.rests[id]}`,x+cw-16,yy+8);c.textAlign='left'}));
+    c.fillStyle=IC.fg3;c.font=`600 20px ${IN}`;c.textAlign='center';c.fillText('tenniszip.com',W/2,y);c.textAlign='left';return y+pad};
+  const tmp=document.createElement('canvas');tmp.width=W;tmp.height=10;const H=Math.ceil(paint(tmp.getContext('2d')));
+  const cv=document.createElement('canvas');cv.width=W;cv.height=H;const c=cv.getContext('2d');c.fillStyle=IC.bg;c.fillRect(0,0,W,H);paint(c);
   return new Promise(res=>cv.toBlob(b=>res({blob:b,url:cv.toDataURL('image/png')}),'image/png'));
 }
+
+/* 표: 인쇄용 A4 (가로/세로). 표 안 글자는 모두 같은 크기(FS)로 크게: 시간(한 줄) · 코트 · 게임 · 이름 · 휴식 */
 async function makeTablePNG(orient){
-  try{await Promise.all(['800 40px Montserrat','700 20px Montserrat','800 20px "Noto Sans KR"','700 20px "Noto Sans KR"','500 20px "Noto Sans KR"'].map(f=>document.fonts.load(f,'가A1')))}catch(e){}
-  const land=orient!=='p',m=R.meta,P=R.ps,F='"Montserrat","Noto Sans KR",sans-serif',nC=m.courtNames.length,hasRest=R.rounds.some(r=>r.rest.length);
-  const W=land?2339:1654,H0=land?1654:2339,pad=70,tW=W-pad*2,isT=m.format==='team';
-  const CP=comp(R),cpH=CP.length?70+Math.ceil(CP.length/(land?2:1))*56:0;
+  await imgFonts();
+  const land=orient!=='p',m=R.meta,P=R.ps,nC=m.courtNames.length,hasRest=R.rounds.some(r=>r.rest.length),isT=m.format==='team';
+  const W=land?2339:1654,H0=land?1654:2339,pad=90,tW=W-pad*2,headH=370,foot=110;
+  const CP=comp(R),cpH=CP.length?96+Math.ceil(CP.length/(land?2:1))*56:0,EX=extras(m),nEx=(EX.pre?1:0)+(EX.post?1:0);
   const cv=document.createElement('canvas'),c=cv.getContext('2d');
-  // measure time column
-  c.font=`800 44px ${F}`;const timeW=Math.ceil(c.measureText('00:00 – 00:00').width)+56;
-  const restW=hasRest?(land?300:240):0,cW=(tW-timeW-restW)/nC;
-  const headH=200,thH=76,foot=40;
-  const EX=extras(m),exH=88,nEx=(EX.pre?1:0)+(EX.post?1:0);
-  let rowH=Math.floor((H0-headH-thH-cpH-foot-pad-nEx*exH)/R.rounds.length);rowH=Math.max(110,Math.min(rowH,320));
-  const H=Math.max(H0,headH+thH+rowH*R.rounds.length+nEx*exH+cpH+foot+pad);
-  cv.width=W;cv.height=H;
-  c.fillStyle='#fff';c.fillRect(0,0,W,H);c.textBaseline='alphabetic';
-  c.fillStyle='#111a2e';c.font=`800 72px ${F}`;c.fillText((m.title||'테니스')+' 경기 일정',pad,pad+62);
-  c.font=`600 32px ${F}`;c.fillStyle='#4b5675';c.fillText(`${wd(m.date)} ${m.start}–${m.end}${m.loc?' · '+m.loc:''} · ${fmtLabel(m)} · 게임당 ${m.slot}분 · ${Object.keys(P).length}명`,pad,pad+116);
-  const y0=headH;let y=y0;const x0=pad;
-  c.fillStyle='#2457d6';c.fillRect(x0,y,tW,thH);c.fillStyle='#fff';c.font=`800 34px ${F}`;c.textBaseline='middle';
-  c.fillText('시간',x0+28,y+thH/2);m.courtNames.forEach((n,i)=>c.fillText(cl(n),x0+timeW+i*cW+28,y+thH/2));if(hasRest)c.fillText('휴식',x0+timeW+nC*cW+24,y+thH/2);
-  y+=thH;const HL=[];
-  const exDraw=e=>{c.fillStyle='#eef3d0';c.fillRect(x0,y,tW,exH);c.fillStyle='#111a2e';c.font=`800 44px ${F}`;c.fillText(`${fmt(e.t0)} – ${fmt(e.t1)}`,x0+28,y+exH/2+2);c.font=`800 40px ${F}`;c.fillStyle='#4a5a00';c.fillText(e.label,x0+timeW+28,y+exH/2+2);y+=exH;HL.push(y)};
+  const nmOf=(ids,g)=>{const vs=isT&&(g.tm||m.teamMode)==='vs';const s=ids.map(id=>P[id].name+(isT&&!vs?`(${TN[P[id].team][0]})`:'')).join(' · ');return vs?`${s} (${TN[P[ids[0]].team][0]})`:s};
+  const tagOf=g=>`${g.n}게임 · ${tl(g.type,m.format)}${isT?((g.tm||m.teamMode)==='mix'?' · 섞어서':' · 팀 대 팀'):''}`;
+  const tStr=(a,b)=>`${fmt(a)} – ${fmt(b)}`,P2=52;
+  const wrap=(t,w)=>{const out=[];let line='';t.split(', ').forEach(nm=>{const n=line?line+', '+nm:nm;if(line&&c.measureText(n).width>w){out.push(line+',');line=nm}else line=n});if(line)out.push(line);return out};
+  // 가장 큰 글자 크기 찾기: 가로 폭과 세로 높이에 모두 들어가게
+  let FS=50,timeW,cW,restW,rowHs,exH,thH,LH,TS,TL,VL2;
+  for(;FS>=22;FS-=2){c.font=`800 ${FS}px ${IF}`;LH=Math.round(FS*1.45);TS=Math.round(FS*.6);TL=Math.round(TS*1.9);VL2=Math.round(FS*1.05);
+    timeW=Math.ceil(c.measureText(tStr(0,0).replace(/0/g,'8')).width)+P2*2;
+    let nameW=0;R.rounds.forEach(r=>r.games.forEach(g=>{nameW=Math.max(nameW,c.measureText(nmOf(g.A,g)).width,c.measureText(nmOf(g.B,g)).width)}));
+    m.courtNames.forEach(n=>nameW=Math.max(nameW,c.measureText(cl(n)).width));
+    const scW=R.rounds.some(r=>r.games.some(g=>g.sa!==''&&g.sb!==''))?c.measureText('00').width+24:0;
+    const cellNeed=P2*2+nameW+scW;
+    let longest=0;R.rounds.forEach(r=>r.rest.forEach(id=>longest=Math.max(longest,c.measureText(P[id].name+',').width)));
+    restW=hasRest?Math.ceil(Math.max(longest,c.measureText('휴식').width))+P2*2:0;
+    const free=tW-timeW-restW-nC*cellNeed;if(free<0)continue;
+    cW=cellNeed+free/nC;thH=LH+52;exH=LH+64;
+    rowHs=R.rounds.map(r=>{const rl=hasRest&&r.rest.length?wrap(r.rest.map(id=>P[id].name).join(', '),restW-P2*2).length:0;return Math.max(LH*2+VL2+(TS+60)*2,rl*LH+72)});
+    const need=headH+thH+rowHs.reduce((a,b)=>a+b,0)+nEx*exH+cpH+foot;if(need<=H0||FS<=30)break}
+  {const used=headH+thH+rowHs.reduce((a,b)=>a+b,0)+nEx*exH+cpH+foot,spare=H0-used;if(spare>0&&rowHs.length){const k=Math.min(1.2,1+spare/rowHs.reduce((a,b)=>a+b,0));rowHs=rowHs.map(h=>Math.floor(h*k))}}
+  const tblH=thH+rowHs.reduce((a,b)=>a+b,0)+nEx*exH;
+  const H=Math.max(H0,headH+tblH+cpH+foot);cv.width=W;cv.height=H;
+  c.fillStyle='#fff';c.fillRect(0,0,W,H);
+  // 머리: 작은 라벨, 큰 제목, 한 줄 정보 / 오른쪽 위 로고
+  c.fillStyle=IC.atx;c.font=`700 34px ${IF}`;c.fillText('경기 일정',pad,pad+30);
+  c.fillStyle=IC.ink;c.font=`800 84px ${IF}`;c.fillText(imgFit(c,m.title||'테니스',tW-420),pad,pad+124);
+  c.fillStyle=IC.fg2;c.font=`500 32px ${IF}`;c.fillText(imgFit(c,`${wd(m.date)}  ${m.start}–${m.end}${m.loc?'  ·  '+m.loc:''}  ·  ${fmtLabel(m)}  ·  게임당 ${m.slot}분  ·  ${Object.keys(P).length}명`,tW),pad,pad+180);
+  imgBall(c,W-pad-198,pad+18,22);c.fillStyle=IC.fg3;c.font=`700 34px ${IN}`;c.textAlign='right';c.fillText('tenniszip',W-pad,pad+30);c.textAlign='left';
+  const x0=pad,y0=headH,F=`700 ${FS}px ${IF}`,colX=i=>x0+timeW+i*cW,restX=x0+timeW+nC*cW;let y=y0;
+  c.save();rr(c,x0,y0,tW,tblH,28);c.clip();c.textBaseline='middle';
+  // 머리줄
+  c.fillStyle=IC.soft;c.fillRect(x0,y,tW,thH);c.fillStyle=IC.ink;c.font=F;
+  c.textAlign='center';c.fillText('시간',x0+timeW/2,y+thH/2);m.courtNames.forEach((n,i)=>c.fillText(cl(n),colX(i)+cW/2,y+thH/2));if(hasRest)c.fillText('휴식',restX+restW/2,y+thH/2);
+  y+=thH;const HL=[],VL=[];
+  const exDraw=e=>{c.fillStyle='#fff';c.fillRect(x0,y,tW,exH);c.font=F;c.fillStyle=IC.ink;c.fillText(tStr(e.t0,e.t1),x0+timeW/2,y+exH/2);c.fillStyle=IC.ink;c.fillText(e.label,(colX(0)+x0+tW)/2,y+exH/2);y+=exH;HL.push(y)};
   if(EX.pre)exDraw(EX.pre);
-  const nmOf=(ids,g)=>{const vs=isT&&(g.tm||m.teamMode)==='vs';const s=ids.map(id=>P[id].name+(isT&&!vs?`(${TN[P[id].team][0]})`:'')).join('·');return vs?`${s} (${TN[P[ids[0]].team][0]})`:s};
-  // 모든 칸 같은 글자 크기: 가장 긴 칸에 맞춘다
-  let FS=Math.min(60,Math.round(rowH*.36));{const mw=cW-56;R.rounds.forEach(r=>r.games.forEach(g=>{const a=nmOf(g.A,g),b=nmOf(g.B,g),mid=g.sa!==''&&g.sb!==''?`  ${g.sa} : ${g.sb}  `:'  vs  ';
-    const fit=()=>{c.font=`800 ${FS}px ${F}`;const w=c.measureText(a).width+c.measureText(b).width;c.font=`700 ${Math.round(FS*.78)}px ${F}`;return w+c.measureText(mid).width};while(FS>20&&fit()>mw)FS-=2}))}
-  R.rounds.forEach((r,ri)=>{
-    if(ri%2){c.fillStyle='#f3f6fc';c.fillRect(x0,y,tW,rowH)}
-    const my=y+rowH/2+8;
-    c.fillStyle='#111a2e';c.font=`800 44px ${F}`;c.fillText(`${fmt(r.t0)} – ${fmt(r.t1)}`,x0+28,my-8);
-    m.courtNames.forEach((n,i)=>{const g=r.games.find(x=>x.court===i+1);const cx=x0+timeW+i*cW+28,mw=cW-56;
-      if(!g){c.fillStyle='#aab';c.font=`500 34px ${F}`;c.fillText('—',cx,my);return}
-      const tag=`${g.n}게임 · ${tl(g.type,m.format)}${isT?((g.tm||m.teamMode)==='mix'?' · 섞어서':' · 팀 대 팀'):''}`;
-      c.font=`700 26px ${F}`;c.fillStyle='#2457d6';c.fillText(tag,cx,y+34);
-      const a=nmOf(g.A,g),b=nmOf(g.B,g),sc=g.sa!==''&&g.sb!=='',mid=sc?`  ${g.sa} : ${g.sb}  `:'  vs  ';
-      const fs=FS;
-      let xx=cx;const ty=my+12;c.font=`800 ${fs}px ${F}`;c.fillStyle='#111a2e';c.fillText(a,xx,ty);xx+=c.measureText(a).width;
-      c.font=`700 ${Math.round(fs*.78)}px ${F}`;c.fillStyle=sc?'#2457d6':'#8a93a8';c.fillText(mid,xx,ty);xx+=c.measureText(mid).width;
-      c.font=`800 ${fs}px ${F}`;c.fillStyle='#111a2e';c.fillText(b,xx,ty)});
-    if(hasRest&&r.rest.length){const rx=x0+timeW+nC*cW+24,rw=restW-44;const t=r.rest.map(id=>P[id].name).join(', ');let fs=32;c.font=`600 ${fs}px ${F}`;
-      const lines=[];let line='';for(const ch of t){if(c.measureText(line+ch).width>rw){lines.push(line);line=ch.trim()}else line+=ch}lines.push(line);
-      c.fillStyle='#4b5675';const lh=fs*1.25;let ly=my-(lines.length-1)*lh/2;lines.forEach(l=>{c.fillText(l,rx,ly);ly+=lh})}
-    y+=rowH;HL.push(y);
-  });
-  const gy0=y0+thH+(EX.pre?exH:0),gy1=y;
+  R.rounds.forEach((r,ri)=>{const rowH=rowHs[ri],top=y,mid=y+rowH/2;VL.push([top,top+rowH]);
+    c.font=F;c.fillStyle=IC.ink;c.fillText(tStr(r.t0,r.t1),x0+timeW/2,mid);
+    m.courtNames.forEach((n,i)=>{const g=r.games.find(x=>x.court===i+1),cx=colX(i)+cW/2;
+      if(!g){c.fillStyle=IC.line2;c.font=F;c.fillText('—',cx,mid);return}
+      const sc=g.sa!==''&&g.sb!=='',a=+g.sa,b=+g.sb,blk=LH*2+VL2,t0=(top+36+TS+top+rowH-36-blk)/2,l2=t0+LH/2,lv=t0+LH+VL2/2-FS*.05,l3=t0+LH+VL2+LH/2;
+      c.font=`700 ${TS}px ${IF}`;c.fillStyle=IC.atx;c.textAlign='left';c.fillText(tagOf(g),colX(i)+36,top+36+TS/2);c.textAlign='center';
+      c.font=`800 ${Math.round(FS*.62)}px ${IN}`;c.fillStyle=IC.fg3;c.fillText('VS',cx,lv);
+      [[g.A,l2,a,sc&&a>b],[g.B,l3,b,sc&&b>a]].forEach(([ids,ty,s,win])=>{c.font=F;c.fillStyle=IC.ink;c.fillText(nmOf(ids,g),cx,ty);
+        if(sc){c.fillStyle=win?IC.atx:IC.fg3;c.textAlign='right';c.fillText(String(s),colX(i)+cW-P2,ty);c.textAlign='center'}})});
+    if(hasRest&&r.rest.length){c.font=F;c.fillStyle=IC.ink;const ls=wrap(r.rest.map(id=>P[id].name).join(', '),restW-P2*2);let ly=mid-(ls.length-1)*LH/2;ls.forEach(l=>{c.fillText(l,restX+restW/2,ly);ly+=LH})}
+    y+=rowH;HL.push(y)});
   if(EX.post)exDraw(EX.post);
-  c.strokeStyle='#c9d1e2';c.lineWidth=2;c.strokeRect(x0,y0,tW,y-y0);
-  c.beginPath();c.moveTo(x0+timeW,y0);c.lineTo(x0+timeW,y);c.stroke();
-  m.courtNames.forEach((_,i)=>{if(i+1===nC&&!hasRest)return;const xx=x0+timeW+(i+1)*cW;c.beginPath();c.moveTo(xx,y0);c.lineTo(xx,y0+thH);c.moveTo(xx,gy0);c.lineTo(xx,gy1);c.stroke()});
-  [y0+thH,...HL].forEach(yy=>{if(yy>=y)return;c.beginPath();c.moveTo(x0,yy);c.lineTo(x0+tW,yy);c.stroke()})
-  c.textBaseline='alphabetic';
-  if(CP.length){y+=70;c.fillStyle='#111a2e';c.font=`800 36px ${F}`;c.fillText(isT?'팀 구성':'페어 구성',pad,y);
-    const cols=land?2:1,colW=tW/cols;CP.forEach((cg,i)=>{const cx=pad+(i%cols)*colW,cy=y+56+Math.floor(i/cols)*56;c.fillStyle='#2457d6';c.font=`800 30px ${F}`;c.fillText(cg.label,cx,cy);c.fillStyle='#111a2e';c.font=`700 30px ${F}`;c.fillText(cg.ids.map(id=>P[id].name).join(', '),cx+150,cy)})}
+  c.restore();c.textBaseline='alphabetic';c.textAlign='left';
+  c.strokeStyle=IC.line2;c.lineWidth=3;
+  [y0+thH,...HL].forEach(yy=>{if(yy>=y0+tblH-1)return;c.beginPath();c.moveTo(x0,yy);c.lineTo(x0+tW,yy);c.stroke()});
+  [timeW,...m.courtNames.map((_,i)=>timeW+(i+1)*cW)].forEach((dx,i,arr)=>{if(i===arr.length-1&&!hasRest)return;c.beginPath();if(i===0){c.moveTo(x0+dx,y0);c.lineTo(x0+dx,y0+tblH)}else{c.moveTo(x0+dx,y0);c.lineTo(x0+dx,y0+thH);VL.forEach(([a,b])=>{c.moveTo(x0+dx,a);c.lineTo(x0+dx,b)})}c.stroke()});
+  rr(c,x0,y0,tW,tblH,28);c.stroke();
+  y=y0+tblH;
+  if(CP.length){y+=96;c.fillStyle=IC.ink;c.font=`800 38px ${IF}`;c.fillText(isT?'팀 구성':'페어 구성',pad,y);
+    const cols=land?2:1,colW=tW/cols;CP.forEach((cg,i)=>{const cx=pad+(i%cols)*colW,cy=y+58+Math.floor(i/cols)*56;c.fillStyle=IC.atx;c.font=`800 30px ${IF}`;c.fillText(cg.label,cx,cy);c.fillStyle=IC.ink;c.font=`600 30px ${IF}`;c.fillText(cg.ids.map(id=>P[id].name).join(', '),cx+150,cy)})}
+  c.fillStyle=IC.fg3;c.font=`600 26px ${IN}`;c.textAlign='right';c.fillText('tenniszip.com',W-pad,H-50);c.textAlign='left';
   return new Promise(res=>cv.toBlob(b=>res({blob:b,url:cv.toDataURL('image/png')}),'image/png'));
 }
 async function makeResultPNG(){
@@ -1815,8 +1833,8 @@ async function makeResultPNG(){
   const games=R.rounds.flatMap(r=>r.games);
   let H=230+tabs.reduce((a,[_,rows])=>a+90+56+rows.length*54,0)+90+games.length*76+60;
   const cv=document.createElement('canvas');cv.width=W;cv.height=H;const c=cv.getContext('2d');
-  const INK='#2b3047',MUT='#8b91a9',P6='#5468c9',P8='#2f3c86',LINE='#e9ebf4';
-  c.fillStyle='#fff';c.fillRect(0,0,W,H);c.fillStyle='#e9edff';c.fillRect(0,0,W,190);
+  const INK='#1F2329',MUT='#6B7280',P6='#6A9A10',P8='#1F2329',LINE='#E9EBEE';
+  c.fillStyle='#fff';c.fillRect(0,0,W,H);c.fillStyle='#F3FCD6';rr(c,24,24,W-48,166,32);c.fill();
   c.fillStyle=P8;c.font=`700 60px ${F}`;c.fillText((m.title||'테니스')+' 경기 결과',pad,100);
   c.font=`500 28px ${F}`;c.fillStyle=P6;c.fillText(`${wd(m.date)} ${m.start}–${m.end}${m.loc?' · '+m.loc:''} · ${fmtLabel(m)}`,pad,148);
   let y=250;
@@ -1825,7 +1843,7 @@ async function makeResultPNG(){
   tabs.forEach(([lab,rows])=>{
     c.fillStyle=P8;c.font=`700 34px ${F}`;c.fillText(lab,pad,y);y+=56;
     c.fillStyle=MUT;c.font=`500 22px ${F}`;cols.forEach(([t,x,al])=>cell(t,x,al));y+=18;c.strokeStyle=LINE;c.lineWidth=2;c.beginPath();c.moveTo(pad,y);c.lineTo(W-pad,y);c.stroke();y+=38;
-    rows.forEach((r,i)=>{if(i===0&&r.g){c.fillStyle='#f7fbe6';c.fillRect(pad-12,y-36,W-pad*2+24,52)}
+    rows.forEach((r,i)=>{if(i===0&&r.g){c.fillStyle='#F3FCD6';c.fillRect(pad-12,y-36,W-pad*2+24,52)}
       const nm=r.ti!=null?r.name:r.ids?r.name:P[r.id].name,df=r.f-r.a;
       c.font=`700 28px ${F}`;c.fillStyle=P6;cell(String(i+1),pad,'l');c.fillStyle=INK;c.font=`500 28px ${F}`;cell(nm,pad+60,'l');
       [r.g,r.w,r.l,r.f,r.a,(df>0?'+':'')+df].forEach((v,k)=>cell(String(v),cols[k+2][1],'r'));y+=54});
@@ -1836,7 +1854,7 @@ async function makeResultPNG(){
     c.fillStyle=MUT;c.font=`500 22px ${F}`;c.fillText(`${g.n}게임 · ${tl(g.type,m.format)}`,pad,y-12);
     const nm=ids=>ids.map(id=>P[id].name).join('·'),mx=W/2+90;
     c.font=`${has&&a>b?700:500} 30px ${F}`;c.fillStyle=INK;c.textAlign='right';c.fillText(nm(g.A),mx-90,y-10);
-    c.textAlign='center';c.font=`700 32px ${F}`;c.fillStyle=has?P8:'#c3c8d8';c.fillText(has?`${a} : ${b}`:'– : –',mx,y-10);
+    c.textAlign='center';c.font=`700 32px ${F}`;c.fillStyle=has?P8:'#DADDE2';c.fillText(has?`${a} : ${b}`:'– : –',mx,y-10);
     c.textAlign='left';c.font=`${has&&b>a?700:500} 30px ${F}`;c.fillStyle=INK;c.fillText(nm(g.B),mx+90,y-10)});
   return new Promise(res=>cv.toBlob(b=>res({blob:b,url:cv.toDataURL('image/png')}),'image/png'));
 }
