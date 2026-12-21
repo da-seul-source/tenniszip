@@ -8,6 +8,11 @@ async function t(name, p) { try { await p; pass++; console.log("ok  ", name); } 
 const A = db("A"), B = db("B"), C = db("C"), N = db(null);
 const ev = { date: "2026-12-28", place: "내곡", participants: [{ id: "p1", name: "김하늘", uid: "A" }, { id: "p2", name: "박민준" }], hosts: ["김하늘"], paid: [] };
 const now = Date.now();
+// 대진표 '내 대진' 목록 (users/{uid}/brackets)
+await t("A: 내 대진 목록에 적기", assertSucceeds(setDoc(doc(A, "users/A/brackets/bk1"), { at: 1 })));
+await t("A: 내 대진 목록에 다른 칸 불가", assertFails(setDoc(doc(A, "users/A/brackets/bk2"), { at: 1, role: "host" })));
+await t("B: 남의 대진 목록 못 봄", assertFails(getDocs(collection(B, "users/A/brackets"))));
+await t("A: 내 대진 목록 보기", assertSucceeds(getDocs(collection(A, "users/A/brackets"))));
 // 1. 만들기
 await t("A: 개인 일정 만들기", assertSucceeds(setDoc(doc(A, "users/A/events/e1"), ev)));
 { const b = writeBatch(A); b.set(doc(A, "courts/e1"), { ...ev, owner: "A", members: ["A"] }); b.delete(doc(A, "users/A/events/e1")); b.set(doc(A, "users/A/notes/e1"), { memo: "m" }); b.set(doc(A, "invites/abcdefghijkl1234"), { cid: "e1", by: "A", exp: now + 3 * 3600e3, p: { place: "내곡" } });

@@ -21,5 +21,5 @@ bash tests/run.sh
 cd tests/rules && npm install && npm test
 ```
 
-Firestore 에뮬레이터(포트 8089)에서 규칙을 확인한다. 캘린더 `36 ok, 0 fail` 과 대진표(`bracket/rules.test.mjs`, 예전 tennis-bracket 저장소에서 옮겨 옴) `# pass 60`, `# fail 0` 이면 통과.
+Firestore 에뮬레이터(포트 8089)에서 규칙을 확인한다. 캘린더 `40 ok, 0 fail` 과 대진표(`bracket/rules.test.mjs`, 예전 tennis-bracket 저장소에서 옮겨 옴) `# pass 60`, `# fail 0` 이면 통과.
 규칙을 바꿨으면 통과한 뒤 이용자가 Firebase 콘솔(운영 tennis-cal-96495, 개발 tenniszip-dev)에 직접 붙여 넣는다.

@@ -19,6 +19,11 @@ service cloud.firestore {
         allow read, delete: if signedIn() && me() == uid;
         allow create, update: if signedIn() && me() == uid && request.resource.size() < 10 * 1024;
       }
+      // 대진표 '내 대진' 목록: 내가 만들거나 들어간 대진 id 만 적어 둔다 (권한은 대진 멤버 문서가 정함)
+      match /brackets/{b} {
+        allow read, delete: if signedIn() && me() == uid;
+        allow create, update: if signedIn() && me() == uid && request.resource.data.keys().hasOnly(['at']);
+      }
     }
 
     // 공유 일정: 참석자(members, 계정 번호 목록)만 읽고 고친다. owner = 주최자

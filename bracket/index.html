@@ -1791,6 +1791,10 @@ const nowT=()=>Date.now();
 const rcode=(n=22)=>{const A='ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789';const b=crypto.getRandomValues(new Uint32Array(n));return Array.from(b,x=>A[x%A.length]).join('')};
 const D=p=>FS.doc(DB,p),C=p=>FS.collection(DB,p),TS=()=>FS.serverTimestamp();
 const msOf=t=>t&&t.toMillis?t.toMillis():(typeof t==='number'?t:0);
+/* 내 대진 목록: users/{내uid}/brackets/{대진id}. 콘솔에서 색인을 따로 만들 필요가 없게 각자 자기 목록을 갖고 있는다 */
+const myIdx=did=>D(`users/${ME}/brackets/${did}`);
+const idxAdd=did=>FS.setDoc(myIdx(did),{at:TS()}).catch(e=>console.warn('내 대진 목록',e));
+const idxDel=did=>FS.deleteDoc(myIdx(did)).catch(()=>{});
 async function fget(p){try{const s=await FS.getDoc(D(p));return s.exists()?s.data():null}catch(e){return null}}
 async function inBatches(ops){for(let i=0;i<ops.length;i+=400){const w=FS.writeBatch(DB);ops.slice(i,i+400).forEach(f=>f(w));await w.commit()}}
 const isAdm=()=>!R||!R.did||R.role==='host'||R.role==='co';
@@ -1817,6 +1821,7 @@ async function createCloud(r,{withScores}={}){
   const b=FS.doc(C('brackets')).id,t=TS(),mt=metaOf(r),codes={player:rcode(),viewer:rcode(),public:rcode()};
   await inBatches([w=>{
     w.set(D('brackets/'+b),{...mt,status:'live',ownerUid:ME,settings:setOf(r),layout:packR(r),gen:1,createdAt:t,updatedAt:t,updatedBy:ME,deletedAt:null});
+    w.set(myIdx(b),{at:t});
     w.set(D(`brackets/${b}/members/${ME}`),{uid:ME,role:'host',displayName:myName(),photoURL:USER.photoURL||null,joinedAt:t,coAt:null,playerId:null,viaCode:null});
     w.set(D(`brackets/${b}/private/links`),{player:{code:codes.player,active:true,expiresAt:null},viewer:{code:codes.viewer,active:true,expiresAt:null},public:{code:codes.public,enabled:false}});
     for(const k of ['player','viewer'])w.set(D('bracketInvites/'+codes[k]),{bracketId:b,role:k,title:mt.title,date:mt.date,createdAt:t});
@@ -1883,14 +1888,14 @@ async function purgeOne(b){const del=async ps=>{for(const x of ps){try{await FS.
   await del((await docs(`brackets/${b}/guests`)).map(x=>x.ref));
   await del([D(`brackets/${b}/private/links`),D(`brackets/${b}/private/staffLinks`)]);
   await del((await docs(`brackets/${b}/members`)).filter(x=>x.id!==ME).map(x=>x.ref));
-  await FS.deleteDoc(D('brackets/'+b));try{await FS.deleteDoc(D(`brackets/${b}/members/${ME}`))}catch(e){}}
+  await FS.deleteDoc(D('brackets/'+b));try{await FS.deleteDoc(D(`brackets/${b}/members/${ME}`))}catch(e){}idxDel(b)}
 async function purgeOld(){if(PURGING||!PURGE.size||!CLOUD||GUEST)return;PURGING=true;let n=0;
   try{for(const b of [...PURGE]){if(R&&R.did===b)continue;try{await purgeOne(b);n++}catch(e){console.warn('정리 못 함',b,e)}PURGE.delete(b)}}finally{PURGING=false}
   if(n)console.info(`오래된 대진 ${n}개를 정리했어요`)}
 async function loadHome(){if(!CLOUD||GUEST)return renderHome();
   const out=[];
-  try{const s=await FS.getDocs(FS.query(FS.collectionGroup(DB,'members'),FS.where('uid','==',ME)));
-    await Promise.all(s.docs.map(async x=>{const did=x.ref.parent.parent.id,m=x.data(),d=await fget('brackets/'+did);if(d&&d.deletedAt&&m.role==='host'&&d.ownerUid===ME)PURGE.add(did);if(!d||d.deletedAt)return;
+  try{const s=await FS.getDocs(FS.collection(DB,`users/${ME}/brackets`));
+    await Promise.all(s.docs.map(async x=>{const did=x.id,m=await fget(`brackets/${did}/members/${ME}`);if(!m){idxDel(did);return}const d=await fget('brackets/'+did);if(d&&d.deletedAt&&m.role==='host'&&d.ownerUid===ME)PURGE.add(did);if(!d||d.deletedAt)return;
       let t=0;try{JSON.parse(d.layout).rounds.forEach(r=>t+=r.games.length)}catch(e){}const it={date:d.date,keep:!!d.keep};if(m.role==='host'&&d.ownerUid===ME&&!d.keep&&daysLeft(it)!=null&&daysLeft(it)<0){PURGE.add(did);return}out.push({did,keep:!!d.keep,src:m.src||srcLocal()[did]||'',role:m.role,status:d.status||'live',t,title:d.title,date:d.date,start:d.start,end:d.end,loc:d.location,upd:msOf(d.updatedAt)||msOf(d.createdAt)||0})}))}catch(e){console.error(e)}
   CL=out;renderHome();purgeOld()}
 let SORT=(()=>{try{return localStorage.getItem('tbSort')||'date'}catch(e){return 'date'}})();
@@ -1925,7 +1930,7 @@ function joinDialog(pre){
     const m=await fget(`brackets/${iv.bracketId}/members/${ME}`);
     $('#jInfo').innerHTML=`<div class="kv" style="background:var(--soft)"><div><dt>대진</dt><dd>${esc(iv.title||'테니스')}</dd></div><div><dt>날짜</dt><dd>${esc(wd(iv.date))}</dd></div><div style="grid-column:1/-1"><dt>${m?'이미 멤버예요':'초대받은 역할'}</dt><dd>${m?ROLE[m.role]+'(으)로 들어가요':ROLE[iv.role]+'로 초대됐어요'}</dd></div></div>`;
     $('#jGo').textContent=m?'들어가기':'참여하기';
-    $('#jGo').onclick=async()=>{try{if(!m)await FS.setDoc(D(`brackets/${iv.bracketId}/members/${ME}`),{uid:ME,role:iv.role,displayName:myName(),photoURL:USER.photoURL||null,joinedAt:TS(),coAt:iv.role==='co'?TS():null,playerId:null,viaCode:code});closeModal();
+    $('#jGo').onclick=async()=>{try{if(!m)await FS.setDoc(D(`brackets/${iv.bracketId}/members/${ME}`),{uid:ME,role:iv.role,displayName:myName(),photoURL:USER.photoURL||null,joinedAt:TS(),coAt:iv.role==='co'?TS():null,playerId:null,viaCode:code});await idxAdd(iv.bracketId);closeModal();
       if(await openCloud(iv.bracketId)){location.hash='bracket';showTab();loadHome();if(m)toast('대진으로 들어왔어요');else if(iv.role!=='viewer'&&!R.pid)pickMe();else toast('참여했어요')}}catch(e){$('#jInfo').innerHTML='<p class="warn">참여하지 못했어요. 초대가 멈췄거나 기간이 지났을 수 있어요.</p>'}}};
   $('#jGo').onclick=check;if(pre)check()}
 let PENDING_JOIN=null;
@@ -1997,7 +2002,7 @@ async function membersSheet(){
   $('#srcOff')&&($('#srcOff').onclick=async()=>{await unlinkSrc(did);toast('캘린더 일정 연결을 끊었어요');membersSheet()});
   $('#stBtn')&&($('#stBtn').onclick=async()=>{const st=R.status==='done'?'live':'done';try{await FS.updateDoc(D('brackets/'+did),{status:st,updatedAt:TS(),updatedBy:ME});R.status=st;renderResult();toast(st==='done'?'경기를 끝냈어요':'다시 진행 중이에요');membersSheet()}catch(e){fail(e)}});
   $('#leaveBtn')&&($('#leaveBtn').onclick=()=>{modal(`<h3>이 대진에서 나갈까요?</h3><p>입력한 점수는 남아요. 다시 들어오려면 초대 링크가 필요해요.</p><div class="row" style="justify-content:flex-end"><button id="mClose">취소</button><button class="pri" id="mOk">나가기</button></div>`);$('#mClose').onclick=closeModal;
-    $('#mOk').onclick=async()=>{unsub();try{await FS.deleteDoc(D(`brackets/${did}/members/${ME}`))}catch(e){return fail(e)}R=null;closeModal();location.hash='home';loadHome();renderResult();toast('대진에서 나왔어요')}});
+    $('#mOk').onclick=async()=>{unsub();try{await FS.deleteDoc(D(`brackets/${did}/members/${ME}`))}catch(e){return fail(e)}idxDel(did);R=null;closeModal();location.hash='home';loadHome();renderResult();toast('대진에서 나왔어요')}});
   $('#delBtn')&&($('#delBtn').onclick=()=>askDelete(did,R.meta.title||'테니스'));
 }
 function askDelete(did,tt){modal(`<h3>'${esc(tt)}' 대진을 삭제할까요?</h3><p class="mut s">모든 멤버의 목록에서 사라져요.</p><div class="row" style="justify-content:flex-end;margin-top:14px"><button id="mClose">취소</button><button class="danger" id="mOk">삭제</button></div>`);
