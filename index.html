@@ -35,7 +35,10 @@
   .card .h small { display: block; font-size: 12px; color: var(--fg2); font-weight: 400; margin-top: 2px; }
   .tags { display: flex; flex-wrap: wrap; gap: 6px; }
   .tags span { font-size: 11px; color: var(--fg2); background: var(--soft); border-radius: 999px; padding: 4px 10px; }
-  .go { justify-self: start; display: inline-flex; align-items: center; gap: 6px; height: 40px; padding: 0 18px; border-radius: 999px; background: var(--accent); color: var(--on); font-size: 14px; font-weight: 700; }
+  /* 카드 전체가 링크: 오른쪽 위 꺾쇠로 누를 수 있다는 걸 보여 준다 */
+  a.card { position: relative; }
+  a.card .h { padding-right: 24px; }
+  a.card::after { content: ""; position: absolute; right: 24px; top: 36px; width: 8px; height: 8px; border-right: 2px solid var(--fg3); border-top: 2px solid var(--fg3); transform: rotate(45deg); }
   .card.soon { background: var(--soft); box-shadow: none; }
   .card.soon .h i { background: #fff; }
   .card.soon .h b { color: var(--fg2); }
@@ -65,12 +68,10 @@
     <a class="card" href="cal/">
       <div class="h"><i>📅</i><div><b>테니스 캘린더</b><small>테니스 일정 · 참석자 · 정산 관리를 한 번에</small></div></div>
       <div class="tags"><span>내 테니스 일정</span><span>친구와 공동 편집</span><span>구글 캘린더 동기화</span></div>
-      <span class="go">캘린더 열기 →</span>
     </a>
     <a class="card" href="bracket/">
       <div class="h"><i>🎾</i><div><b>테니스 대진표</b><small>대진은 자동으로 짜고, 점수 넣으면 순위까지</small></div></div>
       <div class="tags"><span>캘린더 참석자 연동</span><span>대진 직접 수정</span><span>여복·혼복·남복 맞춤</span></div>
-      <span class="go">대진표 열기 →</span>
     </a>
     <div class="card soon">
       <div class="h"><i>✨</i><div><b>더 많은 기능 준비 중</b><small>쓰면서 필요한 걸 하나씩 더해 갈게요</small></div></div>
