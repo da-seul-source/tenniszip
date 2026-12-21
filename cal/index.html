@@ -252,6 +252,7 @@
   .oc-main b { font-size: 15px; font-weight: 700; }
   .oc-main span { font-size: 13px; color: var(--fg2); }
   .oc-main .miss { color: var(--sun); font-weight: 700; }
+  .oc-main .oc-nw { white-space: nowrap; }
   .oc-raw { border: 0; background: none; padding: 0; font: inherit; color: var(--accent-text); text-decoration: underline; }
   .oc-go { flex: none; font-size: 12px; font-weight: 500; color: var(--fg2); background: var(--soft); border: 0; border-radius: var(--r-pill); padding: 6px 12px; font-family: inherit; }
   .oc-tag { font-size: 11px; font-weight: 700; border-radius: var(--r-pill); padding: 1px 8px; margin-left: 6px; vertical-align: 2px; }
@@ -1681,8 +1682,8 @@ function renderOcr() {
     const when = (it.date ? dateShort(it.date) : miss("날짜?")) + " " + tm;
     return '<div class="oc-row">' + box +
       '<button type="button" class="oc-main" data-ocopen="' + i + '"><b>' + (it.place ? esc(it.place) : miss("테니스장?")) + court + tag + '</b>' +
-      '<span>' + when + (it.people && it.people.length ? " · " + it.people.length + "명" : "") + (it.host ? " · " + esc(it.host) + " 코트" + (it.myDue ? " · 내 몫 " + won(it.myDue) : "") : it.feeGuess ? " · " + miss(it.fee ? won(it.fee) : "코트비?") : it.fee ? " · " + won(it.fee) : it.free ? " · 무료" : "") + '</span></button><button type="button" class="oc-go" data-ocopen="' + i + '">수정</button></div>';
-  }).join("") + '</div>' + (OCR_DEV && OCR_RAW ? '<p class="oc-note"><button type="button" class="oc-raw" data-ocraw>읽은 글자 복사 (개발계에서만 보여요)</button></p>' : "") + '<p class="oc-note">잘못 읽은 칸이 있으면 [수정]을 눌러 고쳐요. 예약자·캔볼은 나, 유형은 ' + (ME_GENDER === "M" ? "남복" : "여복") + ', 인원은 2시간 4명·3시간 6명·4시간 8명으로 넣어요. 참석자는 등록한 뒤 일정에서 추가해요.</p>';
+      '<span>' + [when, it.people && it.people.length ? it.people.length + "명" : "", it.host ? esc(it.host) + " 코트" : "", it.host ? (it.myDue ? "내 몫 " + won(it.myDue) : "") : it.feeGuess ? miss(it.fee ? won(it.fee) : "코트비?") : it.fee ? won(it.fee) : it.free ? "무료" : ""].filter(Boolean).map(x => '<span class="oc-nw">' + x + '</span>').join(" · ") + '</span></button><button type="button" class="oc-go" data-ocopen="' + i + '">수정</button></div>';
+  }).join("") + '</div>' + (OCR_DEV && OCR_RAW ? '<p class="oc-note"><button type="button" class="oc-raw" data-ocraw>읽은 글자 복사 (개발계에서만 보여요)</button></p>' : "") + '<p class="oc-note">잘못 읽은 칸이 있으면 [수정]을 눌러 고쳐요. 예약자·캔볼은 나, 유형은 ' + (ME_GENDER === "M" ? "남복" : "여복") + ', 인원은 2시간 4명·3시간 6명·4시간 8명으로 넣어요. ' + (OCR.some(it => it.people && it.people.length) ? '참석자는 사진에서 읽은 이름으로 넣어요.' : '참석자는 등록한 뒤 일정에서 추가해요.') + '</p>';
   const n = OCR.filter(it => it.on).length;
   go.hidden = false; go.disabled = !n; go.textContent = n ? "선택한 " + n + "건 등록" : "등록";
 }
