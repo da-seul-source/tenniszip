@@ -614,6 +614,11 @@ input,select,textarea{border-radius:12px;background:var(--soft)}
 #notice:empty,#noticeH:has(+#notice:empty){display:none}
 #dockTxt{min-width:0;font-size:12px}#dockTxt>b,#dockTxt>span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}  /* 가운데 글은 두 줄로 고정, 넘치면 … */
 #sDock .dockin{gap:12px}
+/* 아이폰에서 상태바·주소창 뒤로 내용이 비치지 않게 그 자리를 흰 띠로 덮는다 (캘린더 tokens.css 와 같게) */
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:#fff;z-index:25}
+.top{padding-top:env(safe-area-inset-top,0px)}
+#sum,.sum{padding:0!important}.fair2{margin:0 0 4px!important}.info{margin:0 0 4px!important}
+.sech,#result .sech-nt,#sum .sech.sech-info:first-child{margin-left:4px!important;margin-right:4px!important}.rt,.round.ex .rt{margin-left:4px!important;margin-right:4px!important}.rest{margin-left:4px!important}
 #sDock .dockin>button{flex:none;border-radius:999px!important;height:44px;padding:0 24px}  /* 규칙의 알약 버튼(.btn) 그대로. 글자가 짧아 동그라미처럼 보이지 않게 좌우만 넉넉히 */
 </style>
 <script>/* 개발 사이트(dev.tenniszip.com)나 내 컴퓨터에서 열면 DEV 표시 — 운영 사이트와 헷갈리지 않게 */
@@ -884,8 +889,8 @@ ${bigChar({name:'다슬',ci:0},20,70,140,'')}${racket(150,150,25,'')}
 ${bigChar({name:'효기c',ci:1},260,70,140,'')}${racket(270,150,-25,'')}
 ${clayBall(210,52,17)}
 </svg>`;
-$('#genSvg').innerHTML=`<ellipse cx="280" cy="204" rx="250" ry="12" fill="#0a122650"/>
-<path d="M30 196h500" stroke="#fff" stroke-width="3" opacity=".7"/><rect x="276" y="110" width="8" height="88" fill="#ffffffaa"/><path d="M240 120h80" stroke="#fff" stroke-width="2"/>
+$('#genSvg').innerHTML=`<ellipse cx="280" cy="204" rx="250" ry="12" fill="#F3FCD6"/>
+<path d="M30 196h500" stroke="#C4E25A" stroke-width="3"/><rect x="277" y="110" width="6" height="88" rx="2" fill="#DADDE2"/><path d="M240 120h80" stroke="#C4E25A" stroke-width="2"/>
 ${bigChar({name:'다슬',ci:0},20,66,130,'pa')}${racket(140,140,20,'rk','rkA')}
 ${bigChar({name:'효기c',ci:1},410,66,130,'pb')}${racket(420,140,-20,'rk','rkB')}
 <ellipse id="gsh" cx="0" cy="197" rx="9" ry="2.6" fill="#0a1226" opacity=".25"/>${flatBall(146,123,11,'gball')}`;
