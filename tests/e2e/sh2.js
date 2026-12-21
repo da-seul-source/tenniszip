@@ -58,7 +58,7 @@ let ok = 0, bad = 0; const chk = (c, m) => { if (c) { ok++; console.log('ok  ', 
   await p.evaluate(() => { localStorage.removeItem('tc-local'); localStorage.removeItem('tc-local-ok'); window.__upd('courts/e1', { members: ['u1', 'u3', 'u4'], unames: { u1: '김하늘', u3: '이수아', u4: '정우진' } });
     const s = JSON.parse(localStorage.getItem('__store')); s.push(['courts/solo', { date: '2026-12-30', place: '혼자', owner: 'u1', members: ['u1'], participants: [], hosts: [] }]); s.push(['courts/other', { date: '2026-12-31', place: '남의', owner: 'u4', members: ['u4', 'u1'], participants: [{ id: 'q', name: '김하늘', uid: 'u1' }], hosts: [] }]); localStorage.setItem('__store', JSON.stringify(s)); });
   await as('u1', true);
-  await p.click('#btn-prof'); await W(300); await p.click('#p-del'); await W(300); await p.click('#del-go'); await W(1500);
+  await p.click('#mnBtn').then(() => p.click('.mn-me')); await W(300); await p.click('#p-del'); await W(300); await p.click('#del-go'); await W(1500);
   D = await dump();
   chk(D['courts/e1'] && D['courts/e1'].owner === 'u3' && D['courts/e1'].members.join() === 'u3,u4', '탈퇴: 주최자 → 먼저 들어온 이수아에게');
   chk(!D['courts/solo'], '탈퇴: 혼자인 공유 일정은 지움');

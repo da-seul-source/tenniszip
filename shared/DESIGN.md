@@ -36,6 +36,7 @@
 | 칩·스위치 | `.opt .chips .switch .gseg` | |
 | 시트 | `dialog.sheet .sh-head .sh-body .x` | |
 | 토스트 | `.toast` | `toast(msg)` |
+| ☰ 메뉴 | `menu.js` `mountMenu()` | 오른쪽 위 ☰(테두리 없음) → 오른쪽에서 60% 나오는 서랍. 맨 위 '이름님 ›'(내 설정) · 서비스 목록(지금 서비스는 연두) · 사용법 · 처음 화면. 서비스는 `SERVICES`에 한 줄씩 추가. 대진표는 ui.css를 안 써서 모양을 menu.js 안에 둔다 |
 
 "로그인 안 함" 경고는 HTML에 `<div class="ban ban-warn" data-local-note></div>`만 두면 `mountLocalNotes()`가 내용을 채운다. 문구는 `ui.js` 한 곳에서만 고친다.
 

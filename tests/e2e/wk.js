@@ -19,14 +19,14 @@ const { chromium } = require('playwright'); const fs = require('fs'); const T = 
   chk('기본 일–토 ' + await dows(), await dows() === '일월화수목금토');
   chk('12월 첫 칸 11/29(일) ' + await firstDay(), await firstDay() === '2026-11-29');
   await p.screenshot({ path: O + '/1-sun.png' });
-  await p.click('#btn-prof'); await p.waitForTimeout(300);
+  await p.click('#mnBtn').then(() => p.click('.mn-me')); await p.waitForTimeout(300);
   await p.evaluate(() => document.getElementById('p-wk').scrollIntoView({ block: 'center' }));
   await p.screenshot({ path: O + '/2-setting.png' });
   await p.click('#p-week [data-pw="1"]'); await p.waitForTimeout(200);
   await p.screenshot({ path: O + '/3-setting-mon.png' });
   await p.click('#p-x'); await p.waitForTimeout(300);
   chk('저장 안 하고 닫으면 그대로 ' + await dows(), await dows() === '일월화수목금토');
-  await p.click('#btn-prof'); await p.waitForTimeout(300);
+  await p.click('#mnBtn').then(() => p.click('.mn-me')); await p.waitForTimeout(300);
   await p.click('#p-week [data-pw="1"]'); await p.click('#p-save'); await p.waitForTimeout(600);
   chk('월–일 ' + await dows(), await dows() === '월화수목금토일');
   chk('12월 첫 칸 11/30(월) ' + await firstDay(), await firstDay() === '2026-11-30');

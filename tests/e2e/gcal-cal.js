@@ -32,7 +32,7 @@ require('fs').mkdirSync(__dirname + '/../out', { recursive: true });
   const cal = () => JSON.parse(JSON.stringify(G.cals));
   const sum = c => Object.fromEntries(Object.entries(c).map(([k, v]) => [k, Object.values(v).map(e => e.summary + ' | ' + (e.start.dateTime || e.start.date) + '~' + (e.end.dateTime || e.end.date))]));
   console.log('1 chip hidden before connect:', await p.isHidden('#gc-chip'));
-  await p.click('.gear'); await p.waitForTimeout(300);
+  await p.click('#mnBtn').then(() => p.click('.mn-me')); await p.waitForTimeout(300);
   await p.locator('#dlg-prof .sheet').screenshot({ path: T + '/../out/gc-before.png' });
   await p.click('#gc-btn'); await p.waitForTimeout(1500);
   console.log('2 scopes:', await p.evaluate(() => window.__scopes.slice(-2)));

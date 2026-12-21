@@ -33,7 +33,7 @@ require('fs').mkdirSync(__dirname + '/../out', { recursive: true });
   await p.evaluate(() => sessionStorage.setItem('tc-gtok', JSON.stringify({ t: 'tokX', exp: Date.now() + 3e6, u: 'u1' })));
   await p.reload(); await p.waitForTimeout(2000);
   console.log('google before:', Object.keys(G.cals['tennis@group']).length);
-  await p.click('#btn-prof'); await p.waitForTimeout(300);
+  await p.click('#mnBtn').then(() => p.click('.mn-me')); await p.waitForTimeout(300);
   console.log('del link visible:', await p.isVisible('#p-del'));
   await p.click('#p-del'); await p.waitForTimeout(300);
   console.log('dialog:', await p.isVisible('#dlg-del'), 'n=', await p.textContent('#del-n'), 'gc note:', await p.isVisible('#del-gc'));

@@ -1506,9 +1506,12 @@ function showTab(){let h=location.hash.slice(1),t=TABS.includes(h)?h:'home';if((
   $('#sDock').style.display=t==='setup'?'':'none';$('#rDock').style.display=ses?'':'none'}
 const ICO_PPL='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3 19c.6-3.2 3-5 6-5s5.4 1.8 6 5"/><circle cx="17" cy="9" r="2.6"/><path d="M16.5 14c2.4.2 4 1.8 4.5 4.6"/></svg>';
 function renderTopAct(ses){const on=ses&&R&&R.did&&R.role!=='guest',home=!location.hash||location.hash==='#home';
-  if(home&&CLOUD&&!GUEST&&USER){$('#topAct').innerHTML=`<button class="meb" id="meBtn" aria-label="내 계정">${USER.photoURL?`<img src="${esc(USER.photoURL)}" alt="" referrerpolicy="no-referrer">`:esc(myName().slice(0,1))}</button>`;return}
+  if(home){$('#topAct').innerHTML='';return}   // 내 계정은 오른쪽 위 ☰ 메뉴로
   $('#topAct').innerHTML=on?`<button class="tbtn" id="memBtn" aria-label="멤버">${ICO_PPL}멤버</button><button class="tbtn pri" id="invBtn">+ 초대</button>`:''}
-$('#topAct').addEventListener('click',e=>{if(e.target.closest('#meBtn')){modal(`<h3>내 계정</h3><p><b>${esc(myName())}</b><br><span class="mut s">${esc(USER.email||'')}</span></p><p class="mut s">구글 계정에 등록된 이름이에요. 같은 대진의 멤버에게 이 이름으로 보여요.</p><div class="row" style="justify-content:space-between;margin-top:14px"><button class="ghost" id="logoutBtn">로그아웃</button><button id="mClose">닫기</button></div>`);$('#mClose').onclick=closeModal;return}if(e.target.closest('#memBtn'))membersSheet();if(e.target.closest('#invBtn'))inviteSheet()});
+function acctModal(){modal(`<h3>내 계정</h3><p><b>${esc(myName())}</b><br><span class="mut s">${esc(USER.email||'')}</span></p><p class="mut s">구글 계정에 등록된 이름이에요. 같은 대진의 멤버에게 이 이름으로 보여요.</p><div class="row" style="justify-content:space-between;margin-top:14px"><button class="ghost" id="logoutBtn">로그아웃</button><button id="mClose">닫기</button></div>`);$('#mClose').onclick=closeModal}
+$('#topAct').addEventListener('click',e=>{if(e.target.closest('#memBtn'))membersSheet();if(e.target.closest('#invBtn'))inviteSheet()});
+/* 오른쪽 위 ☰: 다른 서비스로 가기 + 내 계정 (캘린더와 같은 메뉴, shared/menu.js) */
+import('/shared/menu.js?v=59f68106').then(m=>m.mountMenu({cur:'bracket',slot:$('.brand'),me:()=>CLOUD&&!GUEST&&USER?{name:myName(),email:USER.email}:null,onMe:()=>{if(CLOUD&&!GUEST&&USER)acctModal();else location.hash='#home'}}));
 addEventListener('hashchange',()=>{showTab();window.scrollTo(0,0)});
 $('#logo').setAttribute('viewBox','0 0 16 16');$('#logo').innerHTML='<circle cx="8" cy="8" r="7.25" fill="#D5E36B"/><path d="M2.6 3.2C5.3 5 5.3 11 2.6 12.8M13.4 3.2C10.7 5 10.7 11 13.4 12.8" fill="none" stroke="#FFFFFF" stroke-width="1.3" stroke-linecap="round"/>';
 
@@ -2143,7 +2146,7 @@ async function migrateLocal(){if(MIGRATING||!LIST.length)return;MIGRATING=true;l
   // 카카오톡 안의 브라우저는 구글 로그인을 막는다. 초대 링크는 바깥 브라우저로 연다.
   if((join||q.get('new')==='1')&&/KAKAOTALK/i.test(navigator.userAgent)&&!EMU){location.href='kakaotalk://web/openExternal?url='+encodeURIComponent(location.href);return}
   // 테니스모음집 Firebase 하나를 캘린더와 같이 쓴다 (같은 로그인). 운영/개발 프로젝트는 shared/firebase.js 가 고른다
-  const [Au,F,S]=await Promise.all([import(FBU+'firebase-auth.js'),import(FBU+'firebase-firestore.js'),import('/shared/firebase.js?v=d69353dc')]);
+  const [Au,F,S]=await Promise.all([import(FBU+'firebase-auth.js'),import(FBU+'firebase-firestore.js'),import('/shared/firebase.js?v=59f68106')]);
   FS=F;AU=Au;AUTH=S.auth;DB=S.db;
   if(EMU){F.connectFirestoreEmulator(DB,'127.0.0.1',8080);Au.connectAuthEmulator(AUTH,'http://127.0.0.1:9099',{disableWarnings:true});
     window.__emuLogin=(uid,name)=>Au.signInWithCredential(AUTH,Au.GoogleAuthProvider.credential(JSON.stringify({sub:uid,email:uid+'@example.com',name,email_verified:true})))}

@@ -24,7 +24,7 @@ let ok = 0, bad = 0; const chk = (c, m) => { if (c) { ok++; console.log('ok  ', 
   await p.fill('#j-name', '이수아'); await p.click('[data-jg="F"]'); await p.click('#j-next'); await W(400);
   await p.click('#j-yes'); await W(900); await p.click('#dlg-view [data-vmypay]'); await W(400);
   let D = await dump(); chk(D['courts/e1'].sent.join() === '이수아', '이수아 참여 + 보냄');
-  const rename = async n => { await p.keyboard.press('Escape').catch(()=>{}); await p.goto('http://localhost:8765/cal/index.html'); await W(1200); await p.click('#btn-prof'); await W(300); await p.fill('#p-name', n); await p.click('#p-save'); await W(1200); };
+  const rename = async n => { await p.keyboard.press('Escape').catch(()=>{}); await p.goto('http://localhost:8765/cal/index.html'); await W(1200); await p.click('#mnBtn').then(() => p.click('.mn-me')); await W(300); await p.fill('#p-name', n); await p.click('#p-save'); await W(1200); };
   await rename('최유나');
   D = await dump(); let c = D['courts/e1'];
   chk(c.participants.some(x => x.uid === 'u2' && x.name === '최유나 2') && c.participants.some(x => !x.uid && x.name === '최유나'), '겹치면 최유나 2');

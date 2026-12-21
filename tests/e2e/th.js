@@ -16,7 +16,7 @@ const SHOTS = (process.argv[3] || '').split(',').filter(Boolean);
   await p.reload(); await p.waitForTimeout(800);
   await p.click('#lc-ban [data-login]').catch(() => {}); await p.waitForTimeout(1200);
   await p.evaluate(() => document.querySelectorAll('dialog[open]').forEach(d => d.close())); await p.waitForTimeout(200);
-  await p.click('#btn-prof'); await p.waitForTimeout(300);
+  await p.click('#mnBtn').then(() => p.click('.mn-me')); await p.waitForTimeout(300);
   const keys = await p.evaluate(() => [...document.querySelectorAll('#p-themes [data-th]')].map(b => b.dataset.th));
   chk('테마 14개 ' + keys.join(','), keys.length === 14);
   await p.evaluate(() => document.getElementById('p-th').scrollIntoView({ block: 'center' }));
@@ -33,7 +33,7 @@ const SHOTS = (process.argv[3] || '').split(',').filter(Boolean);
   const acc2 = await p.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--accent').trim());
   chk('새로고침 뒤에도 코랄 ' + acc2, acc2.toUpperCase() === '#FFC9BF');
   for (const k of SHOTS) {
-    await p.click('#btn-prof'); await p.waitForTimeout(300); await p.click('#p-themes [data-th="' + k + '"]');
+    await p.click('#mnBtn').then(() => p.click('.mn-me')); await p.waitForTimeout(300); await p.click('#p-themes [data-th="' + k + '"]');
     await p.evaluate(() => document.querySelectorAll('dialog[open]').forEach(d => d.close())); await p.waitForTimeout(200);
     await p.evaluate(() => scrollTo(0, 0));
     await p.screenshot({ path: O + '/cal-' + k + '.png' });
