@@ -18,7 +18,7 @@ const DATA = [['users/u1', { name: '김하늘', gender: 'F', theme: 'lime', pays
   await p.click('#fab'); await shot('g2-loginsheet'); await p.click('#lg-skip'); await shot('g3-prof-first');
   await p.fill('#p-name', '김하늘'); await p.click('#p-save'); await shot('g4-add'); await p.click('#ad-hand'); await shot('g4-form');
   await close(); await p.click('#mnBtn').then(() => p.click('.mn-me')); await shot('g5-prof'); await close();
-  await p.click('#mnBtn').then(() => p.click('.mn [data-k="guide"]')); await shot('g6-guide'); await p.click('[data-g="pay"]'); await shot('g7-guide-pay'); await close();
+  await p.click('#btn-guide'); await shot('g6-guide'); await p.click('[data-g="pay"]'); await shot('g7-guide-pay'); await close();
   await p.evaluate(d => { localStorage.clear(); localStorage.setItem('tc-guide', '1'); localStorage.setItem('tc-news-photo-1', '1'); localStorage.setItem('__signed', '1'); localStorage.setItem('__store', JSON.stringify(d)); }, DATA);
   await p.reload(); await p.waitForTimeout(1200); await shot('u1-cal');
   await p.click('.seg [data-mode="list"]'); await shot('u2-list');
