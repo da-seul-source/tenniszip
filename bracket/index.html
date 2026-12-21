@@ -558,7 +558,7 @@ b,strong,h1,h2,h3,.ttl,.ch h2,.rt b,.brand b,.sitem b{font-weight:700;color:var(
 /* 버튼: 주 버튼은 라임 알약, 보조는 회색 알약 */
 button,.btn{border-radius:999px;font-weight:500}
 button.go,button.pri,.btn.pri{background:var(--ball);color:var(--p800);border:0;font-weight:700;border-radius:999px;box-shadow:none}
-button.go{height:48px;font-size:14px;box-shadow:0 10px 24px -10px rgba(140,200,30,.5)}
+button.go{height:48px;font-size:14px;box-shadow:0 10px 24px -10px var(--fab-sh,rgba(140,200,30,.5))}
 .redo,#rDock .ghost,button.ghost{background:var(--soft);border:0;color:var(--mut);border-radius:999px}
 .hact>button{border-radius:999px;height:48px}
 .joinb{background:var(--soft);border:0;color:var(--ink);border-radius:999px;font-weight:500}
@@ -1511,7 +1511,8 @@ function renderTopAct(ses){const on=ses&&R&&R.did&&R.role!=='guest',home=!locati
 function acctModal(){modal(`<h3>내 계정</h3><p><b>${esc(myName())}</b><br><span class="mut s">${esc(USER.email||'')}</span></p><p class="mut s">구글 계정에 등록된 이름이에요. 같은 대진의 멤버에게 이 이름으로 보여요.</p><div class="row" style="justify-content:space-between;margin-top:14px"><button class="ghost" id="logoutBtn">로그아웃</button><button id="mClose">닫기</button></div>`);$('#mClose').onclick=closeModal}
 $('#topAct').addEventListener('click',e=>{if(e.target.closest('#memBtn'))membersSheet();if(e.target.closest('#invBtn'))inviteSheet()});
 /* 오른쪽 위 ☰: 다른 서비스로 가기 + 내 계정 (캘린더와 같은 메뉴, shared/menu.js) */
-import('/shared/menu.js?v=59f68106').then(m=>m.mountMenu({cur:'bracket',slot:$('.brand'),me:()=>CLOUD&&!GUEST&&USER?{name:myName(),email:USER.email}:null,onMe:()=>{if(CLOUD&&!GUEST&&USER)acctModal();else location.hash='#home'}}));
+const THEME=import('/shared/theme.js?v=98470da0');   // 이 기기에 남은 테마 색을 바로 칠함
+import('/shared/menu.js?v=98470da0').then(m=>m.mountMenu({cur:'bracket',slot:$('.brand'),me:()=>CLOUD&&!GUEST&&USER?{name:myName(),email:USER.email}:null,onMe:()=>{if(CLOUD&&!GUEST&&USER)acctModal();else location.hash='#home'}}));
 addEventListener('hashchange',()=>{showTab();window.scrollTo(0,0)});
 $('#logo').setAttribute('viewBox','0 0 16 16');$('#logo').innerHTML='<circle cx="8" cy="8" r="7.25" fill="#D5E36B"/><path d="M2.6 3.2C5.3 5 5.3 11 2.6 12.8M13.4 3.2C10.7 5 10.7 11 13.4 12.8" fill="none" stroke="#FFFFFF" stroke-width="1.3" stroke-linecap="round"/>';
 
@@ -2146,7 +2147,7 @@ async function migrateLocal(){if(MIGRATING||!LIST.length)return;MIGRATING=true;l
   // 카카오톡 안의 브라우저는 구글 로그인을 막는다. 초대 링크는 바깥 브라우저로 연다.
   if((join||q.get('new')==='1')&&/KAKAOTALK/i.test(navigator.userAgent)&&!EMU){location.href='kakaotalk://web/openExternal?url='+encodeURIComponent(location.href);return}
   // 테니스모음집 Firebase 하나를 캘린더와 같이 쓴다 (같은 로그인). 운영/개발 프로젝트는 shared/firebase.js 가 고른다
-  const [Au,F,S]=await Promise.all([import(FBU+'firebase-auth.js'),import(FBU+'firebase-firestore.js'),import('/shared/firebase.js?v=59f68106')]);
+  const [Au,F,S]=await Promise.all([import(FBU+'firebase-auth.js'),import(FBU+'firebase-firestore.js'),import('/shared/firebase.js?v=98470da0')]);
   FS=F;AU=Au;AUTH=S.auth;DB=S.db;
   if(EMU){F.connectFirestoreEmulator(DB,'127.0.0.1',8080);Au.connectAuthEmulator(AUTH,'http://127.0.0.1:9099',{disableWarnings:true});
     window.__emuLogin=(uid,name)=>Au.signInWithCredential(AUTH,Au.GoogleAuthProvider.credential(JSON.stringify({sub:uid,email:uid+'@example.com',name,email_verified:true})))}
@@ -2165,6 +2166,8 @@ async function migrateLocal(){if(MIGRATING||!LIST.length)return;MIGRATING=true;l
         if(await openCloud(b)){location.hash='bracket';showTab()}return}}
     if(u&&u.isAnonymous){await Au.signOut(AUTH);return}
     GUEST=false;CLOUD=!!u;unsub();if(!u){R=null;renderResult()}
+    // 캘린더 내 설정에서 고른 테마 색을 대진표도 따른다 (다른 기기에서 골랐어도)
+    if(u)F.getDoc(D(`users/${u.uid}`)).then(d=>{const t=d.exists()&&d.data().theme;if(t)THEME.then(m=>m.applyTheme(t))}).catch(()=>{});
     // 링크로 새 대진을 열 때: 날짜·출처가 없으면 같은 날 대진을 찾을 일이 없으니 목록을 기다리지 않고 바로 연다
     {let pre=null;try{pre=JSON.parse(localStorage.getItem('tbkNew')||'null')}catch(e){}
       if(u&&pre&&Date.now()-pre.t<=3600e3&&!pre.date&&!pre.src){try{localStorage.removeItem('tbkNew')}catch(e){}applyPrefill(pre);loadHome().then(()=>migrateLocal());return}

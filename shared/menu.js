@@ -41,7 +41,7 @@ const CSS = `
 .mn a{display:flex;align-items:center;gap:12px;padding:8px;border-radius:14px;color:#1F2329;text-decoration:none;font-size:15px;font-weight:700}
 .mn a .i{width:36px;height:36px;border-radius:12px;background:#F3F4F6;display:flex;align-items:center;justify-content:center;flex:none}
 .mn a .i svg{width:20px;height:20px}
-.mn a.on{background:#F3FCD6}.mn a.on .i{background:#DDF77E;color:#2F4200}
+.mn a.on{background:var(--tint,#F3FCD6)}.mn a.on .i{background:var(--accent,#DDF77E);color:var(--on,#2F4200)}
 .mn .mn-sub{border-top:1px solid #E9EBEE;margin-top:8px;padding-top:8px;display:grid}
 .mn .mn-sub a,.mn .mn-sub button{display:flex;height:auto;width:100%;justify-content:flex-start;align-items:center;gap:12px;padding:12px 8px;border:0;background:none;font-size:13px;font-weight:500;color:#6B7280;text-align:left;cursor:pointer;border-radius:14px}
 .mn .mn-sub svg{width:18px;height:18px}
