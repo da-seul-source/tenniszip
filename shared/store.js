@@ -4,8 +4,8 @@
    - 클라우드(cloud): 로그인한 사람. Firestore users/{uid}/events (지난 일정은 아래 '지난 일정' 참고)
    - 공유 일정(courts/{id}): 참석자(members) 모두가 같이 보고 고치는 일정. 나만 보는 메모는 users/{uid}/notes/{id}
    나중에 서버(API)를 붙이면 이 파일 안쪽만 바꾸면 된다 */
-import { collection, doc, onSnapshot, setDoc, updateDoc, deleteDoc, writeBatch, getDocs, getDoc, query, where, increment, arrayUnion, arrayRemove, deleteField } from "https://www.gstatic.com/firebasejs/11.3.1/firebase-firestore.js";
-import { db } from "./firebase.js?v=c709b69b";
+import { collection, doc, onSnapshot, setDoc, updateDoc, deleteDoc, writeBatch, getDocs, getDoc, getDocFromCache, query, where, increment, arrayUnion, arrayRemove, deleteField } from "https://www.gstatic.com/firebasejs/11.3.1/firebase-firestore.js";
+import { db } from "./firebase.js?v=c861c982";
 
 /* ── 이 기기 저장 ── */
 const LKEY = "tc-local", OKKEY = "tc-local-ok";
@@ -167,7 +167,8 @@ export async function stillThere(id) {
 }
 
 let onError = null;
-export function watchCloud(uid, cb, onErr) {
+/* onProf: 서버에서 받은 내 프로필(users/{uid}) 을 처음 한 번 알려 준다 (일정보다 먼저) */
+export function watchCloud(uid, cb, onErr, onProf) {
   unwatch(); mode = "cloud"; ME_UID = uid; col = collection(db, "users", uid, "events"); listener = cb; onError = onErr;
   parts = { ev: null, ct: null, nt: null };
   past = { hi: firstMonth(), rec: null, rev: null, lists: [] };
@@ -182,6 +183,8 @@ export function watchCloud(uid, cb, onErr) {
     if (past !== now || snap.metadata.fromCache || snap.metadata.hasPendingWrites) return;
     const rev = (snap.exists() && snap.data().evRev) || {}, first = !past.rev;
     if (!first && JSON.stringify(rev) === JSON.stringify(past.rev)) return;
+    if (first && onProf) onProf(snap.exists() ? snap.data() : null);
+    if (past !== now) return;
     past.rev = rev;
     settlePast(); checkPast(); emitCloud();
   }, onErr));
@@ -286,6 +289,8 @@ export async function readDay(date) {
 
 /* ── 프로필 (users/{uid}) ── */
 export async function loadProfile(uid) {
+  // 이 기기에 남아 있으면 그걸로 바로 연다. 최신 값은 watchCloud 의 onProf 로 온다
+  try { const c = await getDocFromCache(doc(db, "users", uid)); if (c.exists() && c.data().name) return c.data(); } catch (e) {}
   const snap = await getDoc(doc(db, "users", uid));
   return snap.exists() ? snap.data() : null;
 }

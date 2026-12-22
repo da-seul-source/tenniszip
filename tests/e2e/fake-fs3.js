@@ -16,6 +16,7 @@ export function query(c, ...w) { return { col: c.col, w }; } export function whe
 function emit() { save(); setTimeout(() => subs.slice().forEach(s => { if (subs.includes(s)) s.f(snapOf(s)); }), 0); }
 export function onSnapshot(c, o, f) { const s = { col: c.col, path: c.path, w: c.w, f }; subs.push(s); READS.push([c.path || c.col, (c.w || []).map(w => w.f + w.op + w.v).join('&'), c.path ? 1 : colSnap(c.col, c.w).docs.length]); emit(); return () => { subs.splice(subs.indexOf(s), 1); }; }
 export async function getDoc(r) { READS.push([r.path, 'get', 1]); return docSnap(r.path); }
+export async function getDocFromCache(r) { if (!store.get(r.path)) throw new Error('not in cache'); return docSnap(r.path); }
 export async function getDocs(c) { const s = colSnap(c.col, c.w); READS.push([c.col, 'getDocs', s.docs.length]); return s; }
 export function increment(n) { return { __i: n }; }
 export function deleteField() { return { __d: 1 }; } export function arrayUnion(...v) { return { __u: v }; } export function arrayRemove(...v) { return { __r: v }; }

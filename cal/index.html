@@ -14,13 +14,23 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <!-- 상태바 스타일 메타는 일부러 두지 않는다: iOS 26 은 이 메타가 있으면 위쪽에 블러를 깔고, 없으면 페이지 색(흰색)을 쓴다 -->
+<!-- 처음 뜨는 시간 줄이기: 앱에 필요한 파일을 차례로 기다리지 않고 한꺼번에 받는다 -->
+<link rel="modulepreload" href="https://www.gstatic.com/firebasejs/11.3.1/firebase-app.js">
+<link rel="modulepreload" href="https://www.gstatic.com/firebasejs/11.3.1/firebase-auth.js">
+<link rel="modulepreload" href="https://www.gstatic.com/firebasejs/11.3.1/firebase-firestore.js">
+<link rel="modulepreload" href="../shared/firebase.js?v=c861c982">
+<link rel="modulepreload" href="../shared/store.js?v=c861c982">
+<link rel="modulepreload" href="../shared/auth.js?v=c861c982">
+<link rel="modulepreload" href="../shared/ui.js?v=c861c982">
+<link rel="modulepreload" href="../shared/theme.js?v=c861c982">
+<link rel="modulepreload" href="../shared/menu.js?v=c861c982">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <!-- 폰트는 화면 그리기를 막지 않게 뒤에서 받는다 -->
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap" media="print" onload="this.media='all'">
 <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap"></noscript>
-<link rel="stylesheet" href="../shared/tokens.css?v=c709b69b">
-<link rel="stylesheet" href="../shared/ui.css?v=c709b69b">
+<link rel="stylesheet" href="../shared/tokens.css?v=c861c982">
+<link rel="stylesheet" href="../shared/ui.css?v=c861c982">
 <style>
   /* 캘린더에만 쓰는 모양. 공통은 /shared/tokens.css, /shared/ui.css */
 
@@ -654,12 +664,12 @@ import {
   reauthenticateWithPopup, reauthenticateWithRedirect, deleteUser,
   onAuthStateChanged, signOut, setPersistence, browserLocalPersistence
 } from "https://www.gstatic.com/firebasejs/11.3.1/firebase-auth.js";
-import { auth } from "../shared/firebase.js?v=c709b69b";
-import { esc, el, toast, errText, mountLocalNotes } from "../shared/ui.js?v=c709b69b";
-import { THEMES, applyTheme } from "../shared/theme.js?v=c709b69b";
-import { mountMenu } from "../shared/menu.js?v=c709b69b";
-import * as store from "../shared/store.js?v=c709b69b";
-import { googleProvider, signInGoogle } from "../shared/auth.js?v=c709b69b";
+import { auth } from "../shared/firebase.js?v=c861c982";
+import { esc, el, toast, errText, mountLocalNotes } from "../shared/ui.js?v=c861c982";
+import { THEMES, applyTheme } from "../shared/theme.js?v=c861c982";
+import { mountMenu } from "../shared/menu.js?v=c861c982";
+import * as store from "../shared/store.js?v=c861c982";
+import { googleProvider, signInGoogle } from "../shared/auth.js?v=c861c982";
 
 
 /* 캘린더 주인 = 로그인한 사람. 설정에서 고른 이름·성별이 들어간다.
@@ -3000,25 +3010,44 @@ onAuthStateChanged(auth, async user => {
   events = []; PROFILE = null; ME = "";
   if (document.body.classList.contains("ready")) { guestUI(); render(); }
   gate("loading");
+  // 일정과 프로필을 같이 부른다. 일정이 먼저 오면 프로필(내 이름)을 알 때까지 들고 있는다
+  let known = false, held = null, srv;
+  store.watchCloud(user.uid, (docs, meta) => { if (known) onEvents(docs, meta); else held = [docs, meta]; },
+    err => toast("일정을 불러오지 못했어요. " + errText(err), true), p => { if (known) freshProfile(p); else srv = p; });
+  let prof;
   try {
-    PROFILE = await store.loadProfile(user.uid);
+    prof = await store.loadProfile(user.uid);
   } catch (err) {
+    if (USER !== user) return;
+    store.unwatch();
     toast("불러오지 못했어요. " + errText(err), true);
     return;
   }
-  store.watchCloud(user.uid, onEvents, err => toast("일정을 불러오지 못했어요. " + errText(err), true));
+  if (USER !== user || DELETING) return;   // 기다리는 사이 로그아웃·탈퇴
+  PROFILE = srv === undefined ? prof : srv; known = true;
   gcalUI();
   if (PROFILE) {
     ME = PROFILE.name; ME_GENDER = PROFILE.gender || "F"; avatarUI();
     applyTheme(PROFILE.theme);
     enterApp();
+    if (held) onEvents(...held);
     if (JOIN) joinShow();
-  } else if (JOIN) {
+  } else if (held) onEvents(...held);
+  if (PROFILE) return;
+  if (JOIN) {
     joinShow();          // 링크로 처음 온 사람: '처음 오셨네요' 화면에서 이름·성별
   } else {
     openProfile(true);   // 처음 로그인: 이름·성별
   }
 });
+/* 이 기기에 남아 있던 프로필로 먼저 열었을 때: 서버의 최신 프로필이 오면 바꿔 끼운다 (다른 기기에서 이름·테마를 바꿨을 때) */
+function freshProfile(p) {
+  if (!p) { if (PROFILE) { PROFILE = null; openProfile(true); } return; }
+  if (!PROFILE || !p.name) return;
+  PROFILE = p; ME = p.name; ME_GENDER = p.gender || "F"; avatarUI();
+  if (!el("dlg-prof").open) applyTheme(p.theme);
+  gcalUI();
+}
 /* ════════════ 구글 캘린더 자동 반영 ════════════
    우리 일정 → 사용자가 고른 구글 캘린더 (한쪽 방향).
    권한: calendar.events(일정 넣기·고치기·지우기) + calendar.calendarlist.readonly(넣을 캘린더 고르기).
