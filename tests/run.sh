@@ -18,4 +18,5 @@ done
 [ -n "$OCR_NM" ] && [ -n "$OCR_TWO" ] && { printf "== ocr-two: "; timeout 400 node ocr-two.js /tmp/ocr2-out 1 $OCR_TWO 2>&1 | tail -1; }
 [ -n "$OCR_NM" ] && [ -n "$OCR_CLUB" ] && { printf "== ocr-club: "; timeout 500 node ocr-club.js /tmp/ocrk-out 1 $OCR_CLUB 2>&1 | tail -1; }
 [ -n "$OCR_NM" ] && [ -n "$OCR_NAVER" ] && { printf "== ocr-naver: "; timeout 300 node ocr-naver.js /tmp/ocrn-out 1 $OCR_NAVER 2>&1 | tail -1; }
+[ -n "$OCR_NM" ] && [ -n "$OCR_OLY" ] && { printf "== ocr-oly: "; timeout 900 node ocr-oly.js /tmp/ocro-out 1 $OCR_OLY 2>&1 | tail -1; }
 rm -rf ../out/vis-now && node vis.js ../out/vis-now >/dev/null && python3 viscmp.py ../vis-before ../out/vis-now
