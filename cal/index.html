@@ -2765,11 +2765,13 @@ el("prof-form").addEventListener("submit", async e => {
   try {
     const oldName = PROFILE ? PROFILE.name : "";
     const prof = { name: name, gender: P.gender, theme: P.theme, weekStart: P.week, ...readSetForm(), bank: "", toss: "", email: "", updatedAt: Date.now() };   // 이메일은 구글 로그인이 이미 갖고 있어서 따로 저장하지 않는다(예전에 저장한 것도 비운다)
+    const gnew = !PROFILE && !isGuest() ? GNEW : null;
     if (!PROFILE) prof.createdAt = Date.now();
+    if (gnew) prof.gcal = gnew;
     if (isGuest()) { if (!store.device.setProfile(Object.assign({}, store.device.profile() || {}, prof))) throw new Error("이 기기 저장 공간이 부족해요."); }
     else await store.saveProfile(USER.uid, prof);
     PROFILE = Object.assign({}, PROFILE || {}, prof);
-    ME = PROFILE.name; ME_GENDER = PROFILE.gender; avatarUI();
+    GNEW = null; ME = PROFILE.name; ME_GENDER = PROFILE.gender; avatarUI();
     applyTheme(PROFILE.theme);
     try { localStorage.setItem("weekStart", String(PROFILE.weekStart)); } catch (e) {}
     // 이름을 바꿨으면 내 일정 속 예전 이름도 같이 바꾼다
@@ -2779,6 +2781,7 @@ el("prof-form").addEventListener("submit", async e => {
     if (oldName && oldName !== name && !isGuest()) await renameShared(name).catch(err => toast("공유 일정 속 이름은 못 바꿨어요. " + errText(err), true));
     el("dlg-prof").close();
     enterApp();
+    if (gnew) gcalSoon();
     if (!P.first) toast("저장했어요.");
   } catch (err) {
     showErr("저장하지 못했어요. " + errText(err));
@@ -3068,14 +3071,15 @@ let GTOK = null;                // { t: 토큰, exp: 만료 시각 }
 let gBusy = false, gAgain = false, gTimer = 0, gErrShown = false;
 let gConn = false;   // 빨간 칩을 눌러 다시 연결하는 중: 칩이 '연결 중…'으로 바뀐다
 try { GTOK = JSON.parse(localStorage.getItem("tc-gtok") || sessionStorage.getItem("tc-gtok") || "null"); } catch (e) {}
-function gcalCfg() { return (PROFILE && PROFILE.gcal) || null; }
+let GNEW = null;   // 처음 설정 창에서 고른 구글 캘린더: 아직 프로필이 없어서 들고 있다가 '시작하기' 때 같이 저장한다
+function gcalCfg() { return PROFILE ? PROFILE.gcal || null : GNEW; }
 function gcalOn() { const g = gcalCfg(); return !!(g && g.on && g.calId); }
 function gTokenNow() { return GTOK && GTOK.u === (USER && USER.uid) && GTOK.exp > Date.now() + 60000 ? GTOK.t : null; }
 function gKeep(t, uid) {
   GTOK = t ? { t: t, exp: Date.now() + 55 * 60000, u: uid || (USER && USER.uid) } : null;
   try { sessionStorage.removeItem("tc-gtok"); t ? localStorage.setItem("tc-gtok", JSON.stringify(GTOK)) : localStorage.removeItem("tc-gtok"); } catch (e) {}
 }
-function gcalForget() { gKeep(null); gcalUI(); }
+function gcalForget() { gKeep(null); GNEW = null; gPicking = false; gcalUI(); }
 /* 이 기기에서 연동을 켜 둔 적이 있으면 기억해 두고(tc-gwant), 다음 로그인 때 캘린더 권한을 같이 받는다.
    연동을 안 쓰는 사람은 평소 로그인 화면만 보고 '확인되지 않은 앱' 경고도 안 본다 */
 function gWant() { try { return localStorage.getItem("tc-gwant") === "1"; } catch (e) { return false; } }
@@ -3206,7 +3210,7 @@ function gcalWake() {
 }
 async function gcalSync() {
   if (DELETING) return;
-  if (!gcalOn() || !USER || !eventsFromServer) { gcalUI(); return; }
+  if (!PROFILE || !gcalOn() || !USER || !eventsFromServer) { gcalUI(); return; }
   if (gBusy) { gAgain = true; return; }
   if (!gTokenNow()) { gcalUI(); return; }
   const g = gcalCfg(), plan = gPlan();
@@ -3255,13 +3259,14 @@ async function gcalLoadCals() {
 }
 /* 넣을 캘린더를 정한다. 바꾸면 예전 캘린더에 넣었던 우리 일정은 지우고 새 캘린더에 다시 넣는다 */
 async function gcalUse(cal) {
-  const old = PROFILE.gcal || {}, same = old.calId === cal.id;
+  const old = gcalCfg() || {}, same = old.calId === cal.id;
   if (old.calId && !same && old.synced) {
     for (const id of Object.keys(old.synced)) {
       try { await gapi("DELETE", "calendars/" + encodeURIComponent(old.calId) + "/events/" + gId(id)); } catch (e) {}
     }
   }
   const g = { on: true, calId: cal.id, calName: cal.name, synced: same ? (old.synced || {}) : {} };
+  if (!PROFILE) { GNEW = g; return; }
   PROFILE.gcal = g;
   await store.updateProfile(USER.uid, { gcal: g });
 }
@@ -3269,7 +3274,7 @@ async function gcalConnectRest() {
   try {
     const cals = await gcalLoadCals();
     if (!cals.length) throw new Error("일정을 넣을 수 있는 캘린더가 없어요.");
-    const g = PROFILE.gcal || {};
+    const g = gcalCfg() || {};
     const prev = g.calId && cals.find(c => c.id === g.calId);
     if (prev) {   // 예전에 쓰던 캘린더가 있으면 그대로 이어서
       await gcalUse(prev);
@@ -3333,6 +3338,7 @@ el("gc-btn").addEventListener("click", () => {
   if (act === "cancel") { gPicking = false; gcalUI(); return; }
   if (act === "off") {
     if (!confirm("구글 캘린더 자동 반영을 끌까요?\n이미 들어간 일정은 구글 캘린더에 그대로 남아요.")) return;
+    if (!PROFILE) { GNEW = null; gcalUI(); return; }
     PROFILE.gcal = Object.assign({}, PROFILE.gcal, { on: false });
     store.updateProfile(USER.uid, { "gcal.on": false }).catch(() => {});
     gcalUI(); toast("구글 캘린더 반영을 껐어요.");
