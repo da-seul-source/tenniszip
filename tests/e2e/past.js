@@ -37,7 +37,7 @@ let ok = 0, bad = 0; const chk = (c, m) => { if (c) { ok++; console.log('ok  ', 
   // ③ 정산 화면에서 지난 일정 고치기
   await p.click('.seg [data-mode="pay"]'); await p.click('[data-id="nov1"] [data-mypay]'); await tick();
   chk((await ev('nov1')).myPaid === true && await badge() === 0, '지난 일정도 보냄으로 바로 바뀜');
-  chk((await reads()).join() === 'date>=2026-11&date<2026-12 2', '고친 달만 읽음');
+  chk((await reads()).join() === 'date<2026-12 4', '정산을 열면 지난 일정까지 서버와 맞춤');
   await open(); r = await reads();
   chk(r.join() === 'date>=2026-12 2' && await badge() === 0, '내가 고친 뒤 다시 열어도 다시 안 읽고 고친 값이 남음 ' + r.join(' / '));
   // ④ 다른 기기에서 지난 일정을 고치고 지움 (앱을 닫은 사이)
@@ -50,6 +50,11 @@ let ok = 0, bad = 0; const chk = (c, m) => { if (c) { ok++; console.log('ok  ', 
   // ⑤ 켜 둔 사이 다른 기기에서 옛날 일정을 고침
   await p.evaluate(() => { window.__upd('users/u1/events/old', { place: '올림픽' }); window.__upd('users/u1', { 'evRev.2025-03': 1 }); }); await tick();
   chk(/올림픽/.test(await p.textContent('#view')), '켜 둔 사이 바뀐 옛날 일정도 반영'); 
+  // 예전 버전 기기에서 고침 (달 번호를 안 올림): 정산을 열면 바로 맞는다
+  await p.evaluate(() => window.__upd('users/u1/events/nov1', { myPaid: false })); await open(); await p.evaluate(() => { const k = '__store', m = new Map(JSON.parse(localStorage.getItem(k))); m.get('users/u1/events/nov1').myPaid = true; localStorage.setItem(k, JSON.stringify([...m])); });
+  await open(); await p.click('.seg [data-mode="pay"]'); await tick();
+  chk(await badge() === 0 && /보낼 돈이 없어요/.test(await p.textContent('#view')), '예전 버전 기기에서 고친 정산도 정산을 열면 맞음');
+  await open(); await p.click('.seg [data-mode="list"]'); await p.click('[data-past]');
   // ⑥ 지난 일정 날짜를 이번 달로 옮기기, 지우기
   await p.evaluate(() => window.__reads.splice(0));
   await p.click('[data-id="oct"] .court'); await tick(); await p.click('#dlg-view [data-edit], #v-edit').catch(() => {}); await W(200);

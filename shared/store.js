@@ -5,7 +5,7 @@
    - 공유 일정(courts/{id}): 참석자(members) 모두가 같이 보고 고치는 일정. 나만 보는 메모는 users/{uid}/notes/{id}
    나중에 서버(API)를 붙이면 이 파일 안쪽만 바꾸면 된다 */
 import { collection, doc, onSnapshot, setDoc, updateDoc, deleteDoc, writeBatch, getDocs, getDoc, query, where, increment, arrayUnion, arrayRemove, deleteField } from "https://www.gstatic.com/firebasejs/11.3.1/firebase-firestore.js";
-import { db } from "./firebase.js?v=a1dc4a17";
+import { db } from "./firebase.js?v=c709b69b";
 
 /* ── 이 기기 저장 ── */
 const LKEY = "tc-local", OKKEY = "tc-local-ok";
@@ -67,9 +67,10 @@ function emitCloud() {
 /* ── 지난 일정: 서버에서 매번 다 읽지 않는다 (읽은 만큼 돈·한도가 든다) ──
    열 때 서버에서 읽는 건 '지난 2주가 시작되는 달'의 1일부터 앞으로. 그보다 옛날 일정은 이 기기에 적어 둔 걸(tc-past-{uid}) 쓴다.
    일정을 쓸 때마다 users/{uid}.evRev 의 그 달 번호를 1 올려서, 다른 기기에서 옛날 일정을 고쳤으면 번호가 달라진 달만 다시 읽는다.
-   적어 둔 게 없거나 일주일이 지났으면 전부 한 번 읽는다.
+   적어 둔 게 없거나 전부 읽은 지 오래됐으면(FULL_EVERY) 전부 한 번 읽는다.
    적어 둔 것(rec): { hi: 이 달 전까지 다 있음, at: 전부 읽은 때, rev: { 달: 번호 }, ev: { id: 일정 } } */
-const FULL_EVERY = 7 * 864e5, MANY = 4;
+/* 예전 버전 기기는 달 번호를 안 올린다. 모두 새 버전이 될 때까지(2027-02-01 전)는 하루 한 번, 그 뒤로는 일주일에 한 번 전부 맞춘다 */
+const MIXED = Date.now() < Date.UTC(2027, 1, 1), FULL_EVERY = MIXED ? 864e5 : 7 * 864e5, MANY = 4;
 const DATES = new Map();          // 지금 보이는 내 일정의 날짜 (고치기 전 달을 알려고)
 let past = null;                  // { hi, rec, rev: 서버의 달 번호(받기 전엔 null), lists: [{ m: 달("" 이면 옛날 것 전부), snap, ready }] }
 const monthOf = date => String(date || "").slice(0, 7);
@@ -104,6 +105,8 @@ function openPast(m) {
     settlePast(); emitCloud();
   }, onError));
 }
+/* 정산 화면을 열 때: 예전 버전 기기가 섞여 있는 동안은 지난 일정까지 서버와 맞춰서 금액이 어긋나지 않게 */
+export function freshPast() { if (MIXED && mode === "cloud" && past) openPast(""); }
 /* 서버의 달 번호를 받으면: 적어 둔 것과 번호가 다른 달만 다시 읽는다 */
 function checkPast() {
   const rec = past.rec, old = new Set();
@@ -120,7 +123,7 @@ function settlePast() {
     if (!l.ready || l.snap.metadata.hasPendingWrites || l.snap.metadata.fromCache) return;
     hit = true;
     if (!l.m) {
-      past.rec = { hi: past.hi, at: past.rec && past.rec.full ? past.rec.at : Date.now(), full: true, rev: {}, ev: {} };
+      past.rec = { hi: past.hi, at: Date.now(), rev: {}, ev: {} };
       Object.keys(past.rev).forEach(m => { if (m < past.hi) past.rec.rev[m] = past.rev[m]; });
     } else if (past.rec) {
       Object.keys(past.rec.ev).forEach(id => { if (monthOf(past.rec.ev[id].date) === l.m) delete past.rec.ev[id]; });
