@@ -48,7 +48,7 @@
 <p><b>① 이용자가 입력하거나 로그인할 때 받는 정보</b></p>
 <table>
 <tr><th>구분</th><th>항목</th><th>목적</th></tr>
-<tr><td>필수</td><td>구글 계정 식별값(uid), 이메일, 이름, 프로필 사진 주소</td><td>구글 로그인과 본인 확인. 이메일은 로그인을 처리하는 Google(Firebase 인증)만 보관하고, 서비스 데이터베이스에는 저장하지 않아요.</td></tr>
+<tr><td>필수</td><td>구글 계정 식별값(uid), 이메일, 이름, 프로필 사진 주소</td><td>구글 로그인과 본인 확인. 이메일은 로그인을 처리하는 Google(Firebase 인증)만 보관하고, 서비스 데이터베이스에는 저장하지 않아요(구글 캘린더 연동에서 기본 캘린더를 고른 경우는 예외, 2번 참고).</td></tr>
 <tr><td>필수</td><td>표시 이름, 성별</td><td>참석자 목록의 '나' 표시, 남녀 인원 계산</td></tr>
 <tr><td>필수</td><td>일정 정보(날짜, 시간, 장소, 코트, 메모)</td><td>캘린더 기능</td></tr>
 <tr><td>선택</td><td>참석자 이름·성별, 금액, 정산 여부</td><td>참석자 관리, 사람별 정산 계산</td></tr>
@@ -73,8 +73,19 @@
 <li>서비스가 넣은 일정만 고치고 지우며, 원래 있던 일정은 읽거나 바꾸지 않아요.</li>
 <li>구글 접근 권한(토큰)은 서버에 저장하지 않고, 이용자의 브라우저에만 1시간 이내로 보관해요.</li>
 <li>tenniszip이 Google API에서 받은 정보를 사용하고 다른 곳으로 옮기는 방식은 <a href="https://developers.google.com/terms/api-services-user-data-policy" rel="noopener">Google API 서비스 사용자 데이터 정책</a>(제한적 사용 요건 포함)을 따라요.</li>
+<li>연동하면 고른 캘린더의 이름과 주소(ID), 어떤 일정을 넣었는지를 서비스 데이터베이스에 저장해요. 기본 캘린더를 고르면 그 주소가 구글 이메일과 같아요. 탈퇴하면 함께 지워져요.</li>
 <li>연동은 설정에서 언제든 끌 수 있고, 이미 들어간 일정은 이용자의 구글 캘린더에 그대로 남아요.</li>
 </ul>
+<div lang="en">
+<p><b>How tenniszip uses Google user data (English)</b></p>
+<ul>
+<li><b>Sign-in:</b> your Google account ID, email, name and profile photo are used only to sign you in, identify your account, and show your name and photo in the app.</li>
+<li><b>Google Calendar (optional, only if you turn it on):</b> tenniszip adds, updates and deletes your tennis events in the one calendar you choose (calendar.events), and shows the list of your calendars so you can choose it (calendar.calendarlist.readonly). It changes only the events it added, and does not read or change your other events.</li>
+<li><b>Storage:</b> the Google access token stays in your browser for up to one hour and is never stored on a server. The name and ID of the chosen calendar, and a record of which events were added, are stored in our database (Google Firebase). For your primary calendar, the ID is your email address. They are deleted when you delete your account.</li>
+<li><b>Sharing:</b> Google user data is not sold, not used for advertising, and not shared with third parties, other than Google Firebase, which hosts our database. If you join a shared event, the other participants can see your display name.</li>
+<li>tenniszip's use and transfer of information received from Google APIs to any other app will adhere to the <a href="https://developers.google.com/terms/api-services-user-data-policy" rel="noopener">Google API Services User Data Policy</a>, including the Limited Use requirements.</li>
+</ul>
+</div>
 
 <h2>3. 보유 기간</h2>
 <table>
@@ -139,7 +150,7 @@
 <ul>
 <li><b>접근 통제:</b> 로그인한 본인만 자기 데이터를 읽고 쓸 수 있도록 데이터베이스 보안 규칙을 걸어 두었어요.</li>
 <li><b>암호화:</b> 모든 통신은 HTTPS로 암호화되고, 저장되는 데이터도 Google이 암호화해서 보관해요.</li>
-<li><b>최소 수집:</b> 이메일은 서비스 데이터베이스에 저장하지 않고, 구글 접근 권한(토큰)도 서버에 두지 않아요.</li>
+<li><b>최소 수집:</b> 이메일은 서비스 데이터베이스에 저장하지 않고(2번의 기본 캘린더 주소는 예외), 구글 접근 권한(토큰)도 서버에 두지 않아요.</li>
 </ul>
 
 <h2>10. 만 14세 미만 아동</h2>
