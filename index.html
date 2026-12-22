@@ -42,13 +42,8 @@
   .card.soon { background: var(--soft); box-shadow: none; }
   .card.soon .h i { background: #fff; }
   .card.soon .h b { color: var(--fg2); }
-  /* 구글 정보를 왜 쓰는지: 구글 심사에서 홈에 적어 두라고 하는 내용 */
-  .why { display: grid; gap: 8px; }
-  .why h2 { margin: 0; font-size: 15px; font-weight: 700; }
-  .why p { margin: 0; font-size: 13px; line-height: 1.6; color: var(--fg2); word-break: keep-all; }
-  .why b { color: var(--fg); font-weight: 700; }
-  .why a { color: var(--fg2); }
   footer { font-size: 11px; color: var(--fg3); line-height: 1.7; text-align: center; }
+  footer .g { margin: 0 0 12px; word-break: keep-all; }
   footer a { color: var(--fg2); }
 </style>
 <script>/* 개발 사이트(dev.tenniszip.com)나 내 컴퓨터에서 열면 DEV 표시 — 운영 사이트와 헷갈리지 않게 */
@@ -84,13 +79,7 @@
     </div>
   </section>
 
-  <section class="why">
-    <h2>구글 계정은 이렇게 써요</h2>
-    <p><b>로그인</b> 폰과 컴퓨터에서 같은 일정을 보려고 써요.</p>
-    <p><b>구글 캘린더</b> 연동을 켠 사람만, 내가 고른 캘린더에 테니스 일정을 넣고 고치고 지우려고 써요. 원래 있던 일정은 읽거나 바꾸지 않아요.</p>
-    <p>자세한 내용은 <a href="privacy/">개인정보처리방침</a>에 있어요.</p>
-  </section>
-  <footer>© tenniszip · 로그인 없이도 바로 써 볼 수 있어요<br><a href="privacy/">개인정보처리방침</a> · <a href="terms/">이용약관</a> · <a href="mailto:tenniszippp@gmail.com">문의</a></footer>
+  <footer><p class="g">구글 로그인은 여러 기기에서 같은 일정을 보려고 써요.<br>구글 캘린더는 연동을 켠 사람만, 고른 캘린더에<br>테니스 일정을 넣고 고치고 지우려고 써요.</p>© tenniszip · 로그인 없이도 바로 써 볼 수 있어요<br><a href="privacy/">개인정보처리방침</a> · <a href="terms/">이용약관</a> · <a href="mailto:tenniszippp@gmail.com">문의</a></footer>
 </main>
 </body>
 </html>
