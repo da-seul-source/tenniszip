@@ -19,8 +19,8 @@
 <!-- 폰트는 화면 그리기를 막지 않게 뒤에서 받는다 -->
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap" media="print" onload="this.media='all'">
 <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap"></noscript>
-<link rel="stylesheet" href="../shared/tokens.css?v=a79f2ecb">
-<link rel="stylesheet" href="../shared/ui.css?v=a79f2ecb">
+<link rel="stylesheet" href="../shared/tokens.css?v=a1dc4a17">
+<link rel="stylesheet" href="../shared/ui.css?v=a1dc4a17">
 <style>
   /* 캘린더에만 쓰는 모양. 공통은 /shared/tokens.css, /shared/ui.css */
 
@@ -654,12 +654,12 @@ import {
   reauthenticateWithPopup, reauthenticateWithRedirect, deleteUser,
   onAuthStateChanged, signOut, setPersistence, browserLocalPersistence
 } from "https://www.gstatic.com/firebasejs/11.3.1/firebase-auth.js";
-import { auth } from "../shared/firebase.js?v=a79f2ecb";
-import { esc, el, toast, errText, mountLocalNotes } from "../shared/ui.js?v=a79f2ecb";
-import { THEMES, applyTheme } from "../shared/theme.js?v=a79f2ecb";
-import { mountMenu } from "../shared/menu.js?v=a79f2ecb";
-import * as store from "../shared/store.js?v=a79f2ecb";
-import { googleProvider, signInGoogle } from "../shared/auth.js?v=a79f2ecb";
+import { auth } from "../shared/firebase.js?v=a1dc4a17";
+import { esc, el, toast, errText, mountLocalNotes } from "../shared/ui.js?v=a1dc4a17";
+import { THEMES, applyTheme } from "../shared/theme.js?v=a1dc4a17";
+import { mountMenu } from "../shared/menu.js?v=a1dc4a17";
+import * as store from "../shared/store.js?v=a1dc4a17";
+import { googleProvider, signInGoogle } from "../shared/auth.js?v=a1dc4a17";
 
 
 /* 캘린더 주인 = 로그인한 사람. 설정에서 고른 이름·성별이 들어간다.
@@ -2457,7 +2457,7 @@ function overlaps(a, b) {
 async function afterJoin(c, myName) {
   const inv = JOIN.inv, done = () => joinDone(inv, "참여했어요. 내 캘린더에 들어갔어요.");
   let old = null;
-  try { old = (await store.readAll()).find(x => x.id !== inv.cid && overlaps(x.data || {}, c)); } catch (e) {}
+  try { old = (c.date ? await store.readDay(c.date) : []).find(x => x.id !== inv.cid && overlaps(x.data || {}, c)); } catch (e) {}
   if (!old) return done();
   JOIN.merge = { old: old, court: c, myName: myName };
   const o = normalize(old.id, old.data, false);
@@ -2986,7 +2986,7 @@ onAuthStateChanged(auth, async user => {
   USER = user;
   if (!user) {
     // 로그인 안 함(또는 로그아웃·탈퇴): 이 기기에 저장된 기록으로 쓴다
-    store.unwatch();
+    store.unwatch(); store.forgetPast();
     events = []; PROFILE = null; ME = ""; eventsFromServer = false; gcalForget();
     const msg = DELETED ? "탈퇴했어요. 그동안 함께해 주셔서 고마워요." : was ? "로그아웃했어요." : "";
     DELETED = false; DELETING = false;
@@ -3190,6 +3190,7 @@ async function gcalSync() {
     };
     await Promise.all([worker(), worker(), worker()]);
     for (const id of plan.dels) {
+      if (await store.stillThere(id)) continue;   // 앱에서 정말 지운 일정만 구글에서도 지운다
       try { await gapi("DELETE", "calendars/" + encodeURIComponent(g.calId) + "/events/" + gId(id)); }
       catch (err) { if (err.status !== 404 && err.status !== 410) throw err; }
       delete synced[id];

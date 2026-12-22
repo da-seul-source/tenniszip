@@ -1,11 +1,11 @@
 /* tenniszip 공통 데이터 창구.
    화면 코드는 "일정 저장해 줘"만 부르고, 실제로 어디에 두는지는 여기만 안다.
    - 이 기기(device): 로그인 안 한 사람. localStorage 한 칸(tc-local)에 { profile, events }. 서버로 안 보낸다
-   - 클라우드(cloud): 로그인한 사람. Firestore users/{uid}/events
+   - 클라우드(cloud): 로그인한 사람. Firestore users/{uid}/events (지난 일정은 아래 '지난 일정' 참고)
    - 공유 일정(courts/{id}): 참석자(members) 모두가 같이 보고 고치는 일정. 나만 보는 메모는 users/{uid}/notes/{id}
    나중에 서버(API)를 붙이면 이 파일 안쪽만 바꾸면 된다 */
-import { collection, doc, onSnapshot, setDoc, updateDoc, deleteDoc, writeBatch, getDocs, getDoc, query, where, arrayUnion, arrayRemove, deleteField } from "https://www.gstatic.com/firebasejs/11.3.1/firebase-firestore.js";
-import { db } from "./firebase.js?v=a79f2ecb";
+import { collection, doc, onSnapshot, setDoc, updateDoc, deleteDoc, writeBatch, getDocs, getDoc, query, where, increment, arrayUnion, arrayRemove, deleteField } from "https://www.gstatic.com/firebasejs/11.3.1/firebase-firestore.js";
+import { db } from "./firebase.js?v=a1dc4a17";
 
 /* ── 이 기기 저장 ── */
 const LKEY = "tc-local", OKKEY = "tc-local-ok";
@@ -39,7 +39,7 @@ let parts = null;                 // 클라우드: 내 일정 / 공유 일정 / 
 const SHARED = new Set();         // 지금 보이는 공유 일정 id
 export function isCloud() { return mode === "cloud"; }
 export function isShared(id) { return SHARED.has(id); }
-export function unwatch() { unsubs.forEach(u => u()); unsubs = []; listener = null; parts = null; SHARED.clear(); }
+export function unwatch() { unsubs.forEach(u => u()); unsubs = []; listener = null; parts = null; past = null; SHARED.clear(); }
 function emitDevice() { if (listener) listener(device.items(), { pending: false, fromServer: false, local: true }); }
 export function watchDevice(cb) {
   unwatch(); mode = "device"; col = null; listener = cb; load(); emitDevice();
@@ -49,21 +49,139 @@ function emitCloud() {
   const notes = {};
   parts.nt.docs.forEach(d => { notes[d.id] = d.data(); });
   SHARED.clear();
-  const docs = parts.ev.docs.map(d => ({ id: d.id, data: d.data(), shared: false }));
+  const mine = pastDocs();
+  parts.ev.docs.forEach(d => mine.set(d.id, d.data()));
+  const docs = [...mine].map(([id, data]) => ({ id: id, data: data, shared: false }));
+  DATES.clear(); mine.forEach((d, id) => DATES.set(id, d.date || ""));
   parts.ct.docs.forEach(d => {
     SHARED.add(d.id);
     docs.push({ id: d.id, data: Object.assign({}, d.data(), { memo: (notes[d.id] && notes[d.id].memo) || "" }), shared: true });
   });
   const all = [parts.ev, parts.ct, parts.nt];
-  listener(docs, { pending: all.some(x => x.metadata.hasPendingWrites), fromServer: all.every(x => !x.metadata.fromCache), local: false });
+  listener(docs, {
+    pending: all.concat(past.lists.map(l => l.snap)).some(x => x && x.metadata.hasPendingWrites),
+    fromServer: all.every(x => !x.metadata.fromCache) && pastReady(), local: false
+  });
 }
+
+/* ── 지난 일정: 서버에서 매번 다 읽지 않는다 (읽은 만큼 돈·한도가 든다) ──
+   열 때 서버에서 읽는 건 '지난 2주가 시작되는 달'의 1일부터 앞으로. 그보다 옛날 일정은 이 기기에 적어 둔 걸(tc-past-{uid}) 쓴다.
+   일정을 쓸 때마다 users/{uid}.evRev 의 그 달 번호를 1 올려서, 다른 기기에서 옛날 일정을 고쳤으면 번호가 달라진 달만 다시 읽는다.
+   적어 둔 게 없거나 일주일이 지났으면 전부 한 번 읽는다.
+   적어 둔 것(rec): { hi: 이 달 전까지 다 있음, at: 전부 읽은 때, rev: { 달: 번호 }, ev: { id: 일정 } } */
+const FULL_EVERY = 7 * 864e5, MANY = 4;
+const DATES = new Map();          // 지금 보이는 내 일정의 날짜 (고치기 전 달을 알려고)
+let past = null;                  // { hi, rec, rev: 서버의 달 번호(받기 전엔 null), lists: [{ m: 달("" 이면 옛날 것 전부), snap, ready }] }
+const monthOf = date => String(date || "").slice(0, 7);
+const pastKey = uid => "tc-past-" + uid;
+function firstMonth() {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Seoul", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(Date.now() - 14 * 864e5)).slice(0, 7);
+}
+function nextMonth(m) { const y = +m.slice(0, 4), n = +m.slice(5, 7); return n === 12 ? (y + 1) + "-01" : y + "-" + String(n + 1).padStart(2, "0"); }
+function readRec(uid) {
+  try {
+    const r = JSON.parse(localStorage.getItem(pastKey(uid)) || "null");
+    return r && r.hi && r.rev && r.ev && r.hi <= past.hi && Date.now() - r.at < FULL_EVERY ? r : null;
+  } catch (e) { return null; }
+}
+function saveRec() {
+  try { localStorage.setItem(pastKey(ME_UID), JSON.stringify(past.rec)); }
+  catch (e) { try { localStorage.removeItem(pastKey(ME_UID)); } catch (x) {} }   // 자리가 없으면 안 적어 두고 다음에 다시 읽는다
+}
+/* 로그아웃·탈퇴: 이 기기에 적어 둔 지난 일정을 지운다 */
+export function forgetPast() {
+  try { Object.keys(localStorage).filter(k => k.startsWith("tc-past-")).forEach(k => localStorage.removeItem(k)); } catch (e) {}
+}
+/* 옛날 달 하나(m) 또는 전부("")를 서버와 맞춰 놓고 지켜본다 */
+function openPast(m) {
+  if (past.lists.some(l => l.m === "" || l.m === m)) return;
+  const l = { m: m, snap: null, ready: false }, now = past;
+  past.lists.push(l);
+  const w = m ? [where("date", ">=", m), where("date", "<", nextMonth(m))] : [where("date", "<", past.hi)];
+  unsubs.push(onSnapshot(query(col, ...w), { includeMetadataChanges: true }, snap => {
+    if (past !== now) return;
+    l.snap = snap; if (!snap.metadata.fromCache) l.ready = true;
+    settlePast(); emitCloud();
+  }, onError));
+}
+/* 서버의 달 번호를 받으면: 적어 둔 것과 번호가 다른 달만 다시 읽는다 */
+function checkPast() {
+  const rec = past.rec, old = new Set();
+  if (!rec) return;
+  for (let m = rec.hi; m < past.hi; m = nextMonth(m)) if (!(m in rec.rev)) old.add(m);
+  Object.keys(past.rev).forEach(m => { if (m < past.hi && (rec.rev[m] || 0) !== past.rev[m]) old.add(m); });
+  if (old.size > MANY) openPast(""); else old.forEach(openPast);
+}
+/* 서버에서 받은 달을 번호와 함께 적어 둔다 */
+function settlePast() {
+  if (!past.rev) return;
+  let hit = false;
+  past.lists.forEach(l => {
+    if (!l.ready || l.snap.metadata.hasPendingWrites || l.snap.metadata.fromCache) return;
+    hit = true;
+    if (!l.m) {
+      past.rec = { hi: past.hi, at: past.rec && past.rec.full ? past.rec.at : Date.now(), full: true, rev: {}, ev: {} };
+      Object.keys(past.rev).forEach(m => { if (m < past.hi) past.rec.rev[m] = past.rev[m]; });
+    } else if (past.rec) {
+      Object.keys(past.rec.ev).forEach(id => { if (monthOf(past.rec.ev[id].date) === l.m) delete past.rec.ev[id]; });
+      past.rec.rev[l.m] = past.rev[l.m] || 0;
+    } else return;
+    l.snap.docs.forEach(d => { past.rec.ev[d.id] = d.data(); });
+  });
+  if (!hit || !past.rec) return;
+  while (past.rec.hi < past.hi && past.rec.hi in past.rec.rev) past.rec.hi = nextMonth(past.rec.hi);
+  saveRec();
+}
+/* 옛날 일정: 적어 둔 것 + 지금 지켜보는 달 (서버에서 받은 달은 받은 것만) */
+function pastDocs() {
+  const out = new Map(), live = past.lists.filter(l => l.ready);
+  if (past.rec) Object.keys(past.rec.ev).forEach(id => {
+    const d = past.rec.ev[id];
+    if (!live.some(l => !l.m || l.m === monthOf(d.date))) out.set(id, JSON.parse(JSON.stringify(d)));
+  });
+  past.lists.forEach(l => { if (l.snap) l.snap.docs.forEach(d => out.set(d.id, d.data())); });
+  return out;
+}
+function pastReady() { return !!past.rev && past.lists.every(l => l.ready) && (!!past.rec || past.lists.length > 0); }
+/* 쓰기 전에: 옛날 달이면 지켜보기 시작해서, 고친 게 바로 보이게 */
+function touch(dates) {
+  const ms = [...new Set(dates.map(monthOf))].filter(m => /^\d{4}-\d{2}$/.test(m));
+  if (past) ms.forEach(m => { if (m < past.hi) openPast(m); });
+  return ms;
+}
+/* 그 달 번호 올리기 (일정 쓰기와 한 묶음으로) */
+function bump(b, months) {
+  if (!months.length) return;
+  const rev = {}; months.forEach(m => { rev[m] = increment(1); });
+  b.set(doc(db, "users", ME_UID), { evRev: rev }, { merge: true });
+}
+/* 일정이 서버에 아직 있는지 (구글 캘린더에서 지우기 전에 확인). 있는데 안 보였으면 옛날 것을 다시 다 읽는다 */
+export async function stillThere(id) {
+  if (mode === "device") return !!local.events[id];
+  if ((await getDoc(doc(col, id))).exists()) { if (past && !DATES.has(id)) openPast(""); return true; }
+  const c = await getCourt(id);
+  return !!c && (c.members || []).indexOf(ME_UID) >= 0;
+}
+
+let onError = null;
 export function watchCloud(uid, cb, onErr) {
-  unwatch(); mode = "cloud"; ME_UID = uid; col = collection(db, "users", uid, "events"); listener = cb;
+  unwatch(); mode = "cloud"; ME_UID = uid; col = collection(db, "users", uid, "events"); listener = cb; onError = onErr;
   parts = { ev: null, ct: null, nt: null };
-  const on = (k, ref) => unsubs.push(onSnapshot(ref, { includeMetadataChanges: true }, snap => { if (parts) { parts[k] = snap; emitCloud(); } }, onErr));
-  on("ev", col);
+  past = { hi: firstMonth(), rec: null, rev: null, lists: [] };
+  past.rec = readRec(uid);
+  const now = past;
+  const on = (k, ref) => unsubs.push(onSnapshot(ref, { includeMetadataChanges: true }, snap => { if (parts && past === now) { parts[k] = snap; emitCloud(); } }, onErr));
+  on("ev", query(col, where("date", ">=", past.hi)));
   on("ct", query(collection(db, "courts"), where("members", "array-contains", uid)));
   on("nt", collection(db, "users", uid, "notes"));
+  if (!past.rec) openPast("");
+  unsubs.push(onSnapshot(doc(db, "users", uid), { includeMetadataChanges: true }, snap => {
+    if (past !== now || snap.metadata.fromCache || snap.metadata.hasPendingWrites) return;
+    const rev = (snap.exists() && snap.data().evRev) || {}, first = !past.rev;
+    if (!first && JSON.stringify(rev) === JSON.stringify(past.rev)) return;
+    past.rev = rev;
+    settlePast(); checkPast(); emitCloud();
+  }, onErr));
 }
 function commitDevice() {
   const ok = save(); emitDevice();
@@ -75,7 +193,9 @@ function courtRef(id) { return doc(db, "courts", id); }
 function noteRef(id) { return doc(db, "users", ME_UID, "notes", id); }
 export function put(id, data) {
   if (mode === "device") { local.events[id] = data; return commitDevice(); }
-  return setDoc(doc(col, id), data);
+  const b = writeBatch(db), ms = touch([DATES.get(id), data.date]);
+  b.set(doc(col, id), data); bump(b, ms);
+  return b.commit();
 }
 /* cloudPatch: 서버에만 쓰는 특별한 값(배열에 더하기 등)이 있을 때. 없으면 patch 그대로 */
 export function patch(id, p, cloudPatch) {
@@ -89,12 +209,16 @@ export function patch(id, p, cloudPatch) {
     if (Object.keys(q).length) jobs.push(updateDoc(courtRef(id), q));
     return Promise.all(jobs);
   }
-  return updateDoc(doc(col, id), cloudPatch || p);
+  const b = writeBatch(db), ms = touch([DATES.get(id), p.date]);
+  b.update(doc(col, id), cloudPatch || p); bump(b, ms);
+  return b.commit();
 }
 export function remove(id) {
   if (mode === "device") { delete local.events[id]; return commitDevice(); }
   if (SHARED.has(id)) return Promise.all([deleteDoc(courtRef(id)), deleteDoc(noteRef(id))]);
-  return deleteDoc(doc(col, id));
+  const b = writeBatch(db), ms = touch([DATES.get(id)]);
+  b.delete(doc(col, id)); bump(b, ms);
+  return b.commit();
 }
 
 /* ── 공유 일정 ── */
@@ -102,7 +226,7 @@ export function remove(id) {
 export function shareStart(id, data, memo, code, invite) {
   const b = writeBatch(db);
   b.set(courtRef(id), Object.assign({}, data, { owner: ME_UID, members: [ME_UID] }));
-  b.delete(doc(col, id));
+  b.delete(doc(col, id)); bump(b, touch([DATES.get(id), data.date]));
   if (memo) b.set(noteRef(id), { memo: memo });
   b.set(doc(db, "invites", code), Object.assign({}, invite, { cid: id, by: ME_UID }));
   return b.commit();
@@ -133,12 +257,15 @@ export function leaveCourt(id, extra, heir) {
 /* 주최자가 참석자 계정을 뺄 때 */
 export function dropMembers(uids) { const p = { members: arrayRemove(...uids) }; uids.forEach(u => { p["unames." + u] = deleteField(); }); return p; }
 
+function touchMonths(items) { return [...new Set(items.map(x => monthOf(x.data.date)))].filter(m => /^\d{4}-\d{2}$/.test(m)); }   // 다시 읽기는 번호가 바뀐 걸 보고 알아서
 /* 여러 개 한꺼번에 덮어쓰기 ([{ id, data }]). 서버는 400개씩 나눠 쓴다 */
 export async function putAll(items) {
   if (mode === "device") { items.forEach(x => { local.events[x.id] = x.data; }); return commitDevice(); }
   for (let i = 0; i < items.length; i += 400) {
     const b = writeBatch(db);
-    items.slice(i, i + 400).forEach(x => b.set(doc(col, x.id), x.data));
+    const part = items.slice(i, i + 400);
+    part.forEach(x => b.set(doc(col, x.id), x.data));
+    bump(b, touchMonths(part));
     await b.commit();
   }
 }
@@ -146,6 +273,12 @@ export async function putAll(items) {
 export async function readAll() {
   if (mode === "device") return device.items();
   return (await getDocs(col)).docs.map(d => ({ id: d.id, data: d.data() }));
+}
+
+/* 그 날짜의 내 일정만 ([{ id, data }]) */
+export async function readDay(date) {
+  if (mode === "device") return device.items().filter(x => x.data.date === date);
+  return (await getDocs(query(col, where("date", "==", date)))).docs.map(d => ({ id: d.id, data: d.data() }));
 }
 
 /* ── 프로필 (users/{uid}) ── */
@@ -157,7 +290,7 @@ export function saveProfile(uid, prof) { return setDoc(doc(db, "users", uid), pr
 export function updateProfile(uid, p) { return updateDoc(doc(db, "users", uid), p); }
 /* 탈퇴: 일정 전부(400개씩) + 프로필 지우기 */
 export async function wipeUser(uid) {
-  unwatch();
+  unwatch(); forgetPast();
   const snap = await getDocs(collection(db, "users", uid, "events"));
   const refs = []; snap.docs.forEach(d => refs.push(d.ref || doc(db, "users", uid, "events", d.id)));
   for (let i = 0; i < refs.length; i += 400) {
