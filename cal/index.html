@@ -349,9 +349,7 @@
   .rc-say { font-size: 13px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
   .rc-by { display: flex; align-items: center; gap: var(--s2); font-size: 12px; color: var(--fg2); }
   .rc-by .fa { width: 24px; height: 24px; }
-  .rc-by { flex-wrap: wrap; }
-  .rc-one { display: inline-flex; align-items: center; gap: var(--s2); margin-right: var(--s1); }
-  .rc-by .fa.none { outline: 1px dashed #B9BFC8; outline-offset: -1px; }
+  .rc-by small { font-size: 11px; color: var(--fg3); }
   .rc-st { font-size: 11px; font-weight: 500; line-height: 16px; padding: 2px 8px; border-radius: 999px; white-space: nowrap; background: var(--soft); color: var(--fg2); }
   .rc-st.ok { background: var(--tint); color: var(--tint-fg); }
   .rc-st.new { background: #E5484D; color: #fff; font-weight: 700; }
@@ -3181,17 +3179,15 @@ function recMine() {
   const asked = MYA.filter(a => a.date >= todayKey()).sort(recSort);
   if (!mine.length && !asked.length) return recEmpty("아직 올린 글이 없어요.<br>캘린더에서 일정을 누르고<br>사람 부르기로 올릴 수 있어요.", "cal", "캘린더로 가기");
   const sec = (t, l) => l.length ? '<section class="group"><div class="gh"><h3>' + t + '</h3><em>' + l.length + '</em></div><div class="list">' + l.join("") + '</div></section>' : "";
-  // 올린 글·신청한 글이 같은 카드: 장소·상태 / 시간·가격 / 구하는 자리·찬 인원 / 사람(내 글은 구한 사람, 신청한 글은 올린 사람)
-  const one = (id, x, st, seats, who) => '<article class="ev" data-post="' + esc(id) + '" tabindex="0">' + postHead(x, st, true) + '<div class="rc-seats">' + seats + '</div><div class="rc-by">' + who + '</div></article>';
-  const seats = p => '<div class="ppl">' + (seatSum(p.left) ? seatChips(p.left) : '<span class="pp open">다 찼어요</span>') + '</div>' + seatCount(p);
-  const face = o => '<span class="rc-one">' + faceHTML(o) + esc(o.name) + '</span>';
+  // 올린 글·신청한 글이 같은 카드: 장소·상태 / 시간·가격 / 참석자와 구하는 자리 / 올린 사람
+  const one = (id, x, st, ppl, o) => '<article class="ev" data-post="' + esc(id) + '" tabindex="0">' + postHead(x, st, true) + '<div class="ppl">' + ppl + '</div><div class="rc-by">' + faceHTML(o) + esc(o.name) + '<small>올린 사람</small></div></article>';
   return sec("내가 올린 글", mine.map(p => {
-    const n = toAnswer().filter(a => a.cid === p.id).length, yes = gotNames(p.id);
+    const ev = findEvent(p.id), n = toAnswer().filter(a => a.cid === p.id).length;
     const st = !seatSum(p.left) ? '<span class="rc-st ok">✓ 다 찼어요</span>' : n ? '<span class="rc-st new">신청 ' + n + '</span>' : '<span class="rc-st">구하는 중</span>';
-    return one(p.id, p.ev, st, seats({ got: yes.length, left: p.left }), yes.length ? yes.map(a => face({ name: "✓ " + a.name, photo: gPhoto(a.photo) })).join("") : '<span class="rc-one"><span class="fa none"></span>' + (n ? "아직 구한 사람이 없어요" : "아직 신청이 없어요") + '</span>');
+    return one(p.id, p.ev, st, peopleChips(sortFM(ev.ins).map(q => ({ u: q.name === ME ? USER.uid : q.uid, n: D(ev, q.name), g: q.gender }))) + seatChips(p.left), meCard());
   })) + sec("내가 신청한 글", asked.map(a => {
     const p = (POSTS || []).find(x => x.id === a.cid);
-    return one(a.cid, a.ev, askTag(a), p ? seats(p) : '<div class="ppl"><span class="pp open">모집이 끝났어요</span></div>', face(okFriends().find(f => f.uid === a.host) || { name: a.from, photo: "" }));
+    return one(a.cid, a.ev, askTag(a), p ? peopleChips(p.people) + seatChips(p.left) : '<span class="pp open">모집이 끝났어요</span>', okFriends().find(f => f.uid === a.host) || { name: a.from, photo: "" });
   }));
 }
 el("rc-seg").addEventListener("click", e => { const b = e.target.closest("[data-rt]"); if (b) { recTab = b.dataset.rt; render(); window.scrollTo(0, 0); } });
@@ -3225,10 +3221,13 @@ async function openPost(id) {
   el("dlg-rv").showModal(); el("rv-body").scrollTop = 0;
 }
 /* 참석자 칩: 내 친구면 사진과 이름, 아니면 테니스공과 '박○○' */
+function peopleChips(l) {
+  const fr = new Map(okFriends().map(o => [o.uid, o]));
+  return l.map(q => { const o = q.u === USER.uid ? { name: ME, photo: gPhoto(USER.photoURL) } : fr.get(q.u) || { name: q.n, photo: "" }; return '<span class="pp rc-c">' + faceHTML(o) + esc(o.name) + gTag(q.g) + '</span>'; }).join("");
+}
 function postPeople(p) {
-  const fr = new Map(okFriends().map(o => [o.uid, o])), x = p.left;
-  return p.people.map(q => { const o = q.u === USER.uid ? { name: ME, photo: gPhoto(USER.photoURL) } : fr.get(q.u) || { name: q.n, photo: "" }; return '<span class="pp rc-c">' + faceHTML(o) + esc(o.name) + gTag(q.g) + '</span>'; }).join("") +
-    '<span class="pp open f">여 빈자리</span>'.repeat(x.F) + '<span class="pp open m">남 빈자리</span>'.repeat(x.M) + '<span class="pp open">빈자리</span>'.repeat(x.A);
+  const x = p.left;
+  return peopleChips(p.people) + '<span class="pp open f">여 빈자리</span>'.repeat(x.F) + '<span class="pp open m">남 빈자리</span>'.repeat(x.M) + '<span class="pp open">빈자리</span>'.repeat(x.A);
 }
 function renderRv() {
   if (!RV) return;

@@ -55,7 +55,7 @@ const EV = { date: '2026-12-27', start: '20:00', end: '22:00', place: '양재', 
   await at('14:10'); await p.click('[data-rv=ask]'); await W(700); await shot('rv-wait');
   chk(/수락을 기다리는 중이에요신청 취소/.test(await txt('#rv-foot')) && (await dump())['asks/e1_u3'].st === 'wait', 'C: 신청');
   await p.click('#rv-x'); chk(/수락 대기/.test(await txt('#view')), 'C: 카드에 수락 대기');
-  await p.click('[data-rt=my]'); chk(/내가 신청한 글1양재 3번혼복수락 대기12\/27 \(일\) · 20:00 – 22:001인 6,000원여 1명 구해요남 1명 구해요김하늘/.test(await txt('#view')), 'C: 내 현황 ' + await txt('#view'));
+  await p.click('[data-rt=my]'); chk(/내가 신청한 글1양재 3번혼복수락 대기12\/27 \(일\) · 20:00 – 22:001인 6,000원김하늘여강○○남여 1명 구해요남 1명 구해요김하늘올린 사람/.test(await txt('#view')), 'C: 내 현황 ' + await txt('#view'));
   // 메뉴로 캘린더에 오가기
   await p.click('#mnBtn'); await W(); await shot('menu'); await p.click('.mn a[data-s=cal]'); await W();
   chk((await txt('#brand-t')) === '테니스 캘린더' && await p.isVisible('#fab'), 'C: 메뉴로 캘린더');
