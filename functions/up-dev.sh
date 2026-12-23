@@ -6,5 +6,9 @@ cd "$(dirname "$0")/.."
 P=tenniszip-dev
 FB=firebase; command -v firebase >/dev/null || FB="npx -y firebase-tools"
 npm --prefix functions ci --no-fund --no-audit
-$FB functions:secrets:get GCAL_CLIENT_SECRET --project $P >/dev/null 2>&1 || $FB functions:secrets:set GCAL_CLIENT_SECRET --project $P
+if ! $FB functions:secrets:get GCAL_CLIENT_SECRET --project $P >/dev/null 2>&1; then
+  if [ -t 0 ]; then $FB functions:secrets:set GCAL_CLIENT_SECRET --project $P
+  else echo "비밀 키가 아직 없어요. Secret Manager 화면에서 GCAL_CLIENT_SECRET 을 먼저 만들어 주세요."; exit 1; fi
+fi
 $FB deploy --only functions --project $P --force   # --force: 옛 설치 파일을 자동으로 지우게 해서 보관 요금을 막는다
+echo; echo "===== 다 됐어요! ====="
