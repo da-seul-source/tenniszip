@@ -315,8 +315,10 @@
   .fr-card .fa { width: 56px; height: 56px; }
   .fr-card .btn { width: 100%; padding: 0; margin-top: var(--s1); }
   .fr-card .hide { position: absolute; top: 0; right: 0; width: 36px; height: 36px; padding: 0; border: 0; background: none; color: var(--fg3); font-size: 12px; }
-  .fr-grid .wait .fa { opacity: .45; }
-  .fr-grid .wait .fr-nm { color: var(--fg2); }
+  .fr-wait { display: grid; gap: var(--s4); }
+  .fr-wait > div { display: flex; align-items: center; gap: var(--s3); }
+  .fr-wait .fa { width: 44px; height: 44px; }
+  .fr-wait .t { flex: 1; min-width: 0; display: grid; gap: var(--s1); }
   .fr-sec h3 { display: flex; align-items: center; }
   #fr-all { margin-left: auto; padding: var(--s1) 0; border: 0; background: none; font: inherit; font-size: 13px; font-weight: 500; color: var(--fg2); }
   #fa-t i { font-style: normal; font-weight: 500; color: var(--fg3); }
@@ -763,6 +765,7 @@
     <div class="sh-body" id="p-frs" hidden>
       <div class="fr-sec" id="fr-in" hidden></div>
       <div class="fr-sec" id="fr-list"></div>
+      <div class="fr-sec" id="fr-out" hidden></div>
       <div class="fr-sec" id="fr-rec" hidden></div>
       <p class="err" id="fr-err" hidden></p>
     </div>
@@ -2794,7 +2797,7 @@ let FR_REQ = [];       // 나에게 온 요청 (켜 둔 동안 바로 온다)
 const FR_HOURS = 24;
 const gPhoto = u => /^https:\/\/lh\d+\.googleusercontent\.com\/./.test(u || "") && u.length <= 500 ? u : "";   // 규칙(firestore.rules)과 같은 조건
 function meCard() { return { uid: USER.uid, name: ME, gender: ME_GENDER, photo: gPhoto(USER.photoURL) }; }
-function frOther(f) { const u = f.uids[0] === USER.uid ? f.uids[1] : f.uids[0]; return { uid: u, name: str(f.names && f.names[u]) || "친구", gender: f.genders && f.genders[u] || "", photo: gPhoto(f.photos && f.photos[u]), ok: f.ok }; }
+function frOther(f) { const u = f.uids[0] === USER.uid ? f.uids[1] : f.uids[0]; return { uid: u, name: str(f.names && f.names[u]) || "친구", gender: f.genders && f.genders[u] || "", photo: gPhoto(f.photos && f.photos[u]) }; }
 function friendState() { el("p-frn").textContent = FR_REQ.length; el("p-frn").hidden = !FR_REQ.length; }   // 친구 탭의 새 요청 수
 async function loadFriends() {
   const u = USER;
@@ -2831,25 +2834,26 @@ function renderFriends() {
   const all = (FRS || []).map(f => Object.assign({ f: f }, frOther(f))).sort((a, b) => a.name.localeCompare(b.name, "ko"));
   const inn = all.filter(o => !o.f.ok && o.f.to === USER.uid), out = all.filter(o => !o.f.ok && o.f.by === USER.uid), ok = all.filter(o => o.f.ok);
   put("fr-in", inn.map(o => { const t = playedText(o.uid); return '<div class="fr-req" data-u="' + esc(o.uid) + '"><div class="top2">' + faceHTML(o) + '<div><span class="fr-nm">' + nameHTML(o) + '</span><span class="fr-sub">친구 요청을 보냈어요' + (t ? " · " + t : "") + '</span></div></div><div class="bts">' + btn("no", "거절") + btn("yes", "수락", " primary") + '</div></div>'; }).join(""));
-  // 많이 친 순서로 두 줄까지만. 요청 중인 사람은 맨 앞에 흐리게, '추가'는 언제나 보이게. 나머지는 '전체 보기'(찾기)로
-  const freq = ok.map(o => Object.assign(o, { n: played(o.uid).length })).sort((a, b) => b.n - a.n), grid = out.concat(freq), more = grid.length + 1 > FR_GRID;
+  // 많이 친 순서로 두 줄까지만. '추가'는 언제나 보이게. 나머지는 '전체 보기'(찾기)로
+  const freq = ok.map(o => Object.assign(o, { n: played(o.uid).length })).sort((a, b) => b.n - a.n), more = freq.length + 1 > FR_GRID;
   put("fr-list", '<h3>내 친구' + (ok.length ? '<i>' + ok.length + '</i>' : "") + (more ? '<button type="button" id="fr-all">전체 보기</button>' : "") + '</h3><div class="fr-grid">' +
-    grid.slice(0, more ? FR_GRID - 1 : grid.length).map(o => '<button type="button" data-u="' + esc(o.uid) + '" data-fk="open"' + (o.f.ok ? "" : ' class="wait"') + '>' + faceHTML(o) + '<span class="fr-nm">' + esc(o.name) + '</span>' +
-      (!o.f.ok ? '<span class="fr-sub">요청 중</span>' : o.n ? '<span class="fr-sub" aria-label="' + o.n + '번 같이 쳤어요">' + o.n + '번</span>' : "") + '</button>').join("") +
+    freq.slice(0, more ? FR_GRID - 1 : freq.length).map(o => '<button type="button" data-u="' + esc(o.uid) + '" data-fk="open">' + faceHTML(o) + '<span class="fr-nm">' + esc(o.name) + '</span>' +
+      (o.n ? '<span class="fr-sub" aria-label="' + o.n + '번 같이 쳤어요">' + o.n + '번</span>' : "") + '</button>').join("") +
     '<button type="button" id="fr-link"><span class="fa plus" aria-hidden="true">+</span><span class="fr-nm">추가</span></button></div>' +
-    (grid.length ? "" : '<small class="hint">' + (FRS ? "추가를 눌러 카톡으로 링크를 보내요. 상대가 '친구 맺기'를 누르면 친구가 돼요." : "불러오는 중…") + '</small>'));
-  FR_ALL = out.concat(ok); if (el("dlg-fa").open) friendAll();
+    (freq.length ? "" : '<small class="hint">' + (FRS ? "추가를 눌러 카톡으로 링크를 보내요. 상대가 '친구 맺기'를 누르면 친구가 돼요." : "불러오는 중…") + '</small>'));
+  FR_ALL = ok; if (el("dlg-fa").open) friendAll();
+  put("fr-out", out.length ? '<h3>보낸 요청<i>' + out.length + '</i></h3><div class="fr-wait">' + out.map(o => '<div data-u="' + esc(o.uid) + '">' + faceHTML(o) + '<div class="t"><span class="fr-nm">' + nameHTML(o) + '</span><span class="fr-sub">수락을 기다려요</span></div>' + btn("cancel", "요청 취소") + '</div>').join("") + '</div>' : "");
   const card = (o, sub, b, hide) => '<div class="fr-card" data-u="' + esc(o.uid) + '">' + (hide ? '<button type="button" class="hide" data-fk="hide" aria-label="' + esc(o.name) + ' 숨기기">✕</button>' : "") + faceHTML(o) + '<span class="fr-nm">' + nameHTML(o) + '</span><span class="fr-sub">' + sub + '</span>' + b + '</div>';
   const cards = (FRS ? friendRecs() : []).map(o => card(o, playedText(o.uid), btn("ask", "친구 요청"), true));
   put("fr-rec", cards.length ? '<h3>같이 친 사람</h3><div class="fr-cards">' + cards.join("") + '</div>' : "");
 }
 const FR_GRID = 8;   // 친구 모음 칸 수 (4칸 두 줄, '추가' 포함)
-let FR_ALL = [];     // 전체 보기에 나올 사람 (요청 중 + 친구)
+let FR_ALL = [];
 /* 친구 전체 보기: 이름으로 찾기 */
 function friendAll() {
   const q = el("fa-q").value.replace(/\s+/g, ""), l = FR_ALL.filter(o => o.name.indexOf(q) >= 0);
-  el("fa-t").innerHTML = '내 친구 <i>' + FR_ALL.filter(o => o.f.ok).length + '</i>';
-  el("fa-list").innerHTML = l.map(o => '<button type="button" data-u="' + esc(o.uid) + '" data-fk="open">' + faceHTML(o) + '<span class="fr-nm">' + nameHTML(o) + '</span><span class="fr-sub">' + (!o.f.ok ? "요청 중" : o.n ? o.n + "번 같이 침" : "") + '</span></button>').join("") || '<p class="hint">이름에 맞는 친구가 없어요.</p>';
+  el("fa-t").innerHTML = '내 친구 <i>' + FR_ALL.length + '</i>';
+  el("fa-list").innerHTML = l.map(o => '<button type="button" data-u="' + esc(o.uid) + '" data-fk="open">' + faceHTML(o) + '<span class="fr-nm">' + nameHTML(o) + '</span><span class="fr-sub">' + (o.n ? o.n + "번 같이 침" : "") + '</span></button>').join("") || '<p class="hint">이름에 맞는 친구가 없어요.</p>';
 }
 function friendLink() {
   const code = randCode(), exp = Date.now() + FR_HOURS * 3600e3;
@@ -2858,10 +2862,10 @@ function friendLink() {
   shareOut(["🎾 " + ME + "님이 테니스 친구 신청을 보냈어요!", "", "👇 아래 링크 눌러서 친구 맺어요!", url, "", "💡 링크는 " + FR_HOURS + "시간만 유효해요! (" + expText(exp) + " 만료)"].join("\n"));
 }
 function openFriend(o) {
-  const l = played(o.uid), last = l.map(e => e.date).sort().pop(), d = last && parse(last), wait = !o.ok;
+  const l = played(o.uid), last = l.map(e => e.date).sort().pop(), d = last && parse(last);
   el("f1-body").innerHTML = '<button type="button" class="x" data-f1x aria-label="닫기">✕</button>' + faceHTML(o) +
-    '<div class="nm"><h2 id="f1-nm" tabindex="-1" autofocus style="outline: none">' + nameHTML(o) + '</h2><span class="fr-sub">' + (wait ? "친구 요청을 보냈어요. 수락을 기다리는 중이에요." : l.length ? l.length + "번 같이 쳤어요 · 최근 " + (d.getMonth() + 1) + "월 " + d.getDate() + "일" : playedText(o.uid) || "아직 같이 친 적 없어요") + '</span></div>' +
-    '<p class="err" id="f1-err" hidden></p><button type="button" class="btn danger" data-u="' + esc(o.uid) + '" data-fk="' + (wait ? 'cancel">요청 취소' : 'del">친구 삭제') + '</button>';
+    '<div class="nm"><h2 id="f1-nm" tabindex="-1" autofocus style="outline: none">' + nameHTML(o) + '</h2><span class="fr-sub">' + (l.length ? l.length + "번 같이 쳤어요 · 최근 " + (d.getMonth() + 1) + "월 " + d.getDate() + "일" : playedText(o.uid) || "아직 같이 친 적 없어요") + '</span></div>' +
+    '<p class="err" id="f1-err" hidden></p><button type="button" class="btn danger" data-u="' + esc(o.uid) + '" data-fk="del">친구 삭제</button>';
   el("dlg-f1").showModal();
 }
 async function friendAct(e) {

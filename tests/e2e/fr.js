@@ -33,9 +33,8 @@ const A = ['김하늘', 'F', 'u1'], B = ['박민준', 'M', 'u2'], C = ['최유�
   await p.click('#fr-rec [data-u=u2] [data-fk=ask]'); await W();
   let D = await dump();
   chk(D['friends/u1_u2'] && D['friends/u1_u2'].ok === false && D['friends/u1_u2'].to === 'u2', 'A: 요청 저장');
-  chk(/박민준요청 중/.test(await txt('#fr-list')) && !/박민준/.test(await txt('#fr-rec')), 'A: 내 친구 앞에 요청 중 ' + await txt('#fr-list'));
-  await p.click('#fr-list .wait'); await W(); chk(/수락을 기다리는 중/.test(await txt('#dlg-f1')), 'A: 요청 중인 사람 창');
-  await p.click('#dlg-f1 [data-fk=cancel]'); await W(); chk(!(await dump())['friends/u1_u2'] && /박민준/.test(await txt('#fr-rec')) && await p.isHidden('#dlg-f1'), 'A: 요청 취소');
+  chk(/보낸 요청1박민준남수락을 기다려요/.test(await txt('#fr-out')) && !/박민준/.test(await txt('#fr-list')) && !/박민준/.test(await txt('#fr-rec')), 'A: 보낸 요청에만 보임 ' + await txt('#fr-out'));
+  await p.click('#fr-out [data-fk=cancel]'); await W(); chk(!(await dump())['friends/u1_u2'] && /박민준/.test(await txt('#fr-rec')) && await p.isHidden('#fr-out'), 'A: 요청 취소');
   await p.click('#fr-rec [data-u=u2] [data-fk=ask]'); await W();
   await p.click('#fr-rec [data-u=u3] [data-fk=hide]'); await W();
   chk(!/최유나/.test(await txt('#fr-rec')) && (await dump())['users/u1'].frHide.join() === 'u3', 'A: 숨기면 추천에서 빠짐');
