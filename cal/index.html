@@ -18,19 +18,19 @@
 <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/11.3.1/firebase-app.js">
 <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/11.3.1/firebase-auth.js">
 <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/11.3.1/firebase-firestore.js">
-<link rel="modulepreload" href="../shared/firebase.js?v=9f045261">
-<link rel="modulepreload" href="../shared/store.js?v=9f045261">
-<link rel="modulepreload" href="../shared/auth.js?v=9f045261">
-<link rel="modulepreload" href="../shared/ui.js?v=9f045261">
-<link rel="modulepreload" href="../shared/theme.js?v=9f045261">
-<link rel="modulepreload" href="../shared/menu.js?v=9f045261">
+<link rel="modulepreload" href="../shared/firebase.js?v=f6d1bfec">
+<link rel="modulepreload" href="../shared/store.js?v=f6d1bfec">
+<link rel="modulepreload" href="../shared/auth.js?v=f6d1bfec">
+<link rel="modulepreload" href="../shared/ui.js?v=f6d1bfec">
+<link rel="modulepreload" href="../shared/theme.js?v=f6d1bfec">
+<link rel="modulepreload" href="../shared/menu.js?v=f6d1bfec">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <!-- 폰트는 화면 그리기를 막지 않게 뒤에서 받는다 -->
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap" media="print" onload="this.media='all'">
 <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap"></noscript>
-<link rel="stylesheet" href="../shared/tokens.css?v=9f045261">
-<link rel="stylesheet" href="../shared/ui.css?v=9f045261">
+<link rel="stylesheet" href="../shared/tokens.css?v=f6d1bfec">
+<link rel="stylesheet" href="../shared/ui.css?v=f6d1bfec">
 <style>
   /* 캘린더에만 쓰는 모양. 공통은 /shared/tokens.css, /shared/ui.css */
 
@@ -242,14 +242,8 @@
   #dlg-view .x { position: absolute; top: var(--s4); right: var(--s4); z-index: 2; background: rgba(255, 255, 255, .7); }
   #dlg-view .sh-body { padding-top: var(--s4); grid-auto-rows: max-content; overscroll-behavior: none; }
   /* 위쪽은 고정, 아래 내용만 스크롤된다 */
-  .v-hero { flex: none; padding: 20px; display: grid; gap: var(--s3); background: var(--tint); }
-  /* 배경 후보 (개발계에서 ?bg=1~4, 고르고 나면 하나만 남긴다) */
-  .bg1 .v-hero { background: radial-gradient(120% 130% at 100% 0%, var(--accent) 0%, transparent 58%), radial-gradient(90% 120% at 50% -10%, var(--glow) 0%, transparent 62%), linear-gradient(180deg, var(--tint) 0%, #fff 100%); }
-  .bg3 .v-hero { background: #fff; border-bottom: 1px solid var(--line); }
-  #dlg-view.bg3 .x { background: var(--soft); }
-  #dlg-view.bg3 :is(.club, .stag) { background: var(--tint); }
-  .bg4 .v-hero { background: var(--accent); }
-  .bg4 .v-hero, .bg4 .v-hero :is(b, .type, .v-who, i) { color: var(--on); }
+  .v-hero { flex: none; padding: 20px; display: grid; gap: var(--s3); border-bottom: 1px solid var(--line);
+    background: var(--tint); background: color-mix(in srgb, var(--tint) 50%, #fff); }  /* 캔볼 공 표시가 묻히지 않게 아주 연하게 */
   .v-hero .v-nm { display: grid; gap: var(--s1); padding-right: 40px; }
   .v-hero h2 { margin: 0; font-size: 20px; font-weight: 700; letter-spacing: -.02em; line-height: 1.3; overflow-wrap: anywhere; }
   .v-hero .type { font-size: 12px; font-weight: 500; color: var(--tint-fg); }
@@ -716,12 +710,12 @@ import {
   reauthenticateWithPopup, reauthenticateWithRedirect, deleteUser,
   onAuthStateChanged, signOut, setPersistence, browserLocalPersistence
 } from "https://www.gstatic.com/firebasejs/11.3.1/firebase-auth.js";
-import { auth, GCAL_SERVER } from "../shared/firebase.js?v=9f045261";
-import { esc, el, toast, errText, mountLocalNotes } from "../shared/ui.js?v=9f045261";
-import { THEMES, applyTheme } from "../shared/theme.js?v=9f045261";
-import { mountMenu } from "../shared/menu.js?v=9f045261";
-import * as store from "../shared/store.js?v=9f045261";
-import { googleProvider, signInGoogle } from "../shared/auth.js?v=9f045261";
+import { auth, GCAL_SERVER } from "../shared/firebase.js?v=f6d1bfec";
+import { esc, el, toast, errText, mountLocalNotes } from "../shared/ui.js?v=f6d1bfec";
+import { THEMES, applyTheme } from "../shared/theme.js?v=f6d1bfec";
+import { mountMenu } from "../shared/menu.js?v=f6d1bfec";
+import * as store from "../shared/store.js?v=f6d1bfec";
+import { googleProvider, signInGoogle } from "../shared/auth.js?v=f6d1bfec";
 
 
 /* 캘린더 주인 = 로그인한 사람. 설정에서 고른 이름·성별이 들어간다.
@@ -1184,15 +1178,6 @@ function startAdd() {
   if (isGuest() && !store.device.ok() && !store.device.count()) return askLogin("add");
   if (!PROFILE) { AFTER = "add"; return openProfile(true); }
   el("dlg-add").showModal();
-}
-
-/* 상세 위쪽 배경 후보 보기: 개발계에서만 ?bg=1 번지는 빛, 2 연한 단색, 3 흰 바탕, 4 테마 단색 (이 기기에 기억) */
-if (/^dev\.|^localhost$|^127\./.test(location.hostname)) {
-  try {
-    const q = new URLSearchParams(location.search).get("bg");
-    if (q) localStorage.setItem("v-bg3", q);
-    el("dlg-view").classList.add("bg" + (localStorage.getItem("v-bg3") || "0"));
-  } catch (e) {}
 }
 
 /* ---------- 상세 보기 (읽기 전용, 정산 체크만 가능) ---------- */
