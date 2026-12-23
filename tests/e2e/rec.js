@@ -26,7 +26,7 @@ const EV = { date: '2026-12-27', start: '20:00', end: '22:00', place: '양재', 
   await p.click('[data-call]'); await W(); await shot('call');
   chk(/모집 게시글 올리기내 친구들만 볼 수 있어요/.test(await txt('#cl-post')) && /링크 보내기카톡으로 직접 초대/.test(await txt('#cl-link')), 'A: 두 가지로 부르기');
   await p.click('#cl-post'); await W(700); await p.fill('#rp-say', '구력 2년 이상이면 좋아요'); await shot('write');
-  chk(/여 1명 구해요남 1명 구해요/.test(await txt('#rp-seats')) && (await txt('#rp-who')) === '내 친구 3명만 볼 수 있어요' && /1인 6,000원/.test(await txt('#rp-hero')), 'A: 쓰는 창 ' + await txt('#rp-hero'));
+  chk(/여자−1명\+남자−1명\+/.test(await txt('#rp-seats')) && (await txt('#rp-who')) === '내 친구 3명만 볼 수 있어요' && /1인 6,000원/.test(await txt('#rp-hero')), 'A: 쓰는 창 ' + await txt('#rp-hero'));
   await p.click('#rp-go'); await W(1500);
   chk((await txt('#toast')) === '게시판에 올렸어요', 'A: 한 줄 안내');
   // 토스트는 열려 있는 모달보다 위에. 토스트가 뜬 뒤에 모달이 열려도 위에
@@ -55,7 +55,7 @@ const EV = { date: '2026-12-27', start: '20:00', end: '22:00', place: '양재', 
   await at('14:10'); await p.click('[data-rv=ask]'); await W(700); await shot('rv-wait');
   chk(/수락을 기다리는 중이에요신청 취소/.test(await txt('#rv-foot')) && (await dump())['asks/e1_u3'].st === 'wait', 'C: 신청');
   await p.click('#rv-x'); chk(/수락 대기/.test(await txt('#view')), 'C: 카드에 수락 대기');
-  await p.click('[data-rt=my]'); chk(/내가 신청한 글1양재 3번혼복수락 대기12\/27 \(일\) · 20:00 – 22:00/.test(await txt('#view')), 'C: 내 현황 ' + await txt('#view'));
+  await p.click('[data-rt=my]'); chk(/내가 신청한 글1양재 3번혼복수락 대기12\/27 \(일\) · 20:00 – 22:001인 6,000원여 1명 구해요남 1명 구해요김하늘/.test(await txt('#view')), 'C: 내 현황 ' + await txt('#view'));
   // 메뉴로 캘린더에 오가기
   await p.click('#mnBtn'); await W(); await shot('menu'); await p.click('.mn a[data-s=cal]'); await W();
   chk((await txt('#brand-t')) === '테니스 캘린더' && await p.isVisible('#fab'), 'C: 메뉴로 캘린더');
@@ -107,6 +107,20 @@ const EV = { date: '2026-12-27', start: '20:00', end: '22:00', place: '양재', 
   // 다시 올리면 지난 신청은 비우고, 일정을 지우면 글도 사라짐
   await as('u1'); await evOpen('e1'); await p.click('[data-call]'); await p.click('#cl-post'); await W(700); await p.click('#rp-go'); await W(1500); Z = await dump(); chk(Z['posts/e1'] && !Z['asks/e1_u5'], 'A: 다시 올리면 새로 신청 받음');
   await p.click('#v-edit'); await W(); await p.click('#f-del'); await p.click('#f-del'); await W(1500); Z = await dump(); chk(!Z['courts/e1'] && !Z['posts/e1'], 'A: 일정을 지우면 글도');
+  // 몇 명 구할지 고르기: 빈자리 3개 중 여 1명만 → 남자는 신청 못 하고, 구하면 더 안 받음. 고치기로 늘리면 다시 구함
+  await p.evaluate(ev => { const s = JSON.parse(localStorage.getItem('__store')); s.push(['users/u1/events/e2', Object.assign({}, ev, { capF: 3, capM: 2 })]); localStorage.setItem('__store', JSON.stringify(s)); }, EV);
+  await as('u1'); await evOpen('e2'); await p.click('[data-call]'); await p.click('#cl-post'); await W(700);
+  chk(await p.isDisabled('[data-want=F1]') && /여자−2명/.test(await txt('#rp-seats')), '고르기: 처음엔 빈자리 모두, 그보다 많이는 못 함');
+  await p.click('[data-want=M-1]'); await p.click('[data-want=F-1]'); await shot('want'); await p.click('[data-want=F-1]'); chk(await p.isDisabled('#rp-go'), '고르기: 0명이면 못 올림'); await p.click('[data-want=F1]'); await p.click('#rp-go'); await W(1500);
+  Z = (await dump())['posts/e2']; chk(Z.left.F === 1 && Z.left.M === 0 && Z.left.want.F === 1, '고르기: 여 1명만 구함');
+  await as('u4', R); chk(/여 1명 구해요/.test(await txt('#view')) && !/남 1명 구해요/.test(await txt('#view')), '고르기: 친구에게도 여 1명만'); await p.click('[data-post]'); await W(); chk(/여자 자리만 남았어요/.test(await txt('#rv-foot')), '고르기: 남자는 신청 못 함');
+  for (const u of ['u3', 'u5']) { await as(u, R); await p.click('[data-post]'); await W(); await p.click('[data-rv=ask]'); await W(600); }
+  await p.click('#rv-x'); await p.click('[data-rt=my]'); await W(); await shot('my-asked');
+  await as('u1'); await evOpen('e2'); await p.click('#v-body [data-u=u3] [data-ap=yes]'); await W(1700); Z = await dump();
+  chk(Z['posts/e2'].left.F === 0 && Z['posts/e2'].got === 1 && Z['asks/e2_u5'].st === 'full' && !/구하는 중/.test(await txt('#v-tags')), '고르기: 1명 구하면 빈자리가 있어도 그만');
+  await p.click('[data-call]'); await p.click('#cl-post'); await W(); await p.click('[data-rv=edit]'); await W(); await p.click('[data-want=F1]'); await p.click('#rp-go'); await W(1500); Z = await dump();
+  chk(Z['posts/e2'].left.F === 1 && Z['posts/e2'].left.want.F === 2 && Z['posts/e2'].got === 1 && Z['asks/e2_u5'].st === 'wait', '고르기: 늘리면 대기하던 사람이 살아남'); await as('u1', R); await p.click('[data-rt=my]'); await W(); await shot('my-mine');
+  await as('u1'); await p.evaluate(() => { const s = JSON.parse(localStorage.getItem('__store')).filter(x => !/e2/.test(x[0])); localStorage.setItem('__store', JSON.stringify(s)); });
   // ⑩ 필터: 글이 6개 이상일 때만
   await p.evaluate(f => { const s = JSON.parse(localStorage.getItem('__store')); const day = ['26', '27', '28', '29', '30', '31'];
     day.forEach((d, i) => s.push(['posts/q' + i, { by: 'u1', from: '김하늘', gender: 'F', photo: '', to: ['u3'], scope: 'friends', at: 1, date: '2026-12-' + d, ev: { date: '2026-12-' + d, start: '10:00', end: '12:00', place: '내곡', court: i + '번', type: '혼복', per: 5000 }, left: { F: i === 2 ? 0 : 1, M: 1, A: 0 }, got: i, people: [{ u: 'u1', n: '김○○', g: 'F' }], say: '' }]));
