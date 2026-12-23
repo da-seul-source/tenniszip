@@ -42,6 +42,12 @@ try {
   db = getFirestore(app);
 }
 export const auth = getAuth(app);
+/* 구글 캘린더 연결을 유지해 주는 서버(functions/). 지금은 개발 사이트에만 있다.
+   운영은 구글 심사가 끝나고 개인정보처리방침을 고친 뒤에 켠다 */
+export const GCAL_SERVER = location.hostname === "dev.tenniszip.com" ? {
+  url: "https://asia-northeast3-tenniszip-dev.cloudfunctions.net/",
+  clientId: "282377372652-2mmscqkerln6jhn2la8r7p5h3ip00lao.apps.googleusercontent.com"
+} : null;
 /* 방문 통계 (Google 애널리틱스). 광고 차단기 등으로 실패해도 앱은 그대로 */
 if (!IS_DEV) import("https://www.gstatic.com/firebasejs/11.3.1/firebase-analytics.js")
   .then(m => m.isSupported().then(ok => { if (ok) m.getAnalytics(app); })).catch(() => {});

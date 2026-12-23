@@ -18,19 +18,19 @@
 <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/11.3.1/firebase-app.js">
 <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/11.3.1/firebase-auth.js">
 <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/11.3.1/firebase-firestore.js">
-<link rel="modulepreload" href="../shared/firebase.js?v=c861c982">
-<link rel="modulepreload" href="../shared/store.js?v=c861c982">
-<link rel="modulepreload" href="../shared/auth.js?v=c861c982">
-<link rel="modulepreload" href="../shared/ui.js?v=c861c982">
-<link rel="modulepreload" href="../shared/theme.js?v=c861c982">
-<link rel="modulepreload" href="../shared/menu.js?v=c861c982">
+<link rel="modulepreload" href="../shared/firebase.js?v=10c3802a">
+<link rel="modulepreload" href="../shared/store.js?v=10c3802a">
+<link rel="modulepreload" href="../shared/auth.js?v=10c3802a">
+<link rel="modulepreload" href="../shared/ui.js?v=10c3802a">
+<link rel="modulepreload" href="../shared/theme.js?v=10c3802a">
+<link rel="modulepreload" href="../shared/menu.js?v=10c3802a">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <!-- 폰트는 화면 그리기를 막지 않게 뒤에서 받는다 -->
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap" media="print" onload="this.media='all'">
 <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap"></noscript>
-<link rel="stylesheet" href="../shared/tokens.css?v=c861c982">
-<link rel="stylesheet" href="../shared/ui.css?v=c861c982">
+<link rel="stylesheet" href="../shared/tokens.css?v=10c3802a">
+<link rel="stylesheet" href="../shared/ui.css?v=10c3802a">
 <style>
   /* 캘린더에만 쓰는 모양. 공통은 /shared/tokens.css, /shared/ui.css */
 
@@ -664,12 +664,12 @@ import {
   reauthenticateWithPopup, reauthenticateWithRedirect, deleteUser,
   onAuthStateChanged, signOut, setPersistence, browserLocalPersistence
 } from "https://www.gstatic.com/firebasejs/11.3.1/firebase-auth.js";
-import { auth } from "../shared/firebase.js?v=c861c982";
-import { esc, el, toast, errText, mountLocalNotes } from "../shared/ui.js?v=c861c982";
-import { THEMES, applyTheme } from "../shared/theme.js?v=c861c982";
-import { mountMenu } from "../shared/menu.js?v=c861c982";
-import * as store from "../shared/store.js?v=c861c982";
-import { googleProvider, signInGoogle } from "../shared/auth.js?v=c861c982";
+import { auth, GCAL_SERVER } from "../shared/firebase.js?v=10c3802a";
+import { esc, el, toast, errText, mountLocalNotes } from "../shared/ui.js?v=10c3802a";
+import { THEMES, applyTheme } from "../shared/theme.js?v=10c3802a";
+import { mountMenu } from "../shared/menu.js?v=10c3802a";
+import * as store from "../shared/store.js?v=10c3802a";
+import { googleProvider, signInGoogle } from "../shared/auth.js?v=10c3802a";
 
 
 /* 캘린더 주인 = 로그인한 사람. 설정에서 고른 이름·성별이 들어간다.
@@ -2738,6 +2738,7 @@ el("del-go").addEventListener("click", async () => {
   }
 });
 async function wipeAccount(u) {
+  if (GCAL_SERVER) await gServer("gcalDisconnect");   // 서버에 보관한 구글 열쇠부터 지운다. 못 지우면 탈퇴를 멈춘다
   DELETING = true;
   clearTimeout(gTimer);
   await leaveAllShared();
@@ -2803,7 +2804,7 @@ async function login(after) {
   AFTER = after || null;
   el("lg-msg").textContent = "";
   // 이 기기에서 구글 캘린더 연동을 쓰던 사람이면 로그인하면서 캘린더 권한도 같이 받는다
-  const want = gWant(), prov = want ? gLoginProvider() : provider;
+  const want = !GCAL_SERVER && gWant(), prov = want ? gLoginProvider() : provider;
   try {
     // 팝업이 막혀서 구글로 넘어가면, 돌아와서 이어 할 일을 적어 둔다
     const r = await signInGoogle(prov, () => { try { if (want) sessionStorage.setItem("tc-gafter", "login"); if (after) sessionStorage.setItem("tc-after", after); } catch (e) {} });
@@ -3033,6 +3034,7 @@ onAuthStateChanged(auth, async user => {
   }
   if (USER !== user || DELETING) return;   // 기다리는 사이 로그아웃·탈퇴
   PROFILE = srv === undefined ? prof : srv; known = true;
+  if (GCAL_SERVER) gServerBack();
   gcalUI();
   if (PROFILE) {
     ME = PROFILE.name; ME_GENDER = PROFILE.gender || "F"; avatarUI();
@@ -3076,10 +3078,11 @@ function gcalCfg() { return PROFILE ? PROFILE.gcal || null : GNEW; }
 function gcalOn() { const g = gcalCfg(); return !!(g && g.on && g.calId); }
 function gTokenNow() { return GTOK && GTOK.u === (USER && USER.uid) && GTOK.exp > Date.now() + 60000 ? GTOK.t : null; }
 function gKeep(t, uid) {
+  if (t) gNeed = false;
   GTOK = t ? { t: t, exp: Date.now() + 55 * 60000, u: uid || (USER && USER.uid) } : null;
   try { sessionStorage.removeItem("tc-gtok"); t ? localStorage.setItem("tc-gtok", JSON.stringify(GTOK)) : localStorage.removeItem("tc-gtok"); } catch (e) {}
 }
-function gcalForget() { gKeep(null); GNEW = null; gPicking = false; gcalUI(); }
+function gcalForget() { gKeep(null); gNeed = false; GNEW = null; gPicking = false; gcalUI(); }
 /* 이 기기에서 연동을 켜 둔 적이 있으면 기억해 두고(tc-gwant), 다음 로그인 때 캘린더 권한을 같이 받는다.
    연동을 안 쓰는 사람은 평소 로그인 화면만 보고 '확인되지 않은 앱' 경고도 안 본다 */
 function gWant() { try { return localStorage.getItem("tc-gwant") === "1"; } catch (e) { return false; } }
@@ -3098,6 +3101,7 @@ function gProvider() {
 /* 구글 확인 창을 띄워 토큰을 받는다. 반드시 버튼을 누른 그 순간에 불러야 팝업이 안 막힌다.
    redirect: 팝업이 안 되는 환경(아이폰 홈 화면 앱)에서는 페이지를 넘겨서라도 받는다 */
 async function gAsk(redirect, after) {
+  if (GCAL_SERVER) return gAskServer(redirect, after);
   try {
     const res = await reauthenticateWithPopup(auth.currentUser, gProvider());
     const c = GoogleAuthProvider.credentialFromResult(res);
@@ -3126,14 +3130,115 @@ async function gcalFromRedirect(res) {
   const go = () => (PROFILE ? (after === "connect" ? gcalConnectRest() : gcalSync()) : setTimeout(go, 300));
   go();
 }
-async function gapi(method, path, body) {
+/* ── 서버로 연결 유지 (GCAL_SERVER 가 있는 사이트만) ──
+   구글 동의 화면은 처음 한 번만. 돌아올 때 받은 1회용 코드를 서버(functions/)가 오래 쓰는 열쇠로 바꿔 보관하고,
+   1시간짜리 토큰이 끝나면 서버에서 조용히 새로 받는다. 서버가 "다시 연결"이라고 할 때만(gNeed) 빨간 칩이 뜬다 */
+let gNeed = false, gFetch = null, gRetry = 0;
+async function gServer(name, data) {
+  const u = auth.currentUser;
+  if (!u) throw new Error("로그인이 필요해요.");
+  const r = await fetch(GCAL_SERVER.url + name, {
+    method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + await u.getIdToken() },
+    body: JSON.stringify({ data: data || {} })
+  });
+  const j = await r.json().catch(() => null);
+  if (r.ok && j && "result" in j) return j.result;
+  const e = new Error((j && j.error && j.error.message) || ("HTTP " + r.status));
+  e.gstatus = j && j.error && j.error.status;
+  throw e;
+}
+/* 쓸 수 있는 토큰. 없으면 서버에서 새로 받는다(여럿이 불러도 한 번만). 못 받으면 null */
+function gEnsure() {
   const t = gTokenNow();
+  if (t || !GCAL_SERVER || !USER || gNeed) return Promise.resolve(t);
+  if (gFetch) return gFetch;
+  const uid = USER.uid;
+  gFetch = gServer("gcalToken").then(r => {
+    if (!USER || USER.uid !== uid) return null;
+    gKeep(r.token, uid);
+    return r.token;
+  }).catch(err => {
+    if (!USER || USER.uid !== uid) return null;
+    if (err.gstatus === "FAILED_PRECONDITION") gNeed = true;
+    else { clearTimeout(gRetry); gRetry = setTimeout(gcalSync, 60000); }   // 인터넷·서버 문제: 잠시 뒤 다시
+    return null;
+  }).finally(() => { gFetch = null; });
+  return gFetch;
+}
+/* 연결을 끈 뒤: 서버에 보관한 열쇠도 지운다 */
+function gServerOff() {
+  if (!GCAL_SERVER || !USER) return;
+  gKeep(null); GCALS = null;
+  gServer("gcalDisconnect").catch(() => {});
+}
+function gConsentUrl(state) {
+  return "https://accounts.google.com/o/oauth2/v2/auth?" + new URLSearchParams({
+    client_id: GCAL_SERVER.clientId, redirect_uri: location.origin + "/cal/gcal.html", response_type: "code",
+    scope: ["openid", "email"].concat(GCAL_SCOPES).join(" "), access_type: "offline", prompt: "consent",
+    login_hint: (USER && USER.email) || "", state: state
+  });
+}
+function gCodeTake(state) {   // gcal.html 이 두고 간 코드. 내가 보낸 요청(state)의 답일 때만
+  try {
+    const d = JSON.parse(localStorage.getItem("tc-gcode") || "null");
+    if (!d || d.state !== state) return null;
+    localStorage.removeItem("tc-gcode");
+    return d;
+  } catch (e) { return null; }
+}
+async function gConnectCode(d) {
+  if (!d.code) { const e = new Error(d.error || "no-code"); e.code = d.error === "access_denied" ? "auth/cancelled" : ""; throw e; }
+  const uid = USER.uid, r = await gServer("gcalConnect", { code: d.code });
+  if (!USER || USER.uid !== uid) return null;
+  gKeep(r.token, uid);
+  return r.token;
+}
+async function gAskServer(redirect, after) {
+  const rnd = Array.from(crypto.getRandomValues(new Uint8Array(16))).map(b => b.toString(16).padStart(2, "0")).join("");
+  // 창은 버튼을 누른 그 순간에 열어야 안 막힌다 (여기까지 await 없음)
+  const win = window.open(gConsentUrl("p." + rnd), "tcgcal", "width=500,height=650");
+  if (!win) {
+    if (!redirect) { const e = new Error("팝업이 막혔어요."); e.code = "auth/popup-blocked"; throw e; }
+    try { sessionStorage.setItem("tc-gst", JSON.stringify({ state: "r." + rnd, after: after || "sync", uid: USER.uid })); } catch (e) {}
+    location.assign(gConsentUrl("r." + rnd));
+    return null;
+  }
+  const d = await new Promise((ok, no) => {
+    let closedAt = 0;
+    const done = x => { clearInterval(iv); removeEventListener("message", onMsg); ok(x); };
+    const onMsg = e => { if (e.origin === location.origin && e.data && e.data.tcg && e.data.tcg.state === "p." + rnd) { gCodeTake("p." + rnd); done(e.data.tcg); } };
+    addEventListener("message", onMsg);
+    const iv = setInterval(() => {
+      const x = gCodeTake("p." + rnd);
+      if (x) return done(x);
+      if (!win.closed) { closedAt = 0; return; }
+      if (!closedAt) closedAt = Date.now();
+      else if (Date.now() - closedAt > 4000) { clearInterval(iv); removeEventListener("message", onMsg); const e = new Error("closed"); e.code = "auth/popup-closed-by-user"; no(e); }
+    }, 300);
+  });
+  return gConnectCode(d);
+}
+/* 팝업이 안 되는 곳에서 구글에 다녀온 뒤 이어서 한다 */
+async function gServerBack() {
+  let st = null;
+  try { st = JSON.parse(sessionStorage.getItem("tc-gst") || "null"); sessionStorage.removeItem("tc-gst"); } catch (e) {}
+  const d = st && gCodeTake(st.state);
+  if (!d || !USER || USER.uid !== st.uid) return;
+  try {
+    if (!(await gConnectCode(d))) return;
+    const go = () => (PROFILE ? (st.after === "connect" ? gcalConnectRest() : gcalSync()) : setTimeout(go, 300));
+    go();
+  } catch (err) { if (!/cancelled/.test(err.code || "")) toast("구글 확인을 받지 못했어요. " + errText(err), true); }
+}
+async function gapi(method, path, body, again401) {
+  const t = gTokenNow() || await gEnsure();
   if (!t) { const e = new Error("auth"); e.auth = true; throw e; }
   const r = await fetch(GCAL_API + path, {
     method: method,
     headers: { Authorization: "Bearer " + t, "Content-Type": "application/json" },
     body: body ? JSON.stringify(body) : undefined
   });
+  if (r.status === 401 && GCAL_SERVER && !again401) { if (GTOK && GTOK.t === t) gKeep(null); return gapi(method, path, body, true); }
   if (r.status === 401) { gKeep(null); const e = new Error("auth"); e.auth = true; throw e; }
   // 한꺼번에 많이 넣으면 구글이 "천천히" 하라고 한다 → 잠깐 쉬었다가 다시 (최대 5번)
   if ((r.status === 429 || r.status === 403) && (gapi.tries = (gapi.tries || 0)) < 5) {
@@ -3212,9 +3317,10 @@ async function gcalSync() {
   if (DELETING) return;
   if (!PROFILE || !gcalOn() || !USER || !eventsFromServer) { gcalUI(); return; }
   if (gBusy) { gAgain = true; return; }
-  if (!gTokenNow()) { gcalUI(); return; }
+  if (!GCAL_SERVER && !gTokenNow()) { gcalUI(); return; }
   const g = gcalCfg(), plan = gPlan();
   if (!plan.ups.length && !plan.dels.length && !plan.drops.length) { gcalUI(); return; }
+  if (!gTokenNow()) { gEnsure().then(t => (t ? gcalSync() : gcalUI())); return; }   // 새로 받은 뒤 다시 비교해서 넣는다
   gBusy = true; gcalUI();
   const synced = Object.assign({}, g.synced || {});
   plan.drops.forEach(id => { delete synced[id]; });
@@ -3238,6 +3344,7 @@ async function gcalSync() {
   } catch (err) {
     if (err.noCal) {   // 고른 캘린더가 구글에서 없어졌다 → 끄고 다시 고르게
       PROFILE.gcal = Object.assign({}, g, { on: false, synced: {} });
+      gServerOff();
       store.updateProfile(USER.uid, { gcal: PROFILE.gcal }).catch(() => {});
       toast("'" + (g.calName || "고른") + "' 캘린더를 찾을 수 없어서 구글 캘린더 반영을 껐어요. 설정에서 다시 연결해 주세요.", true);
     } else if (!err.auth && !gErrShown) { gErrShown = true; toast("구글 캘린더에 반영하지 못했어요. " + errText(err), true); }
@@ -3289,7 +3396,7 @@ async function gcalConnectRest() {
   }
 }
 function gcalUI() {
-  const on = gcalOn(), tok = !!gTokenNow();
+  const on = gcalOn(), tok = GCAL_SERVER ? !gNeed : !!gTokenNow();
   if (PROFILE && USER) gWantSet(on);
   const n = on && eventsFromServer ? (() => { const p = gPlan(); return p.ups.length + p.dels.length; })() : 0;
   const chip = el("gc-chip");
@@ -3316,12 +3423,12 @@ function gcalUI() {
 /* 캘린더 목록은 고르려고 누를 때 받아 온다(토큰이 없으면 그 자리에서 받는다) */
 el("gc-cal").addEventListener("pointerdown", () => {
   if (GCALS) return;
-  (gTokenNow() ? Promise.resolve(1) : gAsk(false)).then(t => t && gcalLoadCals()).then(() => gcalUI()).catch(() => {});
+  gEnsure().then(t => t || gAsk(false)).then(t => t && gcalLoadCals()).then(() => gcalUI()).catch(() => {});
 });
 el("gc-cal").addEventListener("change", () => {
   const cal = (GCALS || []).find(c => c.id === el("gc-cal").value);
   if (!cal || (gcalOn() && cal.id === gcalCfg().calId)) return;
-  (gTokenNow() ? Promise.resolve(1) : gAsk(false))
+  gEnsure().then(t => t || gAsk(false))
     .then(t => { if (!t) return; gBusy = true; gcalUI(); return gcalUse(cal); })
     .then(() => { const first = gPicking; gPicking = false; gBusy = false; gcalUI(); toast("'" + cal.name + "' 캘린더에 " + (first ? "넣는" : "옮기는") + " 중이에요."); gcalSync(); })
     .catch(err => { gBusy = false; gcalUI(); toast("캘린더를 바꾸지 못했어요. " + errText(err), true); });
@@ -3335,9 +3442,10 @@ el("gc-chip").addEventListener("click", () => {
 });
 el("gc-btn").addEventListener("click", () => {
   const act = el("gc-btn").dataset.act;
-  if (act === "cancel") { gPicking = false; gcalUI(); return; }
+  if (act === "cancel") { gPicking = false; gServerOff(); gcalUI(); return; }
   if (act === "off") {
     if (!confirm("구글 캘린더 자동 반영을 끌까요?\n이미 들어간 일정은 구글 캘린더에 그대로 남아요.")) return;
+    gServerOff();
     if (!PROFILE) { GNEW = null; gcalUI(); return; }
     PROFILE.gcal = Object.assign({}, PROFILE.gcal, { on: false });
     store.updateProfile(USER.uid, { "gcal.on": false }).catch(() => {});

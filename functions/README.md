@@ -1,0 +1,25 @@
+# tenniszip 서버 (Firebase Functions)
+
+구글 캘린더 연결이 1시간마다 끊기지 않게 한다. 지금은 **개발(tenniszip-dev)에만** 올린다.
+
+- `gcalConnect` 동의 화면에서 받은 1회용 코드를 오래 쓰는 열쇠로 바꿔 `gcalTokens/{uid}` 에 보관
+- `gcalToken` 1시간짜리 열쇠를 새로 줌
+- `gcalDisconnect` 연결 끊기·탈퇴 때 열쇠 삭제 + 구글에서도 해제
+
+`gcalTokens` 는 firestore.rules 가 아무에게도 열지 않는다(맨 아래 전부 막는 규칙). 서버만 읽고 쓴다.
+
+## 준비 (프로젝트마다 한 번)
+1. Blaze 요금제
+2. 구글 콘솔 → 사용자 인증 정보 → 웹 클라이언트의 승인된 리디렉션 URI 에 `https://dev.tenniszip.com/cal/gcal.html` 추가
+3. Google Calendar API 사용 설정
+4. 비밀 키(웹 클라이언트 보안 비밀번호)는 처음 올릴 때 `up-dev.sh` 가 물어본다
+
+## 올리기 (Cloud Shell)
+```
+bash functions/up-dev.sh
+```
+
+무료 체험 결제 계정이면 체험(90일 또는 크레딧 소진)이 끝나기 전에 유료 계정으로 바꿔야 서버가 안 멈춘다.
+
+## 운영에 올리기 전에
+구글 심사 끝나기 → 개인정보처리방침의 "토큰은 서버에 저장하지 않아요"(한국어·영어) 고치기 → `index.js` 의 SITES 와 `shared/firebase.js` 의 GCAL_SERVER 에 운영 값 추가.
