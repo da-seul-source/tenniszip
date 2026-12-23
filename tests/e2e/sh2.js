@@ -29,7 +29,7 @@ let ok = 0, bad = 0; const chk = (c, m) => { if (c) { ok++; console.log('ok  ', 
   chk(D['courts/e1'].unames.u2 === '박민준 2', 'B: 계정별 이름 기억');
   await W(300);
   const ppl = await p.$$eval('#dlg-view .v-ppl .pp:not(.add)', e => e.map(x => x.textContent));
-  chk(ppl.includes('박민준') && ppl.includes('박민준 2') && !ppl.some(x => /다른/.test(x)), 'B 화면: 저장된 이름 그대로 (박민준, 박민준 2) ' + ppl.join(','));
+  chk(ppl.includes('박민준남') && ppl.includes('박민준 2남') && !ppl.some(x => /다른/.test(x)), 'B 화면: 저장된 이름 그대로 (박민준, 박민준 2) ' + ppl.join(','));
   // B 가 정산 보냄 → 저장은 '박민준 2' 로
   await p.click('#dlg-view [data-vmypay]'); await W(400);
   D = await dump(); chk((D['courts/e1'].sent || []).join() === '박민준 2', 'B: 보냄은 저장 이름(박민준 2)으로');

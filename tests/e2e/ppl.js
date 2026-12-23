@@ -27,8 +27,8 @@ let ok = 0, fail = 0; const t = (c, m) => { if (c) ok++; else { fail++; console.
   await open('a'); await shot('1-detail');
   t((await txt('#v-when'))[0] === '12월 26일 (토)·18:00 – 21:00', 'when ' + await txt('#v-when'));
   t((await txt('#v-who'))[0] === '예약자나, 박민준, 정우진캔볼미정', 'who ' + await txt('#v-who'));
-  t((await txt('.v-ppl .k')).join() === '여2/6,남3/6', 'rows ' + await txt('.v-ppl .k'));
-  t((await txt('.pp.add')).length === 7, '빈자리 수만큼 추가 버튼');
+  t((await txt('.v-ppl .pp:not(.add)')).join() === '김하늘여,최유나여,박민준남,정우진남,윤도현남', 'chips ' + await txt('.v-ppl .pp'));
+  t((await txt('.pp.add')).join() === '+ 추가여,+ 추가여,+ 추가여,+ 추가여,+ 추가남,+ 추가남,+ 추가남', '빈자리 수만큼 추가 버튼');
   // 정산: 12자리로 나눈 금액, 빈자리 미정
   t(/÷ 12명다 모이면 내가 받을 돈 18,000원/.test((await txt('.calc'))[0]), 'calc ' + (await txt('.calc'))[0]);
   t((await txt('.prow')).join('|') === '최유나6,000원받음|윤도현6,000원안 받음|빈자리 7명6,000원씩미정', 'rows ' + (await txt('.prow')).join('|'));
@@ -43,7 +43,7 @@ let ok = 0, fail = 0; const t = (c, m) => { if (c) ok++; else { fail++; console.
   await p.click('#pa-g [data-pg="F"]'); await p.fill('#pa-name', '이수아'); await p.click('#pa-add');
   await p.fill('#pa-name', '한지호'); await shot('2-add'); t(await p.textContent('#pa-save') === '3명 저장', '저장 버튼 인원'); await p.click('#pa-save'); await W();
   t(!(await p.isVisible('#dlg-ppl')) && await p.isVisible('#dlg-view'), '저장하면 상세로');
-  t((await txt('.v-ppl .k')).join() === '여4/6,남4/6', 'after add ' + await txt('.v-ppl .k'));
+  t((await txt('.pp.add')).join() === '+ 추가여,+ 추가여,+ 추가남,+ 추가남', 'after add ' + await txt('.pp.add'));
   let d = await doc('users/u1/events/a');
   t(d.participants.length === 8 && d.participants.slice(5).map(x => x.name + x.gender).join() === '강태오M,이수아F,한지호F', '저장된 명단 ' + d.participants.map(x => x.name + x.gender));
   t(d.paid.join() === '최유나' && (await txt('.prow')).includes('빈자리 4명6,000원씩미정'), '금액·받음 그대로');

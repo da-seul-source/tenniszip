@@ -237,13 +237,14 @@
   .tr:has(.gc-chip:not([hidden])) .sync { display: none; }
   /* ── 공유 일정 ── */
   .stag { font-size: 11px; font-weight: 700; line-height: 16px; color: var(--tint-fg); background: var(--tint); border-radius: var(--r-pill); padding: 1px 8px; }
-  /* ── 일정 상세: 위쪽(색이 번지는 배경) · 참석자 · 정산 ── */
+  /* ── 일정 상세: 위쪽(아주 연한 테마 색) · 참석자 · 정산 ── */
   #dlg-view .sheet { position: relative; }
   #dlg-view .x { position: absolute; top: var(--s4); right: var(--s4); z-index: 2; background: rgba(255, 255, 255, .7); }
   #dlg-view .sh-body { padding-top: var(--s4); grid-auto-rows: max-content; overscroll-behavior: none; }
   /* 위쪽은 고정, 아래 내용만 스크롤된다 */
-  .v-hero { flex: none; padding: 20px; display: grid; gap: var(--s3); border-bottom: 1px solid var(--line);
+  .v-hero { position: relative; flex: none; padding: 20px; display: grid; gap: var(--s3);
     background: var(--tint); background: color-mix(in srgb, var(--tint) 50%, #fff); }  /* 캔볼 공 표시가 묻히지 않게 아주 연하게 */
+  .v-hero::after { content: ""; position: absolute; inset: auto 0 0; height: 1px; background: var(--line); transform: scaleY(.4); transform-origin: 0 100%; }  /* 1px 보다 가는 선 */
   .v-hero .v-nm { display: grid; gap: var(--s1); padding-right: 40px; }
   .v-hero h2 { margin: 0; font-size: 20px; font-weight: 700; letter-spacing: -.02em; line-height: 1.3; overflow-wrap: anywhere; }
   .v-hero .type { font-size: 12px; font-weight: 500; color: var(--tint-fg); }
@@ -252,13 +253,7 @@
   .v-when i { font-style: normal; color: var(--fg2); margin: 0 var(--s2); }
   .v-who { display: flex; flex-wrap: wrap; gap: 6px 20px; font-size: 12px; color: var(--fg2); }
   .v-who b { font-weight: 500; color: var(--fg); margin-left: 6px; overflow-wrap: anywhere; }
-  .v-st { font-size: 15px; font-weight: 700; }
-  .v-ppl { gap: var(--s3); }
-  .v-ppl .ln { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: var(--s2); align-items: start; }
-  .v-ppl .k { font-size: 12px; font-weight: 700; line-height: 20px; white-space: nowrap; color: var(--fg2); }
-  .v-ppl .k.f { color: #D2697A; }
-  .v-ppl .k.m { color: #5B7FBF; }
-  .v-ppl .k small { font-size: 11px; font-weight: 400; color: var(--fg2); margin-left: 3px; }
+  .v-ppl .ppl { padding: 0 var(--s1); row-gap: var(--s2); }
   .v-ppl .pp.add { position: relative; background: #fff; box-shadow: none; outline: 1px dashed #B9BFC8; outline-offset: -1px; color: var(--fg2); }
   .v-ppl .pp.add::after { content: ""; position: absolute; inset: -6px -3px; }  /* 칩은 작아도 누르는 자리는 넓게 */
   .sbox .prow.left .nm { font-weight: 400; color: var(--fg2); }
@@ -1205,17 +1200,11 @@ function renderDetail() {
   const kv = (k, list) => '<span>' + k + '<b>' + (list.length ? list.map(who).join(", ") : who("")) + '</b></span>';
   el("v-who").innerHTML = club ? kv("주최", [ev.host]) : kv("예약자", ev.hosts) + kv("캔볼", ev.balls);
 
-  // 참석자: 여 / 남 줄, 빈자리 수만큼 '+ 추가' (지난 일정은 빼고)
-  const gap = cap ? gaps(ev) : { nF: 0, nM: 0, rest: 0, left: 0 };
-  const chip = p => '<span class="pp">' + esc(D(ev, p.name)) + '</span>';
-  const plus = (g, n) => past ? "" : ('<button type="button" class="pp add" data-add="' + g + '" aria-label="' + (g === "F" ? "여자 " : g === "M" ? "남자 " : "") + '참석자 추가">+ 추가</button>').repeat(n);
-  const line = (g, name, c, max, open) => {
-    const list = ev.ins.filter(p => p.gender === g);
-    if (!list.length && !max && !open) return "";
-    return '<div class="ln"><span class="k ' + c + '">' + name + '<small>' + list.length + (max ? '/' + max : '') + '</small></span><div class="ppl">' + list.map(chip).join("") + plus(g, open) + '</div></div>';
-  };
-  const ppl = line("F", "여", "f", ev.capF, gap.nF) + line("M", "남", "m", ev.capM, gap.nM) + line("", "미정", "", 0, gap.rest) +
-    (!cap && !past ? '<div class="ppl">' + plus("", 1) + '</div>' : '');
+  // 참석자: 여자 → 남자 순 이름 칩, 뒤에 빈자리 수만큼 '+ 추가' (지난 일정은 빼고)
+  const gap = cap ? gaps(ev) : { nF: 0, nM: 0, rest: 1 };
+  const plus = (g, n) => ('<button type="button" class="pp add" data-add="' + g + '" aria-label="' + (g === "F" ? "여자 " : g === "M" ? "남자 " : "") + '참석자 추가">+ 추가' + gTag(g) + '</button>').repeat(n);
+  const ppl = sortFM(ev.ins).map(p => '<span class="pp">' + esc(D(ev, p.name)) + gTag(p.gender) + '</span>').join("") +
+    (past ? "" : plus("F", gap.nF) + plus("M", gap.nM) + plus("", gap.rest));
 
   // 정산: 박스 하나 (맨 위 1인 금액, 계산식, 사람별 금액 + 받음)
   const s = settleOf(ev.courtFee, ev.ballPrice, ev.balls, ev.names, club ? ev.entryFee : 0, ev.hosts, seatsOf(ev));
@@ -1255,12 +1244,12 @@ function renderDetail() {
   }
 
   el("v-body").innerHTML =
-    '<div class="v-sec v-ppl"><div class="v-lh"><span class="v-st">참석자</span>' +
+    '<div class="v-sec v-ppl"><div class="v-lh"><span class="lbl">참석자</span>' +
       (past ? '' : '<button type="button" class="lnk lk" data-link><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1"/><path d="M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1"/></svg>참여 링크 보내기</button>') + '</div>' +
-      (ppl || '<span class="hint">아직 없어요.</span>') + '</div>' +
-    '<div class="v-sec"><div class="v-lh"><span class="v-st">정산</span>' +
+      (ppl ? '<div class="ppl">' + ppl + '</div>' : '<span class="hint">아직 없어요.</span>') + '</div>' +
+    '<div class="v-sec"><div class="v-lh"><span class="lbl">정산</span>' +
       (ev.mine && unpaid(ev).length ? '<button type="button" class="lnk" data-share="pay"><svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path fill=\"currentColor\" d=\"M12 3.5c-5 0-9 3.1-9 7 0 2.5 1.7 4.7 4.2 5.9l-1 3.6c-.1.3.3.6.6.4l4.3-2.9c.3 0 .6.1.9.1 5 0 9-3.1 9-7s-4-7.1-9-7.1z\"/></svg>정산 요청</button>' : '') + '</div>' + settle + '</div>' +
-    (ev.memo ? '<div class="v-sec"><span class="v-st">메모' + (ev.shared ? " (나만 보여요)" : "") + '</span><div class="v-memo">' + esc(ev.memo) + '</div></div>' : '') +
+    (ev.memo ? '<div class="v-sec"><span class="lbl">메모' + (ev.shared ? " (나만 보여요)" : "") + '</span><div class="v-memo">' + esc(ev.memo) + '</div></div>' : '') +
     '<button type="button" class="v-copy" data-copy>이 일정 복사해서 새로 만들기</button>';
 }
 /* ---------- 상세에서 참석자 추가: 이름 + 여/남, 여러 명 모아서 한 번에 저장 ---------- */
