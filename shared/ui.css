@@ -30,7 +30,7 @@
   @media (min-width: 600px) { .fab { right: calc(50% - 264px); } }
 
   .toast {
-    position: fixed; z-index: 30; left: 50%; transform: translateX(-50%); bottom: calc(88px + env(safe-area-inset-bottom, 0px));
+    position: fixed; z-index: 30; inset: auto auto calc(88px + env(safe-area-inset-bottom, 0px)) 50%; transform: translateX(-50%); margin: 0; border: 0;  /* 모달 위에 뜨게 popover 로 연다(ui.js): 브라우저 기본 모양은 지움 */
     max-width: calc(100% - 32px); background: var(--fg); color: #fff; font-size: 12px; padding: 8px 14px; border-radius: 999px;
   }
   .toast.warn { background: var(--sun); }

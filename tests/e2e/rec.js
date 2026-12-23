@@ -29,6 +29,17 @@ const EV = { date: '2026-12-27', start: '20:00', end: '22:00', place: '양재', 
   chk(/여 1명 구해요남 1명 구해요/.test(await txt('#rp-seats')) && (await txt('#rp-who')) === '내 친구 3명만 볼 수 있어요' && /1인 6,000원/.test(await txt('#rp-hero')), 'A: 쓰는 창 ' + await txt('#rp-hero'));
   await p.click('#rp-go'); await W(1500);
   chk((await txt('#toast')) === '게시판에 올렸어요', 'A: 한 줄 안내');
+  // 토스트는 열려 있는 모달보다 위에. 토스트가 뜬 뒤에 모달이 열려도 위에
+  // (모달 밑의 것은 눌리지 않아서 elementFromPoint 로는 모른다 → 찍어서 토스트 왼쪽 안쪽 색을 본다)
+  const top = async () => {
+    const r = await p.evaluate(() => { document.querySelectorAll('dialog[open] .sheet').forEach(x => { x.style.minHeight = '88vh'; }); const r = document.getElementById('toast').getBoundingClientRect(); return { x: r.x + 8, y: r.y + r.height / 2, width: 2, height: 2 }; });
+    const b64 = (await p.screenshot({ clip: r })).toString('base64');
+    const c = await p.evaluate(async b => { const i = new Image(); i.src = 'data:image/png;base64,' + b; await i.decode(); const c = document.createElement('canvas').getContext('2d'); c.drawImage(i, 0, 0); return [...c.getImageData(0, 0, 1, 1).data].slice(0, 3); }, b64);
+    return c.join() === '31,35,41' || c.join();
+  };
+  if (process.env.SHOT) await shot('toast');
+  chk(await p.isVisible('#dlg-view') && (await top()) === true, '토스트가 모달 위에 ' + await top());
+  await p.click('[data-call]'); await W(200); chk((await top()) === true, '토스트 뒤에 열린 모달보다도 위에'); await W(2300); chk(await p.isHidden('#toast'), '토스트는 저절로 사라짐'); await p.click('#cl-x');
   let Z = await dump(), post = Z['posts/e1'];
   chk(Z['courts/e1'] && Z['courts/e1'].owner === 'u1' && !Z['users/u1/events/e1'] && Z['users/u1/notes/e1'].memo === '비밀 메모', 'A: 공유 일정으로 옮겨짐, 메모는 나만');
   chk(post.to.join() === 'u2,u3,u4' && post.scope === 'friends' && !/강태오|비밀/.test(JSON.stringify(post)) && post.people[1].n === '강○○', 'A: 친구만, 다른 사람 이름은 가림');

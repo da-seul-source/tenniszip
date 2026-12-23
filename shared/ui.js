@@ -7,14 +7,24 @@ export function esc(s) {
 export function el(id) { return document.getElementById(id); }
 
 /* 아래에 잠깐 뜨는 알림. warn 이면 빨간색, 조금 더 오래 */
-let toastTimer = null;
+let toastTimer = null, toastEye = null;
+/* 모달(dialog)은 z-index 와 상관없이 늘 맨 위에 그려진다. 토스트도 popover 로 같은 층에 올려야 모달 위에 보인다.
+   토스트가 떠 있는 동안 새 모달이 열리면 다시 그 위로 올린다 */
+function toastUp(t) {
+  if (!t.showPopover) return;   // 옛날 브라우저: 예전처럼 모달 밑에 뜬다
+  t.popover = "manual";
+  try { if (t.matches(":popover-open")) t.hidePopover(); t.showPopover(); } catch (e) {}
+}
 export function toast(msg, warn) {
   const t = el("toast");
   t.textContent = msg;
   t.className = "toast" + (warn ? " warn" : "");
   t.hidden = false;
+  toastUp(t);
+  if (!toastEye) toastEye = new MutationObserver(l => { if (l.some(m => m.target.tagName === "DIALOG" && m.target.open)) toastUp(t); });
+  toastEye.observe(document.body, { subtree: true, attributes: true, attributeFilter: ["open"] });
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => { t.hidden = true; }, warn ? 4000 : 2200);
+  toastTimer = setTimeout(() => { toastEye.disconnect(); try { t.hidePopover(); } catch (e) {} t.hidden = true; }, warn ? 4000 : 2200);
 }
 export function errText(e) { return (e && (e.message || String(e))) || "잠시 후 다시 시도하세요."; }
 
