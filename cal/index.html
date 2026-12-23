@@ -555,13 +555,13 @@
 </dialog>
 
 <!-- 소개 화면 -->
-<dialog id="dlg-intro" autofocus tabindex="-1" aria-labelledby="in-title">
+<dialog id="dlg-intro" aria-labelledby="in-title">
   <div class="sheet">
   <div class="sh-head">
     <h2 class="brand" id="in-title"><svg class="ball" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7.25" fill="#D5E36B"/><path d="M2.6 3.2C5.3 5 5.3 11 2.6 12.8M13.4 3.2C10.7 5 10.7 11 13.4 12.8" fill="none" stroke="#FFFFFF" stroke-width="1.3" stroke-linecap="round"/></svg>테니스 캘린더</h2>
     <button type="button" class="x" id="in-x" aria-label="닫기">✕</button>
   </div>
-  <div class="sh-body in-c" id="in-body">
+  <div class="sh-body in-c" id="in-body" tabindex="-1" style="outline: none">
     <header class="in-hero">
       <h1>코트 예약, 참석자, 정산을<br><em>한 곳에서</em></h1>
       <p>단톡방과 메모장 대신 캘린더 하나로 해요.</p>
@@ -2887,7 +2887,7 @@ function introSeen() { try { return localStorage.getItem("tc-intro") === "1"; } 
 function introHide() { try { localStorage.setItem("tc-intro", "1"); } catch (e) {} if (el("dlg-intro").open) el("dlg-intro").close(); }
 function introShow() {
   if (!isGuest() || JOIN || introSeen() || guideSeen() || PROFILE || store.device.count() || document.querySelector("dialog[open]")) return;
-  el("dlg-intro").showModal(); el("in-body").scrollTop = 0;
+  el("dlg-intro").showModal(); el("in-body").focus(); el("in-body").scrollTop = 0;   // 처음부터 ✕ 에 초점 테두리가 보이지 않게
 }
 el("dlg-intro").addEventListener("close", introHide);
 ["in-go", "in-x"].forEach(id => el(id).addEventListener("click", introHide));
