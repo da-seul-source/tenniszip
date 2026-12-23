@@ -260,14 +260,14 @@
   .v-who { display: flex; flex-wrap: wrap; gap: 6px 20px; font-size: 12px; color: var(--fg2); }
   .v-who b { font-weight: 500; color: var(--fg); margin-left: 6px; overflow-wrap: anywhere; }
   .v-st { font-size: 15px; font-weight: 700; }
-  .v-ppl { gap: 14px; }
+  .v-ppl { gap: var(--s3); }
   .v-ppl .ln { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: var(--s2); align-items: start; }
-  .v-ppl .k { font-size: 13px; font-weight: 700; line-height: 32px; white-space: nowrap; color: var(--fg2); }
+  .v-ppl .k { font-size: 12px; font-weight: 700; line-height: 20px; white-space: nowrap; color: var(--fg2); }
   .v-ppl .k.f { color: #D2697A; }
   .v-ppl .k.m { color: #5B7FBF; }
   .v-ppl .k small { font-size: 11px; font-weight: 400; color: var(--fg2); margin-left: 3px; }
-  .v-ppl .pp { min-height: 32px; padding: 0 var(--s3); font-size: 13px; font-weight: 500; display: inline-flex; align-items: center; }
-  .v-ppl .pp.add { background: #fff; border: 1px dashed #B9BFC8; box-shadow: none; color: var(--fg2); }
+  .v-ppl .pp.add { position: relative; background: #fff; box-shadow: none; outline: 1px dashed #B9BFC8; outline-offset: -1px; color: var(--fg2); }
+  .v-ppl .pp.add::after { content: ""; position: absolute; inset: -6px -3px; }  /* 칩은 작아도 누르는 자리는 넓게 */
   .sbox .prow.left .nm { font-weight: 400; color: var(--fg2); }
   .sbox .prow.left .tbd { text-align: center; font-size: 11px; color: var(--fg3); }
   .v-copy { justify-self: center; border: 0; background: none; padding: var(--s1); font-size: 12px; color: var(--fg2); text-decoration: underline; text-underline-offset: 3px; }
@@ -1445,7 +1445,7 @@ function bracketLink(ev) {
 el("v-edit").addEventListener("click", () => {
   const ev = findEvent(viewId);
   el("dlg-view").close();
-  if (ev) openForm(ev.date, ev);
+  if (ev) { openForm(ev.date, ev); BACK = ev.id; }
 });
 /* 복사: 코트·시간·비용은 그대로, 참석자·정산은 비우고 날짜는 다음 주 같은 요일(오늘 이후) */
 function copyDate(key) {
@@ -1808,6 +1808,7 @@ function ocrBase(it) {
 }
 async function startOcr(files) {
   if (!files.length) return;
+  BACK = null;
   if (el("dlg").open) el("dlg").close();
   OCR = []; OCR_RAW = ""; OCR_BUSY = true; OCR_OPEN = null; OCR_ERR = ""; OCR_FILES = files; renderOcr();
   if (!el("dlg-ocr").open) el("dlg-ocr").showModal();
@@ -1945,6 +1946,7 @@ document.querySelector("#dlg-view .sh-body").addEventListener("scroll", e => doc
 
 /* ---------- 등록·수정 폼 ---------- */
 let editingId = null;
+let BACK = null;   // 상세에서 '수정'으로 들어온 일정: 저장하거나 닫으면 그 상세 창으로 돌아간다 (지우거나 나가면 안 돌아감)
 let F = null;   // 폼 상태: { type, capF, capM, capAuto, people:[{id,name,gender,at}], g, hosts:[], other, owners:[], paid:[] }
 
 function formIns() { return ordered(F.people).map(p => p.name); }
@@ -2232,6 +2234,7 @@ el("f-tags").addEventListener("click", e => {
   renderKind();
 });
 document.addEventListener("click", e => { if (e.target.closest("[data-close]")) el("dlg").close(); });
+el("dlg").addEventListener("close", () => { const ev = BACK && findEvent(BACK); BACK = null; if (ev) openView(ev); });
 el("dlg").addEventListener("close", () => { if (OCR_BACK) { OCR_BACK = false; renderOcr(); el("dlg-ocr").showModal(); } });
 
 el("f-del").addEventListener("click", () => {
@@ -2239,7 +2242,7 @@ el("f-del").addEventListener("click", () => {
   if (!id) return;
   const b = el("f-del"), ev = findEvent(id);
   // 공유 일정 주최자: 다른 참석자가 있으면 넘기고 나갈지 / 모두에게서 지울지 고른다
-  if (ev && ev.shared && ev.isOwner && ev.members.length > 1) { el("dlg").close(); openOwn(ev); return; }
+  if (ev && ev.shared && ev.isOwner && ev.members.length > 1) { BACK = null; el("dlg").close(); openOwn(ev); return; }
   const label = ev && ev.shared && !ev.isOwner ? "이 일정에서 나가기" : "삭제";
   if (b.dataset.confirm !== "1") {        // 한 번 더 눌러야 지운다
     b.dataset.confirm = "1";
@@ -2248,6 +2251,7 @@ el("f-del").addEventListener("click", () => {
     return;
   }
   b.dataset.confirm = ""; b.textContent = label;
+  BACK = null;
   if (ev && ev.shared && !ev.isOwner) { el("dlg").close(); leaveShared(ev); return; }
   el("dlg").close();
   gcalWake();
@@ -2410,6 +2414,7 @@ function saveShared(old, pl) {
   selDate = pl.date; const d = parse(pl.date); view = { y: d.getFullYear(), m: d.getMonth() }; render();
   // 내가 나를 뺐으면(주최자 아님) = 이 일정에서 나가기
   if (gone.indexOf(me) >= 0 && !old.isOwner) {
+    BACK = null;
     delete data.memo;
     GONE.add(old.id);
     store.leaveCourt(old.id, data).then(() => toast("이 일정에서 나왔어요. 내 캘린더에서 사라졌어요.")).catch(err => toast("저장하지 못했어요. " + errText(err), true));

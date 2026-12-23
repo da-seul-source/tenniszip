@@ -48,11 +48,18 @@ let ok = 0, fail = 0; const t = (c, m) => { if (c) ok++; else { fail++; console.
   t(d.participants.length === 8 && d.participants.slice(5).map(x => x.name + x.gender).join() === '강태오M,이수아F,한지호F', '저장된 명단 ' + d.participants.map(x => x.name + x.gender));
   t(d.paid.join() === '최유나' && (await txt('.prow')).includes('빈자리 4명6,000원씩미정'), '금액·받음 그대로');
   t(/1인 6,000원/.test(await p.textContent('[data-id="a"]')), '목록 카드도 같은 금액');
+  // 수정 → 저장·닫기 하면 다시 상세로, 바뀐 내용이 보인다. 지우면 안 돌아온다
+  await p.click('#v-edit'); await W(); await p.fill('#f-court', '9번'); await p.click('#f-submit'); await W();
+  t(await p.isVisible('#dlg-view') && (await txt('#v-title'))[0] === '올림픽공원 9번', '저장하면 상세로 ' + await txt('#v-title'));
+  await p.click('#v-edit'); await W(); await p.fill('#f-court', '1번'); await p.click('#dlg [data-close]'); await W();
+  t(await p.isVisible('#dlg-view') && (await txt('#v-title'))[0] === '올림픽공원 9번', '닫으면 상세로, 안 바뀜');
   // 정원 없는 일정: 지금 인원으로 나누고 추가 버튼 하나
   await open('n');
   t((await txt('.pp.add')).length === 1 && (await txt('.prow')).join() === '최유나12,000원안 받음', '정원 없음 ' + await txt('.prow'));
   await p.click('#dlg-view .pp.add'); await p.fill('#pa-name', '이수아'); await p.click('#pa-save'); await W();
   t((await txt('.prow')).join() === '최유나8,000원안 받음,이수아8,000원안 받음', '정원 없음 추가 ' + await txt('.prow'));
+  await p.click('#v-edit'); await W(); await p.click('#f-del'); await p.click('#f-del'); await W();
+  t(!(await p.isVisible('#dlg-view')) && !(await p.$('[data-id="n"]')), '지우면 상세로 안 돌아감');
   // 공유 일정: 참석자도 추가할 수 있고 저장 이름 그대로
   await open('s');
   t((await txt('.prow')).join() === '박민준에게6,000원안 보냄', '공유: 내 몫 ' + await txt('.prow'));
