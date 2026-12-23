@@ -5,7 +5,7 @@
    - 공유 일정(courts/{id}): 참석자(members) 모두가 같이 보고 고치는 일정. 나만 보는 메모는 users/{uid}/notes/{id}
    나중에 서버(API)를 붙이면 이 파일 안쪽만 바꾸면 된다 */
 import { collection, doc, onSnapshot, setDoc, updateDoc, deleteDoc, writeBatch, getDocs, getDoc, getDocFromCache, query, where, increment, arrayUnion, arrayRemove, deleteField } from "https://www.gstatic.com/firebasejs/11.3.1/firebase-firestore.js";
-import { db } from "./firebase.js?v=f6d1bfec";
+import { db } from "./firebase.js?v=dac2343b";
 
 /* ── 이 기기 저장 ── */
 const LKEY = "tc-local", OKKEY = "tc-local-ok";
@@ -263,6 +263,41 @@ export function leaveCourt(id, extra, heir) {
 /* 주최자가 참석자 계정을 뺄 때 */
 export function dropMembers(uids) { const p = { members: arrayRemove(...uids) }; uids.forEach(u => { p["unames." + u] = deleteField(); }); return p; }
 
+/* ── 친구 (friends/{작은번호_큰번호}) ── { uids, by 보낸 사람, to 받은 사람, ok 친구가 됐는지, names, genders, at }
+   앱을 열 때는 '나에게 온 요청'만 지켜보고(읽는 수를 아끼려고), 전체 목록은 내 정보를 열 때 읽는다 */
+function pairRef(a, b) { return doc(db, "friends", a < b ? a + "_" + b : b + "_" + a); }
+const noRule = e => /permission/.test(e && e.code || "");
+export function watchRequests(cb) {
+  unsubs.push(onSnapshot(query(collection(db, "friends"), where("to", "==", ME_UID), where("ok", "==", false)), {},
+    snap => cb(snap.docs.map(d => d.data())), () => {}));   // 못 읽어도 일정 쓰는 데는 지장 없게 조용히
+}
+export async function listFriends() {
+  return (await getDocs(query(collection(db, "friends"), where("uids", "array-contains", ME_UID)))).docs.map(d => d.data());
+}
+function pairData(me, other, ok) {
+  return { uids: [me.uid, other.uid].sort(), by: me.uid, to: other.uid, ok: ok, at: Date.now(),
+    names: { [me.uid]: me.name, [other.uid]: other.name }, genders: { [me.uid]: me.gender || "", [other.uid]: other.gender || "" } };
+}
+/* me·other = { uid, name, gender } */
+export function askFriend(me, other) { return setDoc(pairRef(me.uid, other.uid), pairData(me, other, false)); }
+export function acceptFriend(me, uid) { return updateDoc(pairRef(me.uid, uid), { ok: true, at: Date.now(), ["names." + me.uid]: me.name, ["genders." + me.uid]: me.gender || "" }); }
+export function dropFriend(uid) { return deleteDoc(pairRef(ME_UID, uid)); }
+export async function getFriend(uid) { const s = await getDoc(pairRef(ME_UID, uid)); return s.exists() ? s.data() : null; }
+export function makeFriendInvite(code, me, exp) { return setDoc(doc(db, "friendInvites", code), { by: me.uid, from: me.name, gender: me.gender || "", exp: exp }); }
+export async function getFriendInvite(code) { const s = await getDoc(doc(db, "friendInvites", code)); return s.exists() ? s.data() : null; }
+/* 친구 링크로 바로 친구 되기. 이미 요청이 오갔으면 그 문서를 친구로 바꾼다 */
+export async function linkFriend(me, inv, code) {
+  const had = await getFriend(inv.by);
+  if (had && had.ok) return;
+  if (had && had.to === me.uid) return acceptFriend(me, inv.by);
+  if (had) return updateDoc(pairRef(me.uid, inv.by), { ok: true, at: Date.now(), code: code });
+  return setDoc(pairRef(me.uid, inv.by), Object.assign(pairData(me, { uid: inv.by, name: inv.from, gender: inv.gender }, true), { code: code }));
+}
+/* 내 이름·성별을 바꾸면 친구들 목록 속 내 이름도 */
+export async function renameFriends(me) {
+  for (const f of await listFriends()) await updateDoc(pairRef(f.uids[0], f.uids[1]), { ["names." + me.uid]: me.name, ["genders." + me.uid]: me.gender || "" });
+}
+
 function touchMonths(items) { return [...new Set(items.map(x => monthOf(x.data.date)))].filter(m => /^\d{4}-\d{2}$/.test(m)); }   // 다시 읽기는 번호가 바뀐 걸 보고 알아서
 /* 여러 개 한꺼번에 덮어쓰기 ([{ id, data }]). 서버는 400개씩 나눠 쓴다 */
 export async function putAll(items) {
@@ -306,5 +341,11 @@ export async function wipeUser(uid) {
   }
   const notes = await getDocs(collection(db, "users", uid, "notes"));
   for (const d of notes.docs) await deleteDoc(d.ref || doc(db, "users", uid, "notes", d.id));
+  try {
+    for (const w of [["friends", where("uids", "array-contains", uid)], ["friendInvites", where("by", "==", uid)]]) {
+      const c = await getDocs(query(collection(db, w[0]), w[1]));
+      for (const d of c.docs) await deleteDoc(doc(db, w[0], d.id));
+    }
+  } catch (e) { if (!noRule(e)) throw e; }
   await deleteDoc(doc(db, "users", uid));
 }

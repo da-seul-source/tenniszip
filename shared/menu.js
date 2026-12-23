@@ -5,7 +5,8 @@
    - slot: ☰ 버튼을 넣을 요소 (맨 끝에 붙는다)
    - me(): { name, email, photo } 또는 null(로그인 안 함)
    - onMe(): 이름 줄을 눌렀을 때 (내 설정)
-   - onGuide(): 사용법 (없으면 줄을 안 보인다) */
+   - onGuide(): 사용법 (없으면 줄을 안 보인다)
+   - news(): 내 정보에 새 소식(받은 친구 요청)이 있으면 true → 빨간 점. 바뀌면 돌려받은 mark() 를 부른다 */
 const I = (d, w = 2) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const IC = {
   ham: I('<path d="M4 7h16M4 12h16M4 17h16"/>', 2.2),
@@ -25,6 +26,8 @@ export const SERVICES = [
 const CSS = `
 .mn-btn,.mn-btn:hover{width:40px;height:40px;border:0;background:none;color:#1F2329;display:inline-flex;align-items:center;justify-content:center;padding:0;margin-right:-8px;flex:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .mn-btn svg{width:26px;height:26px}
+.mn-btn.new{position:relative}.mn-btn.new::after{content:'';position:absolute;top:7px;right:4px;width:8px;height:8px;border-radius:50%;background:#E5484D}
+.mn .mn-me b i{width:8px;height:8px;border-radius:50%;background:#E5484D;flex:none;margin-left:4px}
 .mn-dim{position:fixed;inset:0;z-index:1000;background:rgba(31,35,41,.35);opacity:0;transition:opacity .2s}
 .mn{position:fixed;top:0;right:0;bottom:0;width:72%;max-width:340px;z-index:1001;background:#fff;border-radius:20px 0 0 20px;
   padding:calc(env(safe-area-inset-top,0px) + 16px) 24px calc(env(safe-area-inset-bottom,0px) + 24px);box-sizing:border-box;
@@ -51,7 +54,7 @@ const CSS = `
 .mn .mn-foot svg{width:16px;height:16px}
 `;
 let styled = false;
-export function mountMenu({ cur, slot, me, onMe, onGuide }) {
+export function mountMenu({ cur, slot, me, onMe, onGuide, news }) {
   if (!styled) { const st = document.createElement("style"); st.textContent = CSS; document.head.appendChild(st); styled = true; }
   const btn = document.createElement("button");
   btn.type = "button"; btn.className = "mn-btn"; btn.id = "mnBtn"; btn.setAttribute("aria-label", "메뉴"); btn.innerHTML = IC.ham;
@@ -71,7 +74,7 @@ export function mountMenu({ cur, slot, me, onMe, onGuide }) {
     const u = me && me();
     dim = document.createElement("div"); dim.className = "mn-dim";
     box = document.createElement("nav"); box.className = "mn"; box.setAttribute("aria-label", "메뉴");
-    box.innerHTML = `<div class="mn-top"><button type="button" class="mn-me"><b><span>${u ? esc(u.name || "내 계정") + "님" : "내 설정"}</span>${IC.chev}</b><small>${u ? esc(u.email || "") : "로그인하지 않았어요"}</small></button><button type="button" class="mn-x" aria-label="닫기">${IC.x}</button></div>
+    box.innerHTML = `<div class="mn-top"><button type="button" class="mn-me"><b><span>${u ? esc(u.name || "내 계정") + "님" : "내 설정"}</span>${IC.chev}${news && news() ? '<i role="img" aria-label="새 친구 요청"></i>' : ""}</b><small>${u ? esc(u.email || "") : "로그인하지 않았어요"}</small></button><button type="button" class="mn-x" aria-label="닫기">${IC.x}</button></div>
 <div class="mn-sec"><div class="mn-lb">서비스</div>
 ${SERVICES.map(s => `<a href="${s.href}" class="${s.id === cur ? "on" : ""}"${s.id === cur ? ' aria-current="page"' : ""}><i>${s.emoji}</i>${s.name}</a>`).join("")}
 </div>
@@ -86,5 +89,6 @@ ${SERVICES.map(s => `<a href="${s.href}" class="${s.id === cur ? "on" : ""}"${s.
     requestAnimationFrame(() => requestAnimationFrame(() => { dim && dim.classList.add("on"); box && box.classList.add("on"); }));
   }
   btn.addEventListener("click", open);
-  return { open, close, btn };
+  const mark = () => btn.classList.toggle("new", !!(news && news()));
+  return { open, close, btn, mark };
 }

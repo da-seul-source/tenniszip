@@ -18,19 +18,19 @@
 <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/11.3.1/firebase-app.js">
 <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/11.3.1/firebase-auth.js">
 <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/11.3.1/firebase-firestore.js">
-<link rel="modulepreload" href="../shared/firebase.js?v=f6d1bfec">
-<link rel="modulepreload" href="../shared/store.js?v=f6d1bfec">
-<link rel="modulepreload" href="../shared/auth.js?v=f6d1bfec">
-<link rel="modulepreload" href="../shared/ui.js?v=f6d1bfec">
-<link rel="modulepreload" href="../shared/theme.js?v=f6d1bfec">
-<link rel="modulepreload" href="../shared/menu.js?v=f6d1bfec">
+<link rel="modulepreload" href="../shared/firebase.js?v=dac2343b">
+<link rel="modulepreload" href="../shared/store.js?v=dac2343b">
+<link rel="modulepreload" href="../shared/auth.js?v=dac2343b">
+<link rel="modulepreload" href="../shared/ui.js?v=dac2343b">
+<link rel="modulepreload" href="../shared/theme.js?v=dac2343b">
+<link rel="modulepreload" href="../shared/menu.js?v=dac2343b">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <!-- 폰트는 화면 그리기를 막지 않게 뒤에서 받는다 -->
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap" media="print" onload="this.media='all'">
 <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap"></noscript>
-<link rel="stylesheet" href="../shared/tokens.css?v=f6d1bfec">
-<link rel="stylesheet" href="../shared/ui.css?v=f6d1bfec">
+<link rel="stylesheet" href="../shared/tokens.css?v=dac2343b">
+<link rel="stylesheet" href="../shared/ui.css?v=dac2343b">
 <style>
   /* 캘린더에만 쓰는 모양. 공통은 /shared/tokens.css, /shared/ui.css */
 
@@ -262,12 +262,25 @@
   .v-ppl .pp.add::after { content: ""; position: absolute; inset: -6px -3px; }  /* 칩은 작아도 누르는 자리는 넓게 */
   .sbox .prow.left .nm { font-weight: 400; color: var(--fg2); }
   .sbox .prow.left .tbd { text-align: center; font-size: 11px; color: var(--fg3); }
-  /* 참석자 추가 창 */
+  /* 참석자 넣는 줄 (일정 등록·참석자 추가 창) */
   #dlg-ppl .fld { gap: var(--s3); }
-  #dlg-ppl .addrow .btn { height: auto; }  /* 이름 칸·여/남과 같은 높이 */
-  #dlg-ppl .addrow input:focus-visible { outline-offset: -2px; }  /* 테두리가 옆 칸에 붙지 않게 안쪽으로 */
-  #dlg-ppl .people { gap: var(--s2); margin: 0; }
-  #dlg-ppl .people:empty { display: none; }
+  .addrow .btn { height: auto; }  /* 이름 칸·여/남과 같은 높이 */
+  .addrow input:focus-visible { outline-offset: -2px; }  /* 테두리가 옆 칸에 붙지 않게 안쪽으로 */
+  .people { gap: var(--s2); margin: 0; }
+  .people:empty { display: none; }
+  /* ── 내 친구 ── */
+  .fr-sec { display: grid; gap: var(--s1); }
+  .fr-sec > .lbl b { font-weight: 700; color: var(--accent-text); }
+  .fr-row { display: flex; align-items: center; gap: var(--s2); padding: var(--s3) var(--s1); border-bottom: 1px solid var(--line); }
+  .fr-row:last-child { border-bottom: 0; }
+  .fr-row .who { flex: 1; min-width: 0; display: grid; gap: var(--s1); }
+  .fr-row .who b { font-size: 13px; font-weight: 500; overflow-wrap: anywhere; }
+  .fr-row .who small { font-size: 11px; color: var(--fg2); }
+  .fr-row .g { font-size: 11px; font-weight: 400; margin-left: var(--s1); }
+  .fr-row .g.f { color: #D2697A; }
+  .fr-row .g.m { color: #5B7FBF; }
+  .fr-row .btn { flex: none; height: 32px; padding: 0 var(--s3); font-size: 12px; }
+  .fr-row .tx { flex: none; border: 0; background: none; padding: var(--s2); font: inherit; font-size: 12px; color: var(--fg2); }
   .v-copy { justify-self: center; border: 0; background: none; padding: var(--s1); font-size: 12px; color: var(--fg2); text-decoration: underline; text-underline-offset: 3px; }
   .v-lh .lnk.lk svg { color: var(--tint-fg); background: var(--tint); padding: 3px; }
   /* ── 사진으로 넣기 (OCR) ── */
@@ -619,6 +632,24 @@
   </div>
 </dialog>
 
+<!-- 내 친구: 링크로 추가 · 받은 요청 · 추천 · 삭제 (내 정보에서 연다) -->
+<dialog id="dlg-fr" aria-labelledby="fr-title">
+  <div class="sheet">
+    <div class="sh-head"><h2 id="fr-title" tabindex="-1" autofocus style="outline: none">내 친구</h2><button type="button" class="x" id="fr-x" aria-label="닫기">✕</button></div>
+    <div class="sh-body">
+      <div class="fld">
+        <button type="button" class="btn primary wide" id="fr-link">친구 링크 보내기</button>
+        <small class="hint">카톡으로 보내고, 상대가 '친구 맺기'를 누르면 친구가 돼요.</small>
+      </div>
+      <div class="fr-sec" id="fr-in" hidden></div>
+      <div class="fr-sec" id="fr-rec" hidden></div>
+      <div class="fr-sec" id="fr-out" hidden></div>
+      <div class="fr-sec" id="fr-list"></div>
+      <p class="err" id="fr-err" hidden></p>
+    </div>
+  </div>
+</dialog>
+
 <!-- 참여 링크 보내기: 아직 아무도 안 들어온 일정이면 먼저 설명 -->
 <dialog id="dlg-link" aria-labelledby="ln-title">
   <div class="sheet">
@@ -682,7 +713,7 @@
 <dialog id="dlg-prof" aria-labelledby="p-title">
   <form class="sheet" id="prof-form" novalidate>
     <div class="sh-head">
-      <h2 id="p-title" tabindex="-1" autofocus style="outline: none">내 캘린더 설정</h2>
+      <h2 id="p-title" tabindex="-1" autofocus style="outline: none">내 정보</h2>
       <button type="button" class="x" id="p-x" aria-label="닫기">✕</button>
     </div>
     <div class="sh-body">
@@ -690,6 +721,7 @@
       <div class="ban ban-warn" id="p-guest" role="note" data-local-note hidden></div>
       <div class="fld"><label for="p-name">이름</label><input id="p-name" type="text" placeholder="정다슬" maxlength="20" autocomplete="off"><small class="hint">참석자 목록에서 '나'로 쓰이는 이름이에요. 다른 사람 캘린더와 똑같이 적어 주세요.</small></div>
       <div class="fld"><span class="lbl">성별</span><div class="gseg" id="p-gender" role="group" aria-label="성별" style="justify-self: start"><button type="button" data-pg="F" aria-pressed="true">여</button><button type="button" data-pg="M" aria-pressed="false">남</button></div></div>
+      <div class="fld" id="p-fr"><span class="lbl">친구</span><div class="gc-row"><span class="gc-t" id="fr-state"></span><button type="button" class="opt go" id="fr-open">내 친구 보기</button></div></div>
       <div class="fld" id="p-th"><span class="lbl">테마 색</span><div class="themes" id="p-themes"></div></div>
       <div class="fld" id="p-wk"><span class="lbl">달력 시작 요일</span><div class="gseg" id="p-week" role="group" aria-label="달력 시작 요일" style="justify-self: start"><button type="button" data-pw="0" aria-pressed="true">일요일</button><button type="button" data-pw="1" aria-pressed="false">월요일</button></div></div>
       <div class="fld" id="p-gc"><span class="lbl">구글 캘린더</span><div class="gc-row"><span class="gc-t" id="gc-state">일정을 내 구글 캘린더에 자동으로 넣어요.</span><button type="button" class="opt go" id="gc-btn">연결</button></div><div class="gc-row" id="gc-calrow" hidden><span class="gc-t">넣을 캘린더</span><select id="gc-cal" class="gc-sel" aria-label="넣을 구글 캘린더"></select></div><small class="hint" id="gc-hint">처음 연결할 때 '확인하지 않은 앱' 경고가 뜨면 고급 → 이동을 눌러 주세요. 앱에서 넣은 일정만 고치고 지워요.</small></div>
@@ -715,12 +747,12 @@ import {
   reauthenticateWithPopup, reauthenticateWithRedirect, deleteUser,
   onAuthStateChanged, signOut, setPersistence, browserLocalPersistence
 } from "https://www.gstatic.com/firebasejs/11.3.1/firebase-auth.js";
-import { auth, GCAL_SERVER } from "../shared/firebase.js?v=f6d1bfec";
-import { esc, el, toast, errText, mountLocalNotes } from "../shared/ui.js?v=f6d1bfec";
-import { THEMES, applyTheme } from "../shared/theme.js?v=f6d1bfec";
-import { mountMenu } from "../shared/menu.js?v=f6d1bfec";
-import * as store from "../shared/store.js?v=f6d1bfec";
-import { googleProvider, signInGoogle } from "../shared/auth.js?v=f6d1bfec";
+import { auth, GCAL_SERVER } from "../shared/firebase.js?v=dac2343b";
+import { esc, el, toast, errText, mountLocalNotes } from "../shared/ui.js?v=dac2343b";
+import { THEMES, applyTheme } from "../shared/theme.js?v=dac2343b";
+import { mountMenu } from "../shared/menu.js?v=dac2343b";
+import * as store from "../shared/store.js?v=dac2343b";
+import { googleProvider, signInGoogle } from "../shared/auth.js?v=dac2343b";
 
 
 /* 캘린더 주인 = 로그인한 사람. 설정에서 고른 이름·성별이 들어간다.
@@ -2487,15 +2519,16 @@ async function leaveAllShared() {
 }
 
 /* ── 링크로 들어온 사람: 미리보기 → 로그인 → (처음이면) 이름·성별 → 참여 확인 → (같은 이름이면) 나인지 확인 ── */
-let JOIN = null;   // { code, inv }
+let JOIN = null;   // { code, inv, fr: 친구 링크면 true }
 (function () {
   let c = "";
   try {
-    const q = new URLSearchParams(location.search).get("j");
+    const u = new URLSearchParams(location.search), q = u.get("j") || (u.get("f") ? "f." + u.get("f") : "");   // ?j= 참여 링크, ?f= 친구 링크
     c = q || sessionStorage.getItem("tc-join") || "";
     if (q) { sessionStorage.setItem("tc-join", q); history.replaceState(null, "", location.pathname.replace(/\/{2,}/g, "/")); }
   } catch (e) {}
-  if (/^[a-z0-9]{12,40}$/.test(c)) JOIN = { code: c, inv: null };
+  const m = /^(f\.)?([a-z0-9]{12,40})$/.exec(c);
+  if (m) JOIN = { code: m[2], inv: null, fr: !!m[1] };
 })();
 const GSVG = '<svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>';
 function land(html) { el("land-c").innerHTML = html; el("land").hidden = false; el("land").scrollTop = 0; }
@@ -2514,6 +2547,7 @@ function landMsg(t, sub) {
 }
 async function joinShow() {
   if (!JOIN) return;
+  if (JOIN.fr) return friendShow();
   land('<p class="from">불러오는 중…</p>');
   try { if (!JOIN.inv) JOIN.inv = await store.getInvite(JOIN.code); }
   catch (e) { return landMsg("링크를 열지 못했어요", "인터넷 연결을 확인하고 링크를 다시 눌러 주세요."); }
@@ -2537,13 +2571,14 @@ let JG = "";
 function landFirst() {
   JG = "";
   const nm = USER && USER.displayName ? USER.displayName.replace(/\s+/g, "") : "";
-  land(dots(2) + '<h1>처음 오셨네요!</h1><p class="from">참석자 목록에 보일 이름과 성별을 알려 주세요.</p>' +
+  land((JOIN.fr ? "" : dots(2)) + '<h1>처음 오셨네요!</h1><p class="from">참석자 목록에 보일 이름과 성별을 알려 주세요.</p>' +
     '<div class="fld"><label for="j-name">이름</label><input id="j-name" type="text" maxlength="20" autocomplete="off" value="' + esc(nm) + '"><small class="hint">구글 계정 이름을 넣어 뒀어요. 친구들이 아는 이름으로 바꿔도 돼요.</small></div>' +
     '<div class="fld"><span class="lbl">성별</span><div class="gseg" id="j-g" role="group" aria-label="성별" style="justify-self: start"><button type="button" data-jg="F" aria-pressed="false">여</button><button type="button" data-jg="M" aria-pressed="false">남</button></div></div>' +
     '<p class="err" id="j-err" hidden></p><button type="button" class="act" id="j-next">다음</button>' +
     '<p class="from s">다른 설정(정산 받는 방법·구글 캘린더 등)은 나중에 설정에서 해요.</p>');
 }
 function landConfirm() {
+  if (JOIN.fr) return friendShow();
   const inv = JOIN.inv;
   land(dots(3) + '<p class="from">' + esc(inv.from || "친구") + '님의 일정 · ' + invTitle(inv) + '</p><h1>이 일정에 참여할까요?</h1>' + invSummary(inv) +
     '<ul class="rules"><li><i>📅</i>내 캘린더에 이 일정이 들어가요</li><li><i>👥</i>참석자 모두 같이 보고 같이 고칠 수 있어요</li><li><i>💰</i>정산 금액이 참석자 모두에게 보여요</li></ul>' +
@@ -2666,6 +2701,7 @@ el("land").addEventListener("click", async e => {
     } catch (err) { b.disabled = false; jErr("저장하지 못했어요. " + errText(err)); }
     return;
   }
+  if (t.closest("#j-fr")) return friendGo(t.closest("#j-fr"));
   if (t.closest("#j-yes")) return joinGo(t.closest("#j-yes"));
   if (t.closest("#j-merge")) return mergeGo(t.closest("#j-merge"));
   if (t.closest("#j-keep")) return joinDone(JOIN.inv, "참여했어요. 내 캘린더에 들어갔어요.");
@@ -2675,6 +2711,109 @@ el("land").addEventListener("click", async e => {
     catch (err) { b.disabled = false; jErr("참여하지 못했어요. " + errText(err)); }
   }
 });
+
+/* ════════════ 친구 ════════════
+   friends/{두 사람 번호} 하나가 두 사람 사이. ok=false 면 요청 중.
+   추가: 친구 링크(24시간, 상대가 누르면 바로 친구) / 같이 친 사람에게 요청 → 상대가 수락 */
+let FRS = null;        // 내 친구·요청 전부 (내 정보를 열 때 읽는다)
+let FR_REQ = [];       // 나에게 온 요청 (켜 둔 동안 바로 온다)
+const FR_HOURS = 24;
+function meCard() { return { uid: USER.uid, name: ME, gender: ME_GENDER }; }
+function frOther(f) { const u = f.uids[0] === USER.uid ? f.uids[1] : f.uids[0]; return { uid: u, name: str(f.names && f.names[u]) || "친구", gender: f.genders && f.genders[u] || "" }; }
+function friendState() {
+  const n = FRS ? FRS.filter(f => f.ok).length : 0, r = FR_REQ.length;
+  el("fr-state").innerHTML = (!FRS ? "같이 치는 사람을 친구로 추가해요." : n ? n + "명" : "아직 없어요") + (r ? " · <b>새 요청 " + r + "</b>" : "");
+}
+async function loadFriends() {
+  const u = USER;
+  try { const l = await store.listFriends(); if (USER !== u) return; FRS = l; frErr(""); }
+  catch (e) { if (USER === u) frErr("친구 목록을 불러오지 못했어요. 잠시 후 다시 열어 주세요."); }
+  friendState(); renderFriends();
+}
+function frErr(m) { el("fr-err").textContent = m; el("fr-err").hidden = !m; }
+/* 추천: 공유 일정을 같이 한 사람 (많이 친 순서) */
+function friendRecs() {
+  const known = new Set((FRS || []).map(f => frOther(f).uid).concat(USER.uid, PROFILE && PROFILE.frHide || [])), m = new Map();
+  events.filter(e => e.shared).forEach(ev => ev.members.forEach(u => {
+    if (known.has(u)) return;
+    const p = ev.participants.find(x => x.uid === u), o = m.get(u) || { uid: u, name: "", gender: "", n: 0, last: "" };
+    if (isOver(ev)) o.n++;
+    if (!o.name || ev.date >= o.last) { o.name = str(ev.unames[u]) || D(ev, memberName(ev, u)); o.gender = p && p.gender || o.gender; o.last = ev.date; }
+    m.set(u, o);
+  }));
+  return [...m.values()].sort((a, b) => b.n - a.n || (a.last < b.last ? 1 : -1));
+}
+function playedText(u) {
+  const n = events.filter(e => e.shared && e.members.indexOf(u) >= 0 && isOver(e)).length;
+  return n ? n + "번 같이 쳤어요" : events.some(e => e.shared && e.members.indexOf(u) >= 0) ? "같은 일정에 있어요" : "";
+}
+function renderFriends() {
+  const row = (o, sub, btns) => '<div class="fr-row" data-u="' + esc(o.uid) + '"><div class="who"><b>' + esc(o.name) + (o.gender ? '<span class="g ' + (o.gender === "M" ? "m" : "f") + '">' + (o.gender === "M" ? "남" : "여") + '</span>' : '') + '</b>' + (sub ? '<small>' + sub + '</small>' : '') + '</div>' + btns + '</div>';
+  const tx = (k, t) => '<button type="button" class="tx" data-fk="' + k + '">' + t + '</button>';
+  const put = (id, title, rows, empty) => { el(id).hidden = !rows.length && !empty; el(id).innerHTML = '<span class="lbl">' + title + '</span>' + (rows.join("") || empty || ""); };
+  const all = (FRS || []).map(f => Object.assign({ f: f }, frOther(f))).sort((a, b) => a.name.localeCompare(b.name, "ko"));
+  const inn = all.filter(o => !o.f.ok && o.f.to === USER.uid), out = all.filter(o => !o.f.ok && o.f.by === USER.uid), ok = all.filter(o => o.f.ok);
+  put("fr-in", "받은 요청 <b>" + inn.length + "</b>", inn.map(o => row(o, playedText(o.uid), tx("no", "거절") + '<button type="button" class="btn primary" data-fk="yes">수락</button>')));
+  put("fr-rec", "추천 친구", FRS ? friendRecs().map(o => row(o, playedText(o.uid), tx("hide", "숨기기") + '<button type="button" class="btn" data-fk="ask">친구 요청</button>')) : []);
+  put("fr-out", "보낸 요청", out.map(o => row(o, "수락을 기다리고 있어요", tx("cancel", "취소"))));
+  put("fr-list", "내 친구" + (ok.length ? " " + ok.length + "명" : ""), ok.map(o => row(o, playedText(o.uid), tx("del", "삭제"))), '<small class="hint">' + (FRS ? "아직 친구가 없어요. 링크를 보내 보세요." : "불러오는 중…") + '</small>');
+}
+el("fr-open").addEventListener("click", () => { frErr(""); renderFriends(); el("dlg-fr").showModal(); if (!FRS) loadFriends(); });
+el("fr-x").addEventListener("click", () => el("dlg-fr").close());
+el("fr-link").addEventListener("click", () => {
+  const code = randCode(), exp = Date.now() + FR_HOURS * 3600e3;
+  store.makeFriendInvite(code, meCard(), exp).catch(err => toast("링크를 만들지 못했어요. " + errText(err), true));   // 공유 창은 누른 순간에 열어야 해서 기다리지 않는다
+  const url = location.origin + location.pathname.replace(/\/{2,}/g, "/") + "?f=" + code;
+  shareOut(["🎾 " + ME + "님이 테니스 친구 신청을 보냈어요!", "", "👇 아래 링크 눌러서 친구 맺어요!", url, "", "💡 링크는 " + FR_HOURS + "시간만 유효해요! (" + expText(exp) + " 만료)"].join("\n"));
+});
+el("dlg-fr").addEventListener("click", async e => {
+  const b = e.target.closest("[data-fk]"); if (!b) return;
+  const u = b.closest("[data-u]").dataset.u, k = b.dataset.fk;
+  const o = (FRS || []).map(frOther).concat(friendRecs()).find(x => x.uid === u); if (!o) return;
+  if (k === "del" && !confirm(o.name + "님을 친구에서 삭제할까요? 상대 목록에서도 빠져요.")) return;
+  b.disabled = true;
+  try {
+    if (k === "yes") await store.acceptFriend(meCard(), u);
+    else if (k === "ask") await store.askFriend(meCard(), o);
+    else if (k === "hide") { await store.updateProfile(USER.uid, { frHide: arrayUnion(u) }); PROFILE.frHide = (PROFILE.frHide || []).concat(u); }
+    else await store.dropFriend(u);
+    if (k === "yes") toast(o.name + "님과 친구가 됐어요.");
+    if (k === "ask") toast("친구 요청을 보냈어요.");
+    await loadFriends();
+  } catch (err) { b.disabled = false; frErr("처리하지 못했어요. " + errText(err)); }
+});
+/* 친구 링크로 들어온 사람: 로그인 → (처음이면) 이름·성별 → 친구 맺기 */
+async function friendShow() {
+  land('<p class="from">불러오는 중…</p>');
+  try { if (!JOIN.inv) JOIN.inv = await store.getFriendInvite(JOIN.code); }
+  catch (e) { return landMsg("링크를 열지 못했어요", "인터넷 연결을 확인하고 링크를 다시 눌러 주세요."); }
+  if (!JOIN) return;
+  const inv = JOIN.inv, from = inv ? esc(inv.from || "친구") : "";
+  if (!inv) return landMsg("링크를 찾지 못했어요", "주소가 잘렸거나 없어진 링크예요. 보낸 사람에게 다시 받아 주세요.");
+  if (USER && inv.by === USER.uid) return landMsg("내가 만든 친구 링크예요", "친구에게 보내면 친구가 이 화면에서 친구를 맺어요.");
+  if (USER && PROFILE) {
+    let f = null; try { f = await store.getFriend(inv.by); } catch (e) {}
+    if (!JOIN) return;
+    if (f && f.ok) return landMsg("이미 친구예요", from + "님은 내 친구 목록에 있어요.");
+  }
+  if (inv.exp < Date.now()) return landMsg("링크가 만료됐어요", "친구 링크는 " + FR_HOURS + "시간 동안만 열려요. 보낸 사람에게 새 링크를 받아 주세요.");
+  const head = '<h1>' + from + '님과<br>친구를 맺을까요?</h1><p class="from">친구끼리는 서로의 이름과 성별이 보여요.<br>내 일정은 보이지 않아요.</p>';
+  if (!USER) return land(head + '<button type="button" class="gbtn" id="j-login">' + GSVG + 'Google로 로그인하고 계속</button><p class="gate-msg" id="j-msg" role="status"></p><button type="button" class="lg-skip" data-jend>캘린더로 가기</button>');
+  if (!PROFILE) return landFirst();
+  land(head + '<p class="err" id="j-err" hidden></p><button type="button" class="act" id="j-fr">친구 맺기</button><button type="button" class="act sub" data-jend>안 할래요</button>');
+}
+async function friendGo(btn) {
+  const inv = JOIN.inv;
+  btn.disabled = true; btn.textContent = "친구 맺는 중…";
+  try {
+    await store.linkFriend(meCard(), inv, JOIN.code);
+    joinEnd();
+    toast((inv.from || "친구") + "님과 친구가 됐어요.");
+  } catch (e) {
+    btn.disabled = false; btn.textContent = "친구 맺기";
+    jErr(/permission/.test(e && e.code || "") ? "링크가 만료됐거나 쓸 수 없는 링크예요. 보낸 사람에게 새 링크를 받아 주세요." : "친구를 맺지 못했어요. " + errText(e));
+  }
+}
 
 /* 자정을 넘기거나 오래 켜 두었다가 돌아오면 '오늘'을 다시 맞춘다 */
 document.addEventListener("visibilitychange", () => { if (!document.hidden && document.body.classList.contains("ready")) render(); });
@@ -2765,12 +2904,14 @@ function openProfile(first) {
   // 로그인하고 처음 설정할 때, 이 기기에서 쓰던 설정이 있으면 그걸로 채워 준다
   const base = PROFILE || store.device.profile();
   P = { first: !!first, gender: base ? base.gender || "F" : "F", theme: base ? base.theme || "lime" : "lime", week: base && base.weekStart === 1 ? 1 : 0 };
-  el("p-title").textContent = first ? "처음 설정" : "내 캘린더 설정";
+  el("p-title").textContent = first ? "처음 설정" : "내 정보";
   el("p-x").hidden = first;
   el("p-logout").hidden = first || isGuest();
   el("p-del").hidden = first;
   el("p-del").textContent = isGuest() ? "이 기기 기록 모두 지우기" : "계정 탈퇴";
   el("p-gc").hidden = isGuest();
+  el("p-fr").hidden = first || isGuest();   // 친구는 로그인한 사람만
+  if (!el("p-fr").hidden) { friendState(); loadFriends(); }
   el("p-th").hidden = first;   // 처음엔 라임으로 시작, 테마는 나중에 설정에서
   el("p-wk").hidden = first;   // 처음엔 일–토로 시작
   el("p-save").textContent = first ? "시작하기" : "저장";
@@ -2891,7 +3032,7 @@ el("prof-form").addEventListener("submit", async e => {
   if (!name) return showErr("이름을 적어 주세요.");
   const btn = el("p-save"); btn.disabled = true;
   try {
-    const oldName = PROFILE ? PROFILE.name : "";
+    const oldName = PROFILE ? PROFILE.name : "", oldGender = PROFILE ? PROFILE.gender : "";
     const prof = { name: name, gender: P.gender, theme: P.theme, weekStart: P.week, ...readSetForm(), bank: "", toss: "", email: "", updatedAt: Date.now() };   // 이메일은 구글 로그인이 이미 갖고 있어서 따로 저장하지 않는다(예전에 저장한 것도 비운다)
     const gnew = !PROFILE && !isGuest() ? GNEW : null;
     if (!PROFILE) prof.createdAt = Date.now();
@@ -2907,6 +3048,7 @@ el("prof-form").addEventListener("submit", async e => {
       await store.putAll((await store.readAll()).map(x => ({ id: x.id, data: renameIn(x.data, oldName, name) })));
     }
     if (oldName && oldName !== name && !isGuest()) await renameShared(name).catch(err => toast("공유 일정 속 이름은 못 바꿨어요. " + errText(err), true));
+    if (!P.first && !isGuest() && (oldName !== name || oldGender !== P.gender)) await store.renameFriends(meCard()).catch(() => {});   // 친구 목록 속 내 이름
     el("dlg-prof").close();
     enterApp();
     if (gnew) gcalSoon();
@@ -3116,7 +3258,7 @@ function openGuide() {
 }
 el("btn-guide").addEventListener("click", openGuide);
 /* 오른쪽 위 ☰: 사용법·내 설정·다른 서비스 (사용법·설정 버튼은 숨겨 두고 메뉴로 옮김) */
-mountMenu({ cur: "cal", slot: document.querySelector(".top .tr"), me: () => USER ? { name: ME || USER.displayName, email: USER.email, photo: USER.photoURL } : null, onMe: () => openProfile(false) });
+const MENU = mountMenu({ cur: "cal", news: () => !!FR_REQ.length, slot: document.querySelector(".top .tr"), me: () => USER ? { name: ME || USER.displayName, email: USER.email, photo: USER.photoURL } : null, onMe: () => openProfile(false) });
 el("gd-ban-go").addEventListener("click", openGuide);
 el("gd-ban-x").addEventListener("click", guideMark);
 el("gd-x").addEventListener("click", () => el("dlg-guide").close());
@@ -3131,6 +3273,7 @@ onAuthStateChanged(auth, async user => {
   if (user && user.isAnonymous) { signOut(auth).catch(() => {}); return; }
   const was = !!USER;
   USER = user;
+  FRS = null; FR_REQ = []; MENU.mark();
   if (!user) {
     // 로그인 안 함(또는 로그아웃·탈퇴): 이 기기에 저장된 기록으로 쓴다
     store.unwatch(); store.forgetPast();
@@ -3150,6 +3293,7 @@ onAuthStateChanged(auth, async user => {
   let known = false, held = null, srv;
   store.watchCloud(user.uid, (docs, meta) => { if (known) onEvents(docs, meta); else held = [docs, meta]; },
     err => toast("일정을 불러오지 못했어요. " + errText(err), true), p => { if (known) freshProfile(p); else srv = p; });
+  store.watchRequests(l => { FR_REQ = l; MENU.mark(); friendState(); if (el("dlg-fr").open) loadFriends(); });
   let prof;
   try {
     prof = await store.loadProfile(user.uid);
