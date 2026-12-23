@@ -111,5 +111,41 @@ await env.withSecurityRulesDisabled(async c => { await setDoc(doc(c.firestore(),
 await t("C: 만료된 친구 링크 불가", assertFails(setDoc(doc(C, "friends/A_C"), pair("C", "A", { ok: true, code: "oldfroldfrold001" }))));
 await t("C: A 에게 요청", assertSucceeds(setDoc(doc(C, "friends/A_C"), pair("C", "A"))));
 await t("C: 요청 중에 A 의 링크를 누르면 친구", assertSucceeds(updateDoc(doc(C, "friends/A_C"), { ok: true, at: now + 2, code: "frfrfrfrfrfr0001" })));
+// 사람 구하기: A 가 글을 올리고, 친구 B 가 신청하고, 친구 아닌 C 는 못 한다
+const post = (by, x = {}) => ({ by, from: "김하늘", gender: "F", photo: "", to: ["B"], scope: "friends", at: now, date: "2026-12-27", ev: { date: "2026-12-27", place: "양재" }, left: { F: 1, M: 1, A: 0 }, got: 0, people: [{ u: "A", n: "김○○", g: "F" }], say: "편하게 칠 분", ...x });
+const ask = (cid, by, x = {}) => ({ cid, by, host: "A", from: "김하늘", name: "n" + by, gender: "M", photo: "", at: Date.now(), st: "wait", seen: false, date: "2026-12-27", ev: { place: "양재" }, ...x });
+await t("A: 글 없는 일정(남의 것)에 글 불가", assertFails(setDoc(doc(A, "posts/none1"), post("A"))));
+{ const b = writeBatch(A); b.set(doc(A, "courts/r1"), { ...ev, owner: "A", members: ["A"] }); b.set(doc(A, "posts/r1"), post("A", { to: ["B", "C"] })); await t("A: 공유 일정으로 바꾸면서 글 올리기", assertSucceeds(b.commit())); }
+await t("A: 전체 공개는 아직 불가", assertFails(updateDoc(doc(A, "posts/r1"), { scope: "all" })));
+await t("B: 남의 일정에 글 불가", assertFails(setDoc(doc(B, "posts/r1"), post("B"))));
+await t("B: 내게 온 글 목록", assertSucceeds(getDocs(query(collection(B, "posts"), where("to", "array-contains", "B")))));
+await t("B: 남에게 온 글 목록 불가", assertFails(getDocs(query(collection(B, "posts"), where("to", "array-contains", "C")))));
+await t("B: 글 전체 목록 불가", assertFails(getDocs(collection(B, "posts"))));
+await t("비로그인: 글 못 읽음", assertFails(getDoc(doc(N, "posts/r1"))));
+await t("B: 남의 글 고치기 불가", assertFails(updateDoc(doc(B, "posts/r1"), { say: "x" })));
+await t("A: 내 글 목록", assertSucceeds(getDocs(query(collection(A, "posts"), where("by", "==", "A")))));
+await t("A: 신청도 없는 사람을 일정에 넣기 불가", assertFails(updateDoc(doc(A, "courts/r1"), { members: arrayUnion("B") })));
+await deleteDoc(doc(C, "friends/A_C"));
+await t("C: 친구가 아니면 글을 알아도 신청 불가", assertFails(setDoc(doc(C, "asks/r1_C"), ask("r1", "C"))));
+await t("B: 수락된 상태로 신청 불가", assertFails(setDoc(doc(B, "asks/r1_B"), ask("r1", "B", { st: "yes" }))));
+await t("B: 남의 이름으로 신청 불가", assertFails(setDoc(doc(B, "asks/r1_C"), ask("r1", "C"))));
+await t("B: 신청 시각을 앞당기기 불가", assertFails(setDoc(doc(B, "asks/r1_B"), ask("r1", "B", { at: now - 3600e3 }))));
+await t("B: 신청", assertSucceeds(setDoc(doc(B, "asks/r1_B"), ask("r1", "B"))));
+await t("B: 내 신청을 내가 수락 불가", assertFails(updateDoc(doc(B, "asks/r1_B"), { st: "yes" })));
+await t("C: 남의 신청 못 읽음", assertFails(getDoc(doc(C, "asks/r1_B"))));
+await t("C: 남의 신청 목록 불가", assertFails(getDocs(query(collection(C, "asks"), where("host", "==", "A")))));
+await t("A: 받은 신청 목록", assertSucceeds(getDocs(query(collection(A, "asks"), where("host", "==", "A")))));
+await t("B: 내가 신청한 목록", assertSucceeds(getDocs(query(collection(B, "asks"), where("by", "==", "B")))));
+await t("A: 신청자 이름 바꾸기 불가", assertFails(updateDoc(doc(A, "asks/r1_B"), { name: "x" })));
+await t("A: 신청은 그대로 두고 일정에만 넣기 불가", assertFails(updateDoc(doc(A, "courts/r1"), { members: arrayUnion("B") })));
+{ const b = writeBatch(A); b.update(doc(A, "courts/r1"), { members: arrayUnion("B", "C") }); b.update(doc(A, "asks/r1_B"), { st: "yes" }); await t("A: 수락하면서 다른 사람 끼워 넣기 불가", assertFails(b.commit())); }
+{ const b = writeBatch(A); b.update(doc(A, "courts/r1"), { members: arrayUnion("B"), "unames.B": "박민준" }); b.update(doc(A, "asks/r1_B"), { st: "yes" }); await t("A: 수락하면 B 가 일정에 들어옴", assertSucceeds(b.commit())); }
+await t("B: 수락된 일정 읽기", assertSucceeds(getDoc(doc(B, "courts/r1"))));
+await t("B: 수락 소식 봤음", assertSucceeds(updateDoc(doc(B, "asks/r1_B"), { seen: true })));
+await t("B: 주최자가 아니면 글 못 올림", assertFails(setDoc(doc(B, "posts/r1"), post("B"))));
+await t("B: 신청 지우기", assertSucceeds(deleteDoc(doc(B, "asks/r1_B"))));
+await t("B: 남의 글 내리기 불가", assertFails(deleteDoc(doc(B, "posts/r1"))));
+await t("A: 글 내리기", assertSucceeds(deleteDoc(doc(A, "posts/r1"))));
+await t("B: 내려간 글에 신청 불가", assertFails(setDoc(doc(B, "asks/r1_B"), ask("r1", "B"))));
 console.log(`\n${pass} ok, ${fail} fail`);
 await env.cleanup(); process.exit(fail ? 1 : 0);

@@ -18,19 +18,19 @@
 <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/11.3.1/firebase-app.js">
 <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/11.3.1/firebase-auth.js">
 <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/11.3.1/firebase-firestore.js">
-<link rel="modulepreload" href="../shared/firebase.js?v=6af32c1b">
-<link rel="modulepreload" href="../shared/store.js?v=6af32c1b">
-<link rel="modulepreload" href="../shared/auth.js?v=6af32c1b">
-<link rel="modulepreload" href="../shared/ui.js?v=6af32c1b">
-<link rel="modulepreload" href="../shared/theme.js?v=6af32c1b">
-<link rel="modulepreload" href="../shared/menu.js?v=6af32c1b">
+<link rel="modulepreload" href="../shared/firebase.js?v=f00ee36f">
+<link rel="modulepreload" href="../shared/store.js?v=f00ee36f">
+<link rel="modulepreload" href="../shared/auth.js?v=f00ee36f">
+<link rel="modulepreload" href="../shared/ui.js?v=f00ee36f">
+<link rel="modulepreload" href="../shared/theme.js?v=f00ee36f">
+<link rel="modulepreload" href="../shared/menu.js?v=f00ee36f">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <!-- 폰트는 화면 그리기를 막지 않게 뒤에서 받는다 -->
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap" media="print" onload="this.media='all'">
 <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap"></noscript>
-<link rel="stylesheet" href="../shared/tokens.css?v=6af32c1b">
-<link rel="stylesheet" href="../shared/ui.css?v=6af32c1b">
+<link rel="stylesheet" href="../shared/tokens.css?v=f00ee36f">
+<link rel="stylesheet" href="../shared/ui.css?v=f00ee36f">
 <style>
   /* 캘린더에만 쓰는 모양. 공통은 /shared/tokens.css, /shared/ui.css */
 
@@ -238,9 +238,9 @@
   /* ── 공유 일정 ── */
   .stag { font-size: 11px; font-weight: 700; line-height: 16px; color: var(--tint-fg); background: var(--tint); border-radius: var(--r-pill); padding: 1px 8px; }
   /* ── 일정 상세: 위쪽(아주 연한 테마 색) · 참석자 · 정산 ── */
-  #dlg-view .sheet { position: relative; }
-  #dlg-view .x { position: absolute; top: var(--s4); right: var(--s4); z-index: 2; background: rgba(255, 255, 255, .7); }
-  #dlg-view .sh-body { padding-top: var(--s5); grid-auto-rows: max-content; overscroll-behavior: none; }
+  #dlg-view .sheet, #dlg-rv .sheet, #dlg-rp .sheet { position: relative; }
+  #dlg-view .x, #dlg-rv .x, #dlg-rp .x { position: absolute; top: var(--s4); right: var(--s4); z-index: 2; background: rgba(255, 255, 255, .7); }
+  #dlg-view .sh-body, #dlg-rv .sh-body, #dlg-rp .sh-body { padding-top: var(--s5); grid-auto-rows: max-content; overscroll-behavior: none; }
   /* 위쪽은 고정, 아래 내용만 스크롤된다 */
   .v-hero { position: relative; flex: none; padding: 20px; display: grid; gap: var(--s3);
     background: var(--tint); background: color-mix(in srgb, var(--tint) 50%, #fff); }  /* 캔볼 공 표시가 묻히지 않게 아주 연하게 */
@@ -336,6 +336,41 @@
   .f1-body .nm { display: grid; justify-items: center; gap: var(--s1); }
   .f1-body h2 { margin: 0; font-size: 20px; font-weight: 700; overflow-wrap: anywhere; }
   .v-copy { justify-self: center; border: 0; background: none; padding: var(--s1); font-size: 12px; color: var(--fg2); text-decoration: underline; text-underline-offset: 3px; }
+  /* ── 사람 구하기 ── */
+  body.rec #btn-guide, body.rec #btn-set, body.rec #gc-chip, body.rec #fab, body.rec #cal-seg, body.rec #gd-ban, body.rec #sh-ban, body.rec #rq-ban, body.rec #ok-ban, body:not(.rec) #rc-seg { display: none; }
+  .rc-n { display: inline-grid; place-items: center; min-width: 16px; height: 16px; margin-left: var(--s1); padding: 0 4px; border-radius: 999px; background: #E5484D; color: #fff; font-size: 10px; font-weight: 700; vertical-align: 1px; }
+  .rc-flt { flex-wrap: nowrap; overflow-x: auto; margin: 0 -20px; padding: 0 20px; scrollbar-width: none; }
+  .rc-flt::-webkit-scrollbar { display: none; }
+  .rc-flt .opt { flex: none; }
+  .rc-seats { display: flex; align-items: center; justify-content: space-between; gap: var(--s2); }
+  .rc-q { flex: none; display: inline-flex; align-items: center; gap: var(--s1); font-size: 12px; font-weight: 400; color: var(--fg2); font-variant-numeric: tabular-nums; }
+  .rc-q svg { width: 14px; height: 14px; }
+  .rc-q b { font-weight: 700; color: var(--tint-fg); }
+  .rc-say { font-size: 13px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .rc-by { display: flex; align-items: center; gap: var(--s2); font-size: 12px; color: var(--fg2); }
+  .rc-by .fa { width: 24px; height: 24px; }
+  .rc-st { font-size: 11px; font-weight: 500; line-height: 16px; padding: 2px 8px; border-radius: 999px; white-space: nowrap; background: var(--soft); color: var(--fg2); }
+  .rc-st.ok { background: var(--tint); color: var(--tint-fg); }
+  .rc-st.new { background: #E5484D; color: #fff; font-weight: 700; }
+  .rc-st.off { background: none; padding: 0; font-size: 12px; font-weight: 400; }
+  .rc-empty { display: grid; justify-items: center; gap: var(--s4); padding: 32px 16px; line-height: 1.6; }
+  .pp.rc-c { display: inline-flex; align-items: center; }
+  .pp.rc-c .fa { width: 16px; height: 16px; margin: 0 4px 0 -4px; }
+  .rc-aps { display: grid; gap: var(--s2); }
+  .rc-ap { display: flex; align-items: center; gap: var(--s2); padding: var(--s3); border-radius: 16px; background: var(--tint); }
+  .rc-ap.off { background: var(--soft); }
+  .rc-ap .fa { width: 40px; height: 40px; margin-right: var(--s1); }
+  .rc-ap .t { flex: 1; min-width: 0; display: grid; gap: var(--s1); }
+  .rc-ap .t time { margin-left: var(--s2); font-size: 11px; font-weight: 400; color: var(--fg2); white-space: nowrap; }
+  .rc-ap .btn { flex: none; height: 32px; padding: 0 12px; font-size: 12px; }
+  .rc-ap .btn.primary { padding: 0 16px; }
+  .rc-note { font-size: 12px; color: var(--fg2); padding-left: var(--s1); }
+  .rc-lock { display: inline-flex; align-items: center; gap: var(--s1); font-size: 12px; color: var(--fg2); }
+  .rc-lock svg { flex: none; width: 14px; height: 14px; }
+  .add-pick button:disabled { opacity: .5; }
+  .ec.wt { background: none; box-shadow: inset 0 0 0 1px var(--line2); color: var(--fg2); }
+  .ev.wt .court { color: var(--fg2); }
+
   .v-lh .lnk.lk svg { color: var(--tint-fg); background: var(--tint); padding: 3px; }
   /* ── 사진으로 넣기 (OCR) ── */
   .add-pick { display: grid; gap: var(--s2); }
@@ -424,7 +459,7 @@
 <div class="wrap">
   <div class="blk">
     <div class="top">
-      <h1 class="brand"><svg class="ball" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7.25" fill="#D5E36B"/><path d="M2.6 3.2C5.3 5 5.3 11 2.6 12.8M13.4 3.2C10.7 5 10.7 11 13.4 12.8" fill="none" stroke="#FFFFFF" stroke-width="1.3" stroke-linecap="round"/></svg>테니스 캘린더</h1>
+      <h1 class="brand"><svg class="ball" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7.25" fill="#D5E36B"/><path d="M2.6 3.2C5.3 5 5.3 11 2.6 12.8M13.4 3.2C10.7 5 10.7 11 13.4 12.8" fill="none" stroke="#FFFFFF" stroke-width="1.3" stroke-linecap="round"/></svg><span id="brand-t">테니스 캘린더</span></h1>
       <div class="tr">
       <span class="sync" id="sync" hidden>동기화 중…</span>
       <button type="button" class="gc-chip" id="gc-chip" hidden><svg class="gci" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4M16 3v4M3 10h18"/></svg>구글 연결 만료</button>
@@ -432,14 +467,20 @@
       <button type="button" class="gd-btn st-btn" id="btn-set" aria-label="캘린더 설정"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
       </div>
     </div>
-    <div class="seg" role="group" aria-label="보기">
+    <div class="seg" id="cal-seg" role="group" aria-label="보기">
       <button type="button" data-mode="cal" aria-pressed="true">달력</button>
       <button type="button" data-mode="list" aria-pressed="false">다가오는 일정</button>
       <button type="button" data-mode="pay" aria-pressed="false">정산<span class="badge" id="pay-badge" hidden></span></button>
     </div>
+    <div class="seg" id="rc-seg" role="group" aria-label="사람 구하기 보기">
+      <button type="button" data-rt="feed" aria-pressed="true">모집 글</button>
+      <button type="button" data-rt="my" aria-pressed="false">내 현황<span class="rc-n" id="rc-n" hidden></span></button>
+    </div>
     <div class="ban ban-tip" id="gd-ban" hidden><span class="ban-ic" aria-hidden="true">👋</span><div class="ban-t"><b>처음이세요?</b><small>1분이면 다 알 수 있어요</small></div><button type="button" class="go" id="gd-ban-go">사용법 보기</button><button type="button" class="bx" id="gd-ban-x" aria-label="안내 닫기">✕</button></div>
     <div class="ban ban-warn" id="lc-ban" role="note" data-local-note hidden></div>
     <div class="ban ban-tip" id="sh-ban" role="status" hidden><span class="ban-ic" aria-hidden="true">🔗</span><div class="ban-t"><b id="sh-ban-t"></b><small id="sh-ban-s"></small></div><button type="button" class="bx" id="sh-ban-x" aria-label="안내 닫기">✕</button></div>
+    <div class="ban ban-tip" id="rq-ban" role="status" hidden><span class="ban-ic" aria-hidden="true">🙋</span><div class="ban-t"><b></b><small></small></div><button type="button" class="go">보기</button><button type="button" class="bx" aria-label="안내 닫기">✕</button></div>
+    <div class="ban ban-tip" id="ok-ban" role="status" hidden><span class="ban-ic" aria-hidden="true">🎾</span><div class="ban-t"><b></b><small></small></div><button type="button" class="go">보기</button><button type="button" class="bx" aria-label="안내 닫기">✕</button></div>
   </div>
   <div id="view" style="display: contents"></div>
 </div>
@@ -685,6 +726,43 @@
   </div>
 </dialog>
 
+<!-- 사람 부르기: 모집 글 / 참여 링크 -->
+<dialog id="dlg-call" aria-labelledby="cl-title">
+  <div class="sheet">
+    <div class="sh-head"><h2 id="cl-title" tabindex="-1" autofocus style="outline: none">사람 부르기</h2><button type="button" class="x" id="cl-x" aria-label="닫기">✕</button></div>
+    <div class="sh-body">
+      <div class="add-pick">
+        <button type="button" id="cl-post"><span class="ic" aria-hidden="true" style="font-size: 20px">🙋</span><span class="t"><b id="cl-post-t"></b><small id="cl-post-s"></small></span><span class="go" aria-hidden="true">›</span></button>
+        <button type="button" id="cl-link"><span class="ic" aria-hidden="true" style="font-size: 20px">🔗</span><span class="t"><b>링크 보내기</b><small>카톡으로 직접 초대</small></span><span class="go" aria-hidden="true">›</span></button>
+      </div>
+    </div>
+  </div>
+</dialog>
+
+<!-- 모집 게시글 쓰기·고치기 -->
+<dialog id="dlg-rp" aria-labelledby="rp-title">
+  <div class="sheet">
+    <button type="button" class="x" id="rp-x" aria-label="닫기">✕</button>
+    <div class="v-hero" id="rp-hero"></div>
+    <div class="sh-body">
+      <div class="fld"><span class="lbl">구하는 자리</span><div class="ppl" id="rp-seats"></div></div>
+      <div class="fld"><label for="rp-say">이런 분 구해요 (선택)</label><textarea id="rp-say" rows="3" maxlength="200" placeholder="예: 구력 2년 이상, 랠리 되는 분이면 좋아요"></textarea></div>
+      <p class="err" id="rp-err" hidden></p>
+    </div>
+    <div class="sh-foot"><span class="rc-lock"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><span id="rp-who"></span></span><span class="sp"></span><button type="button" class="btn primary" id="rp-go">올리기</button></div>
+  </div>
+</dialog>
+
+<!-- 모집 글 보기 (친구 글: 신청하기 / 내 글: 신청 답하기) -->
+<dialog id="dlg-rv" aria-labelledby="rv-title">
+  <div class="sheet">
+    <button type="button" class="x" id="rv-x" aria-label="닫기">✕</button>
+    <div class="v-hero" id="rv-hero"></div>
+    <div class="sh-body" id="rv-body"></div>
+    <div class="sh-foot" id="rv-foot"></div>
+  </div>
+</dialog>
+
 <!-- 참여 링크 보내기: 아직 아무도 안 들어온 일정이면 먼저 설명 -->
 <dialog id="dlg-link" aria-labelledby="ln-title">
   <div class="sheet">
@@ -824,12 +902,12 @@ import {
   reauthenticateWithPopup, reauthenticateWithRedirect, deleteUser,
   onAuthStateChanged, signOut, setPersistence, browserLocalPersistence
 } from "https://www.gstatic.com/firebasejs/11.3.1/firebase-auth.js";
-import { auth, GCAL_SERVER } from "../shared/firebase.js?v=6af32c1b";
-import { esc, el, toast, errText, mountLocalNotes } from "../shared/ui.js?v=6af32c1b";
-import { THEMES, applyTheme } from "../shared/theme.js?v=6af32c1b";
-import { mountMenu } from "../shared/menu.js?v=6af32c1b";
-import * as store from "../shared/store.js?v=6af32c1b";
-import { googleProvider, signInGoogle } from "../shared/auth.js?v=6af32c1b";
+import { auth, GCAL_SERVER } from "../shared/firebase.js?v=f00ee36f";
+import { esc, el, toast, errText, mountLocalNotes } from "../shared/ui.js?v=f00ee36f";
+import { THEMES, applyTheme } from "../shared/theme.js?v=f00ee36f";
+import { mountMenu } from "../shared/menu.js?v=f00ee36f";
+import * as store from "../shared/store.js?v=f00ee36f";
+import { googleProvider, signInGoogle } from "../shared/auth.js?v=f00ee36f";
 
 
 /* 캘린더 주인 = 로그인한 사람. 설정에서 고른 이름·성별이 들어간다.
@@ -850,6 +928,8 @@ function onEvents(docs, meta) {
   render();
   if (meta.fromServer) newsShow();
   if (viewId) renderDetail();
+  recBans(); if (el("dlg-rv").open) renderRv();
+  recSoon();
   if (OPEN_NEXT && findEvent(OPEN_NEXT) && !document.querySelector("dialog[open]")) { const ev = findEvent(OPEN_NEXT); OPEN_NEXT = null; openView(ev); }
   if (!meta.local) gcalSoon();
 }
@@ -865,7 +945,7 @@ const KST = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Seoul", year: "nu
 const KHM = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Seoul", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
 let selDate = todayKey();
 let view = { y: +selDate.slice(0, 4), m: +selDate.slice(5, 7) - 1 };
-let mode = "cal";
+let mode = "cal";         // cal 달력 · list 다가오는 일정 · pay 정산 · rec 사람 구하기
 let showPast = false;
 let viewId = null;      // 열려 있는 상세 보기
 
@@ -1114,20 +1194,20 @@ function calendarHtml() {
     const d = new Date(start.getFullYear(), start.getMonth(), start.getDate() + i);
     const key = ymd(d), out = d.getMonth() !== view.m, w = d.getDay();
     const cls = "d" + (w === 0 ? " su" : w === 6 ? " sa" : "") + (out ? " out" : "") + (key === tk ? " today" : "") + (key === selDate ? " sel" : "");
-    const es = byDate(key);
-    let chips = es.slice(0, 2).map(ev =>
+    const es = withWaits(byDate(key), key);
+    let chips = es.slice(0, 2).map(ev => ev.wait ? '<span class="ec wt" data-wait="' + esc(ev.cid) + '"><span>(대기) ' + esc(hour(ev.start)) + '</span><span>' + esc(evTitle(ev)) + '</span></span>' :
       '<span class="ec' + (key < tk ? " past" : isShort(ev) ? " lack" : "") + '" data-ev="' + esc(ev.id) + '"><span>' + esc(hour(ev.start)) + '</span><span>' + esc(ev.place) + (ev.court ? ' ' + esc(ev.court) : '') + '</span></span>').join("");
     if (es.length > 2) chips += '<span class="more">+' + (es.length - 2) + '개</span>';
     g += '<button type="button" class="' + cls + '" data-day="' + key + '" aria-label="' + dateTitle(key) + (es.length ? ", 일정 " + es.length + "개" : "") + '"><span class="n">' + d.getDate() + '</span>' + chips + '</button>';
   }
-  const evs = byDate(selDate), lab = rel(selDate, false);
+  const evs = withWaits(byDate(selDate), selDate), lab = rel(selDate, false);
   return '<div class="blk"><div class="mrow"><h2 class="month">' + (view.m + 1) + '월<small>' + view.y + '</small></h2>' +
       '<button type="button" class="nav" data-nav="-1" aria-label="이전 달">‹</button>' +
       '<button type="button" class="nav" data-nav="0">오늘</button>' +
       '<button type="button" class="nav" data-nav="1" aria-label="다음 달">›</button></div>' +
     '<div class="cal"><div class="grid">' + g + '</div></div></div>' +
     '<section class="group' + (selDate < tk ? " past" : "") + '"><div class="gh"><h3>' + dateTitle(selDate) + '</h3>' + (lab ? '<em>' + lab + '</em>' : '') + '</div>' +
-    '<div class="list">' + (evs.length ? evs.map(card).join("")
+    '<div class="list">' + (evs.length ? evs.map(anyCard).join("")
       : '<div class="empty">이 날은 일정이 없어요.<br>오른쪽 아래 일정 등록으로 추가하세요.</div>') + '</div></section>';
 }
 
@@ -1136,11 +1216,11 @@ function groupsHtml(list, past) {
   list.forEach(e => { if (keys.indexOf(e.date) < 0) keys.push(e.date); });
   return keys.map(k =>
     '<section class="group' + (past ? " past" : "") + '"><div class="gh"><h3>' + dateTitle(k) + '</h3><em>' + rel(k, true) + '</em></div>' +
-    '<div class="list">' + list.filter(e => e.date === k).map(card).join("") + '</div></section>').join("");
+    '<div class="list">' + list.filter(e => e.date === k).map(anyCard).join("") + '</div></section>').join("");
 }
 function listHtml() {
   const tk = todayKey();
-  const up = events.filter(e => e.date >= tk);
+  const up = withWaits(events.filter(e => e.date >= tk));
   const past = events.filter(e => e.date < tk).reverse();
   let h = up.length ? groupsHtml(up, false) : '<div class="empty">다가오는 일정이 없어요.<br>오른쪽 아래 일정 등록으로 추가하세요.</div>';
   if (past.length) {
@@ -1203,10 +1283,13 @@ function payCount() { const { gets, gives } = payLists(); return gets.length + g
 function dateShort(key) { const d = parse(key); return (d.getMonth() + 1) + "/" + d.getDate() + " (" + DOW[d.getDay()] + ")"; }
 
 function render() {
+  const rec = mode === "rec";
+  document.body.classList.toggle("rec", rec);
+  el("brand-t").textContent = rec ? "사람 구하기" : "테니스 캘린더";
   document.querySelectorAll(".seg [data-mode]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.mode === mode)));
   const pc = payCount(), badge = el("pay-badge");
   badge.hidden = !pc; badge.textContent = pc;
-  el("view").innerHTML = mode === "cal" ? calendarHtml() : mode === "pay" ? payHtml() : listHtml();
+  el("view").innerHTML = rec ? recHtml() : mode === "cal" ? calendarHtml() : mode === "pay" ? payHtml() : listHtml();
 }
 
 /* ---------- 화면 조작 ---------- */
@@ -1221,6 +1304,9 @@ document.querySelector(".seg").addEventListener("click", e => {
 
 el("view").addEventListener("click", e => {
   const t = e.target;
+  if (mode === "rec") return recClick(t);
+  const wt = t.closest("[data-wait]");
+  if (wt) return openPost(wt.dataset.wait);
   const navB = t.closest("[data-nav]");
   if (navB) {
     const n = +navB.dataset.nav;
@@ -1283,6 +1369,7 @@ el("view").addEventListener("keydown", e => {
     const ev = findEvent(e.target.dataset.id);
     if (ev) openView(ev);
   }
+  if ((e.key === "Enter" || e.key === " ") && e.target.matches("[data-post], [data-wait]")) { e.preventDefault(); e.target.click(); }
 });
 
 el("fab").addEventListener("click", () => startAdd());
@@ -1303,6 +1390,7 @@ function openView(ev) {
 }
 function renderDetail() {
   const ev = findEvent(viewId);
+  if (!ev && MOVING && MOVING === viewId) return;   // 내 일정 → 공유 일정으로 옮기는 사이 잠깐 안 보이는 것
   if (!ev) { if (el("dlg-view").open) { el("dlg-view").close(); toast("이 일정은 삭제됐어요.", true); } return; }
   const club = ev.kind === "club", past = ev.date < todayKey();
   el("v-title").textContent = (ev.place || "장소 미정") + (ev.court ? " " + ev.court : "");
@@ -1310,7 +1398,8 @@ function renderDetail() {
   el("v-tags").innerHTML = (club ? '<span class="club">' + esc(ev.clubTag || "행사") + '</span>' : '') +
     (ev.type && ev.type !== "교류전" ? '<span class="type">' + esc(ev.type) + '</span>' : '') +
     (ev.ball ? ballSvg("내가 캔볼 챙김") : '') +
-    (ev.shared && ev.members.length > 1 ? '<span class="stag">공유</span>' : '');
+    (ev.shared && ev.members.length > 1 ? '<span class="stag">공유</span>' : '') +
+    (!past && myPost(ev.id) && gaps(ev).left ? '<span class="stag">구하는 중</span>' : '');
 
   const who = n => n === ME ? "나" : esc(D(ev, n || "")) || '<span style="color: var(--fg3)">미정</span>';
   const cap = ev.capF + ev.capM;
@@ -1364,8 +1453,8 @@ function renderDetail() {
 
   el("v-body").innerHTML =
     '<div class="v-sec v-ppl"><div class="v-lh"><span class="lbl">참석자</span>' +
-      (past ? '' : '<button type="button" class="lnk lk" data-link><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1"/><path d="M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1"/></svg>참여 링크 보내기</button>') + '</div>' +
-      (ppl ? '<div class="ppl">' + ppl + '</div>' : '<span class="hint">아직 없어요.</span>') + '</div>' +
+      (past ? '' : ev.shared && !ev.isOwner ? '<button type="button" class="lnk lk" data-link><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1"/><path d="M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1"/></svg>참여 링크 보내기</button>' : '<button type="button" class="lnk" data-call>+ 사람 부르기</button>') + '</div>' +
+      (ppl ? '<div class="ppl">' + ppl + '</div>' : '<span class="hint">아직 없어요.</span>') + (past ? '' : askCards(ev)) + '</div>' +
     '<div class="v-sec"><div class="v-lh"><span class="lbl">정산</span>' +
       (ev.mine && unpaid(ev).length ? '<button type="button" class="lnk" data-share="pay"><svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path fill=\"currentColor\" d=\"M12 3.5c-5 0-9 3.1-9 7 0 2.5 1.7 4.7 4.2 5.9l-1 3.6c-.1.3.3.6.6.4l4.3-2.9c.3 0 .6.1.9.1 5 0 9-3.1 9-7s-4-7.1-9-7.1z\"/></svg>정산 요청</button>' : '') + '</div>' + settle + '</div>' +
     (ev.memo ? '<div class="v-sec"><span class="lbl">메모' + (ev.shared ? " (나만 보여요)" : "") + '</span><div class="v-memo">' + esc(ev.memo) + '</div></div>' : '') +
@@ -1510,6 +1599,9 @@ el("v-body").addEventListener("click", e => {
   const sh = e.target.closest("[data-share]");
   if (sh) { shareOut(shareText(ev, sh.dataset.share)); return; }
   if (e.target.closest("[data-link]")) { startLink(ev); return; }
+  if (e.target.closest("[data-call]")) { openCall(ev); return; }
+  const ap = e.target.closest("[data-ap]");
+  if (ap) { answerAsk(ev, ap); return; }
   const ad = e.target.closest("[data-add]");
   if (ad) { openAddPpl(ev, ad.dataset.add); return; }
   if (e.target.closest("[data-copy]")) { el("dlg-view").close(); openForm(copyDate(ev.date), ev, true); return; }
@@ -2360,6 +2452,7 @@ el("f-del").addEventListener("click", () => {
   if (ev && ev.shared && !ev.isOwner) { el("dlg").close(); leaveShared(ev); return; }
   el("dlg").close();
   gcalWake();
+  if (ev) recDrop(ev);
   store.remove(id)
     .then(() => toast("일정을 지웠어요."))
     .catch(err => toast("삭제하지 못했어요. " + errText(err), true));
@@ -2421,6 +2514,8 @@ el("form").addEventListener("submit", e => {
    일정마다 '참여 링크 보내기' → 링크로 누가 들어오면 같이 보고 고치는 공유 일정이 된다.
    데이터: courts/{id} (owner 주최자, members 참석자 계정, unames 계정별 저장된 이름, sent 보냈다는 표시)
    링크: invites/{코드} (3시간, 여러 명이 써도 됨, 미리보기용 요약을 같이 담는다) */
+let MOVING = null;             // 공유 일정으로 옮기는 중인 일정
+function moving(id, job) { MOVING = id; return job.finally(() => setTimeout(() => { if (MOVING === id) { MOVING = null; if (viewId === id) renderDetail(); } }, 500)); }
 let OPEN_NEXT = null;          // 이 일정이 목록에 들어오면 바로 열기
 const GONE = new Set();        // 내가 나가거나 지운 공유 일정 (빠졌어요 안내를 안 띄운다)
 const LINK_HOURS = 3;
@@ -2457,7 +2552,7 @@ function courtData(ev) {
 function sendLink(ev) {
   const code = randCode();
   const inv = { exp: Date.now() + LINK_HOURS * 3600e3, from: ME, p: previewOf(ev) };
-  const job = ev.shared ? store.makeInvite(code, ev.id, inv) : store.shareStart(ev.id, courtData(ev), ev.memo, code, inv);
+  const job = ev.shared ? store.makeInvite(code, ev.id, inv) : moving(ev.id, store.shareStart(ev.id, courtData(ev), ev.memo, code, inv));
   job.catch(err => toast("링크를 만들지 못했어요. " + errText(err), true));
   const url = location.origin + location.pathname.replace(/\/{2,}/g, "/") + "?j=" + code;
   shareOut(inviteText(ev, url, inv.exp));
@@ -2521,17 +2616,18 @@ function saveShared(old, pl) {
   if (gone.indexOf(me) >= 0 && !old.isOwner) {
     BACK = null;
     delete data.memo;
-    GONE.add(old.id);
+    GONE.add(old.id); recDrop(old);
     store.leaveCourt(old.id, data).then(() => toast("이 일정에서 나왔어요. 내 캘린더에서 사라졌어요.")).catch(err => toast("저장하지 못했어요. " + errText(err), true));
     return;
   }
   const others = gone.filter(u => u !== me);
+  GOT.filter(a => a.cid === old.id && others.indexOf(a.by) >= 0).forEach(a => store.dropAsk(a.cid, a.by).catch(() => {}));
   const cloud = others.length && old.isOwner ? Object.assign({}, data, { members: arrayRemove(...others) }) : data;
   store.patch(old.id, data, cloud).then(() => toast("일정을 저장했어요.")).catch(err => toast("저장하지 못했어요. " + errText(err), true));
 }
 /* 참석자가 이 일정에서 나가기: 내 참석자 칸을 빼고 members 에서도 빠진다 */
 function leaveShared(ev) {
-  GONE.add(ev.id);
+  GONE.add(ev.id); recDrop(ev);
   gcalWake();
   store.leaveCourt(ev.id, { participants: storedParts(ev, ev.participants.filter(p => p.uid !== USER.uid)) })
     .then(() => toast("이 일정에서 나왔어요. 내 캘린더에서 사라졌어요."))
@@ -2559,7 +2655,7 @@ el("ow-x").addEventListener("click", () => el("dlg-own").close());
 el("ow-pass-go").addEventListener("click", () => {
   const ev = OWN && findEvent(OWN.id); if (!ev || !OWN.heir) return;
   const heir = OWN.heir, nm = memberName(ev, heir);
-  el("dlg-own").close(); GONE.add(ev.id); gcalWake();
+  el("dlg-own").close(); GONE.add(ev.id); recDrop(ev); gcalWake();
   store.leaveCourt(ev.id, { participants: storedParts(ev, ev.participants.filter(p => p.uid !== USER.uid)) }, heir)
     .then(() => toast(nm + "님에게 주최자를 넘기고 나왔어요."))
     .catch(err => toast("넘기지 못했어요. " + errText(err), true));
@@ -2568,7 +2664,7 @@ el("ow-all-go").addEventListener("click", () => {
   const b = el("ow-all-go");
   if (b.dataset.confirm !== "1") { b.dataset.confirm = "1"; b.textContent = "정말 모두에게서 삭제"; return; }
   const ev = OWN && findEvent(OWN.id); if (!ev) return;
-  el("dlg-own").close(); GONE.add(ev.id); gcalWake();
+  el("dlg-own").close(); GONE.add(ev.id); recDrop(ev); gcalWake();
   store.remove(ev.id).then(() => toast("모두의 캘린더에서 지웠어요.")).catch(err => toast("삭제하지 못했어요. " + errText(err), true));
 });
 
@@ -2587,7 +2683,7 @@ function sharedNotices() {
     });
     events.filter(e => e.shared && e.isOwner && known[e.id]).forEach(ev => {
       const was = known[ev.id].m || [];
-      const fresh = ev.members.filter(u => u !== me && was.indexOf(u) < 0);
+      const fresh = ev.members.filter(u => u !== me && was.indexOf(u) < 0 && !GOT.some(a => a.cid === ev.id && a.by === u));   // 사람 구하기로 수락한 사람은 내가 이미 안다
       if (fresh.length) msgs.push([fresh.map(u => memberName(ev, u)).join(", ") + "님이 들어왔어요", was.length <= 1 ? "'" + evTitle(ev) + "' 일정이 공유 일정이 됐어요." : "'" + evTitle(ev) + "' 일정"]);
     });
   }
@@ -2606,7 +2702,7 @@ async function leaveAllShared() {
   for (const ev of events.filter(e => e.shared)) {
     const rest = storedParts(ev, ev.participants.filter(p => p.uid !== USER.uid));
     const others = ev.members.filter(u => u !== USER.uid);
-    GONE.add(ev.id);
+    GONE.add(ev.id); recDrop(ev);
     if (ev.isOwner && !others.length) await store.remove(ev.id);
     else await store.leaveCourt(ev.id, { participants: rest }, ev.isOwner ? others[0] : "");
   }
@@ -2625,6 +2721,7 @@ let JOIN = null;   // { code, inv, fr: 친구 링크면 true }
   if (m) JOIN = { code: m[2], inv: null, fr: !!m[1] };
 })();
 /* 대진표 ☰ 의 이름을 누르면 ?me=bracket 으로 온다 → 일정이 준비되면 내 정보를 연다 */
+if (!JOIN && (new URLSearchParams(location.search).get("go") === "rec" || history.state && history.state.rec)) { mode = "rec"; history.replaceState({ rec: 1 }, "", location.pathname); }
 if (!JOIN && new URLSearchParams(location.search).get("me") === "bracket") { AFTER = "me"; history.replaceState(null, "", location.pathname); }
 const GSVG = '<svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>';
 function land(html) { el("land-c").innerHTML = html; el("land").hidden = false; el("land").scrollTop = 0; }
@@ -2812,6 +2909,7 @@ el("land").addEventListener("click", async e => {
    friends/{두 사람 번호} 하나가 두 사람 사이. ok=false 면 요청 중.
    추가: 친구 링크(24시간, 상대가 누르면 바로 친구) / 같이 친 사람에게 요청 → 상대가 수락 */
 let FRS = null;        // 내 친구·요청 전부 (친구 탭을 열 때 읽는다)
+let FR_OLD = true;     // 친구가 바뀌었을 수 있어서 다시 읽어야 함
 let FR_REQ = [];       // 나에게 온 요청 (켜 둔 동안 바로 온다)
 let FR_NEW = [];       // 아직 못 본 새 친구 (내 요청이 수락됨, 누가 내 링크를 누름)
 let FR_DOT = new Set();   // 이번에 내 정보를 연 동안 빨간 점을 찍어 줄 새 친구
@@ -2822,13 +2920,14 @@ function frOther(f) { const u = f.uids[0] === USER.uid ? f.uids[1] : f.uids[0]; 
 /* 새 소식은 빨간 표시로만: ☰ → 이름 → 친구 탭 숫자. 친구 탭을 보면 '새 친구'는 본 걸로 친다(받은 요청은 답할 때까지 남음) */
 function friendNews() { return FR_REQ.length + FR_NEW.length; }
 function friendState() {
+  FR_OLD = true; if (MYP.length) recSoon();
   MENU.mark(); el("p-frn").textContent = friendNews(); el("p-frn").hidden = !friendNews();
   if (el("dlg-prof").open && !el("p-frs").hidden) { seeNews(); loadFriends(); }
 }
 function seeNews() { FR_NEW.forEach(f => { const u = frOther(f).uid; FR_DOT.add(u); store.seenFriendNews(u).catch(() => {}); }); }
 async function loadFriends() {
   const u = USER;
-  try { const l = await store.listFriends(); if (USER !== u) return; FRS = l; frErr(""); store.renameFriends(meCard(), l).catch(() => {}); }
+  try { const l = await store.listFriends(); if (USER !== u) return; FRS = l; FR_OLD = false; recSoon(); frErr(""); store.renameFriends(meCard(), l).catch(() => {}); }
   catch (e) { if (USER === u) frErr("친구 목록을 불러오지 못했어요. 잠시 후 다시 열어 주세요."); }
   renderFriends();
 }
@@ -2955,6 +3054,374 @@ async function friendGo(btn) {
     jErr(/permission/.test(e && e.code || "") ? "링크가 만료됐거나 쓸 수 없는 링크예요. 보낸 사람에게 새 링크를 받아 주세요." : "친구를 맺지 못했어요. " + errText(e));
   }
 }
+
+/* ════════════ 사람 구하기 ════════════
+   내 일정의 빈자리를 내 친구들에게 알리는 모집 글(posts/{일정 id})과 신청(asks/{일정 id}_{신청한 사람}).
+   글의 내용(남은 자리·참석자·볼 수 있는 친구)은 올린 사람의 앱이 일정에 맞춰 고친다(recSync) */
+let MYP = [];          // 내가 올린 글
+let GOT = [];          // 내 글에 온 신청
+let MYA = [];          // 내가 한 신청
+let POSTS = null;      // 친구들이 올린 글 (사람 구하기를 처음 열 때부터)
+let recOn = false, recTab = "feed", recFlt = "all";
+let recTimer = 0, recBusy = false, recStop = false;
+const REC_FEW = 5;     // 글이 이만큼 이하면 필터 줄을 숨긴다
+const IC_MAN = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="8" r="4.2"/><path d="M3.8 20.5c0-4.2 3.6-6.8 8.2-6.8s8.2 2.6 8.2 6.8z"/></svg>';
+function recReset() { MYP = []; GOT = []; MYA = []; POSTS = null; recOn = false; recStop = false; recTab = "feed"; recFlt = "all"; clearTimeout(recTimer); recBans(); if (el("dlg-rv").open) el("dlg-rv").close(); }
+function myPost(id) { return MYP.find(p => p.id === id) || null; }
+function myAsk(id) { return MYA.find(a => a.cid === id) || null; }
+/* 답할 신청: 내 글이 살아 있고, 자리가 있어서 지금 수락할 수 있는 것 */
+function toAnswer() { return GOT.filter(a => a.st === "wait" && a.date >= todayKey() && myPost(a.cid) && findEvent(a.cid)); }
+/* 그 성별이 들어갈 자리가 있는지. x: { F, M, A } = 여·남·아무나 */
+function seatFor(x, g) { return g === "F" ? x.F + x.A > 0 : g === "M" ? x.M + x.A > 0 : x.F + x.M + x.A > 0; }
+function leftOf(ev) { const g = gaps(ev); return { F: g.nF, M: g.nM, A: g.rest }; }
+function seatSum(x) { return x ? x.F + x.M + x.A : 0; }
+function seatChips(x) {
+  const one = (g, t, n) => n ? '<span class="pp open' + g + '">' + t + n + '명 구해요</span>' : "";
+  return one(" f", "여 ", x.F) + one(" m", "남 ", x.M) + one("", "", x.A);
+}
+/* 구한 사람 / 구하는 사람. 아직 아무도 없으면 비워 둔다 */
+function seatCount(p) { const all = p.got + seatSum(p.left); return p.got ? '<span class="rc-q" aria-label="' + all + '명 중 ' + p.got + '명 구함">' + IC_MAN + '<span><b>' + p.got + '</b>/' + all + '명</span></span>' : ""; }
+function recTime(x) { return esc(x.start || "--:--") + " – " + esc(x.end || "--:--"); }
+function dayText(key) { const d = parse(key); return (d.getMonth() + 1) + "월 " + d.getDate() + "일 (" + DOW[d.getDay()] + ")"; }
+const recSort = (a, b) => (a.ev.date + a.ev.start).localeCompare(b.ev.date + b.ev.start);
+
+/* ---------- 달력·목록에 섞는 '수락 대기' ---------- */
+function withWaits(list, day) {
+  const w = MYA.filter(a => a.st === "wait" && a.date >= todayKey() && (!day || a.ev.date === day) && !findEvent(a.cid)).map(a => Object.assign({ wait: true, cid: a.cid }, a.ev));
+  return w.length ? list.concat(w).sort((a, b) => (a.date + a.start).localeCompare(b.date + b.start)) : list;
+}
+function anyCard(x) {
+  if (!x.wait) return card(x);
+  return '<article class="ev wt" data-wait="' + esc(x.cid) + '" tabindex="0"><div class="hd"><div class="r1"><span class="court">' + esc(evTitle(x)) + '</span>' + (x.type ? '<span class="type">' + esc(x.type) + '</span>' : "") +
+    '<span class="stat"><span class="rc-st">수락 대기</span></span></div><div class="r2"><span class="time">' + recTime(x) + '</span>' + (x.per ? '<span class="money">1인 ' + won(x.per) + '</span>' : "") + '</div></div></article>';
+}
+
+/* ---------- 사람 구하기 화면 ---------- */
+/* ☰ 에서 고른 서비스가 이 페이지 안에 있으면 바로 바꾼다 */
+function goService(id) {
+  if (id !== "cal" && id !== "rec") return false;
+  if (id === "rec") { mode = "rec"; history.pushState({ rec: 1 }, ""); }
+  else { mode = "cal"; history.replaceState(null, ""); }
+  render(); window.scrollTo(0, 0);
+  return true;
+}
+/* 화면을 처음 열 때: 친구 글을 지켜보기 시작하고 친구 목록을 읽는다 */
+function recOpen() {
+  if (recOn || !USER || !PROFILE) return;
+  recOn = true;
+  store.watchPosts(l => { POSTS = l; recChanged(); });
+  recFriends().then(() => recChanged()).catch(() => {});
+}
+async function recFriends() {
+  if (FRS && !FR_OLD) return;
+  const u = USER, l = await store.listFriends();
+  if (USER === u) { FRS = l; FR_OLD = false; }
+}
+function okFriends() { return (FRS || []).filter(f => f.ok).map(frOther); }
+function recFeed() {
+  const fr = new Set(okFriends().map(o => o.uid));
+  return (POSTS || []).filter(p => fr.has(p.by) && !isOver(p.ev) && seatSum(p.left) && !findEvent(p.id)).sort(recSort);
+}
+const REC_FLT = {
+  all: ["전체", () => true, ""],
+  can: ["내가 갈 수 있는", p => seatFor(p.left, ME_GENDER) && !events.some(e => overlaps(e, p.ev)), "내가 갈 수 있는 글이 없어요."],
+  end: ["주말", p => parse(p.ev.date).getDay() % 6 === 0, "주말에 구하는 글이 없어요."],
+  day: ["평일", p => parse(p.ev.date).getDay() % 6 !== 0, "평일에 구하는 글이 없어요."]
+};
+function recEmpty(t, k, b) { return '<div class="empty rc-empty"><span>' + t + '</span>' + (b ? '<button type="button" class="btn" data-rk="' + k + '">' + b + '</button>' : "") + '</div>'; }
+function askTag(a, p) {
+  if (!a) return "";
+  return a.st === "yes" ? '<span class="rc-st ok">✓ 수락됐어요</span>' : a.st === "wait" && (!p || seatSum(p.left)) ? '<span class="rc-st">수락 대기</span>' : '<span class="rc-st off">이번엔 자리가 찼어요</span>';
+}
+function recHtml() {
+  el("rc-seg").querySelectorAll("[data-rt]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.rt === recTab)));
+  if (isGuest()) return recEmpty("로그인하면 친구가 올린 글을 보고<br>같이 칠 사람을 구할 수 있어요.", "login", "로그인하기");
+  recOpen();
+  return recTab === "my" ? recMine() : recPosts();
+}
+function recPosts() {
+  if (!POSTS && !FRS) return recEmpty("불러오는 중…");
+  const all = recFeed();
+  if (!all.length) return okFriends().length ? recEmpty("아직 친구가 올린 글이 없어요.") : recEmpty("아직 친구가 올린 글이 없어요.<br>친구를 맺으면 친구 글이 여기 보여요.", "invite", "친구 초대하기");
+  const many = all.length > REC_FEW, f = REC_FLT[many ? recFlt : "all"], l = all.filter(f[1]), days = [...new Set(l.map(p => p.ev.date))];
+  return (many ? '<div class="chips rc-flt" role="group" aria-label="골라 보기">' + Object.keys(REC_FLT).map(k => '<button type="button" class="opt" data-rf="' + k + '" aria-pressed="' + (k === recFlt) + '">' + REC_FLT[k][0] + '</button>').join("") + '</div>' : "") +
+    (l.length ? days.map(d => '<section class="group"><div class="gh"><h3>' + dateTitle(d) + '</h3><em>' + rel(d) + '</em></div><div class="list">' + l.filter(p => p.ev.date === d).map(postCard).join("") + '</div></section>').join("") : recEmpty(f[2]));
+}
+function postHead(x, st, when) {
+  return '<div class="hd"><div class="r1"><span class="court">' + esc(evTitle(x)) + '</span>' + (x.type ? '<span class="type">' + esc(x.type) + '</span>' : "") + '<span class="stat">' + st + '</span></div>' +
+    '<div class="r2"><span class="time">' + (when ? dateShort(x.date) + " · " : "") + recTime(x) + '</span>' + (!when && x.per ? '<span class="money">1인 ' + won(x.per) + '</span>' : "") + '</div></div>';
+}
+function postCard(p) {
+  const o = okFriends().find(f => f.uid === p.by) || { name: p.from, photo: gPhoto(p.photo) };
+  return '<article class="ev" data-post="' + esc(p.id) + '" tabindex="0">' + postHead(p.ev, askTag(myAsk(p.id), p)) +
+    '<div class="rc-seats"><div class="ppl">' + seatChips(p.left) + '</div>' + seatCount(p) + '</div>' +
+    (p.say ? '<div class="rc-say">' + esc(p.say) + '</div>' : "") + '<div class="rc-by">' + faceHTML(o) + esc(o.name) + '</div></article>';
+}
+function gotNames(id) { const ev = findEvent(id); return GOT.filter(a => a.cid === id && a.st === "yes" && ev && ev.shared && ev.members.indexOf(a.by) >= 0); }
+function recMine() {
+  const mine = MYP.filter(p => findEvent(p.id)).map(p => Object.assign({}, p, { ev: sumOf(findEvent(p.id)), left: leftOf(findEvent(p.id)) })).sort(recSort);
+  const asked = MYA.filter(a => a.date >= todayKey()).sort(recSort);
+  if (!mine.length && !asked.length) return recEmpty("아직 올린 글이 없어요.<br>캘린더에서 일정을 누르고<br>사람 부르기로 올릴 수 있어요.", "cal", "캘린더로 가기");
+  const sec = (t, l) => l.length ? '<section class="group"><div class="gh"><h3>' + t + '</h3><em>' + l.length + '</em></div><div class="list">' + l.join("") + '</div></section>' : "";
+  return sec("내가 올린 글", mine.map(p => {
+    const n = toAnswer().filter(a => a.cid === p.id).length, yes = gotNames(p.id);
+    const st = !seatSum(p.left) ? '<span class="rc-st ok">✓ 다 찼어요</span>' : n ? '<span class="rc-st new">신청 ' + n + '</span>' : yes.length ? "" : '<span class="rc-st">아직 신청 없음</span>';
+    return '<article class="ev" data-post="' + esc(p.id) + '" tabindex="0">' + postHead(p.ev, st, true) + '<div class="ppl">' + yes.map(a => '<span class="pp">✓ ' + esc(a.name) + gTag(a.gender) + '</span>').join("") + seatChips(p.left) + '</div></article>';
+  })) + sec("내가 신청한 글", asked.map(a => '<article class="ev" data-post="' + esc(a.cid) + '" tabindex="0">' + postHead(a.ev, askTag(a), true) + '</article>'));
+}
+el("rc-seg").addEventListener("click", e => { const b = e.target.closest("[data-rt]"); if (b) { recTab = b.dataset.rt; render(); window.scrollTo(0, 0); } });
+function recClick(t) {
+  const f = t.closest("[data-rf]"), k = t.closest("[data-rk]"), c = t.closest("[data-post]");
+  if (f) { recFlt = f.dataset.rf; const x = document.querySelector(".rc-flt").scrollLeft; render(); document.querySelector(".rc-flt").scrollLeft = x; }
+  else if (k) { if (k.dataset.rk === "login") askLogin(); else if (k.dataset.rk === "invite") friendLink(); else goService("cal"); }
+  else if (c) {
+    const a = myAsk(c.dataset.post), ev = findEvent(c.dataset.post);
+    if (a && a.st === "yes" && ev) openView(ev); else openPost(c.dataset.post);
+  }
+}
+
+/* ---------- 글 보기 ---------- */
+let RV = null;   // 열어 둔 글 { id, p }
+function heroHtml(id, x) {
+  return '<div class="v-nm"><div class="v-tags"><span class="type">🙋 사람 구하기</span></div><h2 id="' + id + '" tabindex="-1" autofocus style="outline: none">' + esc(evTitle(x)) + '</h2></div>' +
+    '<div class="v-when">' + dayText(x.date) + '<i>·</i>' + (x.start ? recTime(x) : "시간 미정") + '</div>' +
+    (x.type || x.per ? '<div class="v-who">' + (x.type ? '<span>' + esc(x.type) + '</span>' : "") + (x.per ? '<span>다 모이면<b>1인 ' + won(x.per) + '</b></span>' : "") + '</div>' : "");
+}
+async function openPost(id) {
+  let p = myPost(id) || (POSTS || []).find(x => x.id === id) || null;
+  if (!p && !(p = await store.getPost(id))) {
+    const a = myAsk(id);   // 글이 내려갔어도 내가 신청한 일정은 볼 수 있게
+    if (!a) return toast("내려간 글이에요.");
+    p = { id: id, by: a.host, from: a.from, ev: a.ev, date: a.date, say: "" };
+  }
+  if (!FRS) await recFriends().catch(() => {});
+  RV = { id: id, p: p };
+  renderRv();
+  el("dlg-rv").showModal(); el("rv-body").scrollTop = 0;
+}
+/* 참석자 칩: 내 친구면 사진과 이름, 아니면 테니스공과 '박○○' */
+function postPeople(p) {
+  const fr = new Map(okFriends().map(o => [o.uid, o])), x = p.left;
+  return p.people.map(q => { const o = q.u === USER.uid ? { name: ME, photo: gPhoto(USER.photoURL) } : fr.get(q.u) || { name: q.n, photo: "" }; return '<span class="pp rc-c">' + faceHTML(o) + esc(o.name) + gTag(q.g) + '</span>'; }).join("") +
+    '<span class="pp open f">여 빈자리</span>'.repeat(x.F) + '<span class="pp open m">남 빈자리</span>'.repeat(x.M) + '<span class="pp open">빈자리</span>'.repeat(x.A);
+}
+function renderRv() {
+  if (!RV) return;
+  const mine = myPost(RV.id), ev = findEvent(RV.id);
+  if (mine && ev) return renderMyRv(mine, ev);
+  if (RV.p.by === USER.uid) return el("dlg-rv").open && el("dlg-rv").close();   // 방금 내린 내 글
+  const p = RV.p = (POSTS || []).find(x => x.id === RV.id) || RV.p, a = myAsk(RV.id);
+  el("rv-hero").innerHTML = heroHtml("rv-title", p.ev);
+  el("rv-body").innerHTML = (p.people ? '<div class="fld v-ppl"><div class="v-lh"><span class="lbl">참석자</span>' + seatCount(p) + '</div><div class="ppl">' + postPeople(p) + '</div></div>' : "") +
+    (p.say ? '<div class="fld"><span class="lbl">이런 분 구해요</span><div class="rc-say" style="padding: 0 4px">' + esc(p.say) + '</div></div>' : "") +
+    (p.people ? "" : '<p class="hint" style="margin: 0">' + esc(p.from) + '님이 글을 내렸어요.</p>');
+  const note = (t, b) => '<span class="rc-note">' + t + '</span><span class="sp"></span>' + (b || "");
+  const left = p.left && seatSum(p.left), over = isOver(p.ev);
+  el("rv-foot").innerHTML = a && a.st === "yes" ? note("✓ 수락됐어요")
+    : a && a.st === "wait" && (left || !p.left) && !over ? note("수락을 기다리는 중이에요", '<button type="button" class="btn" data-rv="cancel">신청 취소</button>')
+    : a || !left || over ? note("이번엔 자리가 찼어요")
+    : ev ? note("이미 참석하는 일정이에요")
+    : !seatFor(p.left, ME_GENDER) ? note((ME_GENDER === "F" ? "남자" : "여자") + " 자리만 남았어요")
+    : note("수락되면 참석이 확정돼요", '<button type="button" class="btn primary" data-rv="ask">신청하기</button>');
+}
+function renderMyRv(p, ev) {
+  el("rv-hero").innerHTML = heroHtml("rv-title", sumOf(ev));
+  const cards = askCards(ev), n = openAsks(ev).length;
+  el("rv-body").innerHTML = (cards ? '<div class="fld"><span class="lbl">신청 ' + n + '</span>' + cards + '</div>' : "") +
+    '<div class="fld v-ppl"><div class="v-lh"><span class="lbl">참석자</span>' + seatCount({ got: gotNames(ev.id).length, left: leftOf(ev) }) + '</div><div class="ppl">' + sortFM(ev.ins).map(q => '<span class="pp">' + esc(D(ev, q.name)) + gTag(q.gender) + '</span>').join("") + openSlots(ev) + '</div></div>' +
+    (p.say ? '<div class="fld"><span class="lbl">이런 분 구해요</span><div class="rc-say" style="padding: 0 4px">' + esc(p.say) + '</div></div>' : "");
+  el("rv-foot").innerHTML = '<button type="button" class="btn danger" data-rv="down">글 내리기</button><span class="sp"></span><button type="button" class="btn" data-rv="edit">글 고치기</button>';
+}
+el("rv-x").addEventListener("click", () => el("dlg-rv").close());
+el("dlg-rv").addEventListener("click", e => { if (e.target === el("dlg-rv")) el("dlg-rv").close(); });
+el("dlg-rv").addEventListener("close", () => { RV = null; });
+el("rv-body").addEventListener("click", e => { const b = e.target.closest("[data-ap]"), ev = RV && findEvent(RV.id); if (b && ev) answerAsk(ev, b); });
+el("rv-foot").addEventListener("click", async e => {
+  const b = e.target.closest("[data-rv]"); if (!b || !RV) return;
+  const k = b.dataset.rv, id = RV.id, p = RV.p, ev = findEvent(id);
+  if (k === "edit") { el("dlg-rv").close(); return openWrite(ev); }
+  if (k === "down" && !confirm("모집 글을 내릴까요? 일정은 그대로 있어요.")) return;
+  b.disabled = true;
+  try {
+    if (k === "ask") { await store.askPost({ cid: id, by: USER.uid, host: p.by, from: p.from, name: ME, gender: ME_GENDER, photo: meCard().photo, at: Date.now(), st: "wait", seen: false, date: p.ev.date, ev: p.ev }); toast("신청했어요."); }
+    if (k === "cancel") { await store.dropAsk(id, USER.uid); toast("신청을 취소했어요."); if (el("dlg-rv").open && !p.people) el("dlg-rv").close(); }
+    if (k === "down") { await store.closePost(id, GOT.filter(a => a.cid === id)); if (el("dlg-rv").open) el("dlg-rv").close(); toast("글을 내렸어요."); }
+  } catch (err) { b.disabled = false; toast(/permission|not-found/.test(err && err.code || "") && k === "ask" ? "신청하지 못했어요. 글이 내려갔거나 바뀌었어요." : "처리하지 못했어요. " + errText(err), true); }
+});
+
+/* ---------- 신청에 답하기 (일정 창·내 글 창 같이 씀) ---------- */
+function openAsks(ev) { return myPost(ev.id) ? GOT.filter(a => a.cid === ev.id && (a.st === "wait" || a.st === "full") && !(ev.members || []).includes(a.by)).sort((a, b) => a.at - b.at) : []; }
+function askTime(t) {
+  const p = new Intl.DateTimeFormat("ko-KR", { timeZone: "Asia/Seoul", hour: "numeric", minute: "2-digit", hour12: true }).format(new Date(t)), k = KST.format(new Date(t));
+  return (k === todayKey() ? "" : +k.slice(5, 7) + "/" + +k.slice(8) + " ") + p;
+}
+function askCards(ev) {
+  const l = openAsks(ev), x = leftOf(ev);
+  return l.length ? '<div class="rc-aps">' + l.map(a => {
+    const can = seatFor(x, a.gender), o = { name: a.name, gender: a.gender, photo: gPhoto(a.photo) };
+    return '<div class="rc-ap' + (can ? "" : " off") + '" data-u="' + esc(a.by) + '">' + faceHTML(o) + '<div class="t"><span class="fr-nm">' + nameHTML(o) + '<time>' + askTime(a.at) + '</time></span><span class="fr-sub">같이 치고 싶어요</span></div>' +
+      (can ? '<button type="button" class="btn" data-ap="no">거절</button><button type="button" class="btn primary" data-ap="yes">수락</button>' : '<span class="fr-sub">대기</span>') + '</div>';
+  }).join("") + '</div>' : "";
+}
+async function answerAsk(ev, b) {
+  const a = GOT.find(x => x.cid === ev.id && x.by === b.closest("[data-u]").dataset.u); if (!a) return;
+  const yes = b.dataset.ap === "yes";
+  if (!yes && !confirm(a.name + "님 신청을 거절할까요?")) return;
+  if (yes && !seatFor(leftOf(ev), a.gender)) return toast("자리가 다 찼어요.", true);
+  b.closest(".rc-aps").querySelectorAll("button").forEach(x => { x.disabled = true; });
+  try {
+    if (yes) {
+      const names = ev.participants.map(p => ev.toS ? ev.toS(p.name) : p.name);
+      let nm = a.name, k = 2; while (names.indexOf(nm) >= 0) nm = a.name + " " + k++;
+      gcalWake();
+      await store.acceptAsk(a, { id: uid(), name: nm, gender: a.gender, at: Date.now(), uid: a.by });
+      toast(a.name + "님이 같이 쳐요.");
+    } else { await store.updateAsk(a.cid, a.by, { st: "no" }); toast("거절했어요."); }
+  } catch (err) {
+    toast(/not-found/.test(err && err.code || "") ? a.name + "님이 신청을 취소했어요." : "처리하지 못했어요. " + errText(err), true);
+  }
+  recChanged();
+}
+
+/* ---------- 사람 부르기 → 모집 게시글 쓰기 ---------- */
+let CALL = null;   // 사람을 부를 일정 id
+function openCall(ev) {
+  if (isGuest()) return askLogin();
+  if (!PROFILE) { AFTER = null; return openProfile(true); }
+  CALL = ev.id;
+  const has = myPost(ev.id), full = !has && !gaps(ev).left;
+  el("cl-post").disabled = full;
+  el("cl-post-t").textContent = has ? "올린 모집 게시글 보기" : "모집 게시글 올리기";
+  el("cl-post-s").textContent = !full ? "내 친구들만 볼 수 있어요" : ev.capF + ev.capM ? "빈자리가 없어요" : "수정에서 인원을 먼저 정해 주세요";
+  el("dlg-call").showModal();
+}
+el("cl-x").addEventListener("click", () => el("dlg-call").close());
+el("dlg-call").addEventListener("click", e => { if (e.target === el("dlg-call")) el("dlg-call").close(); });
+el("cl-link").addEventListener("click", () => { const ev = findEvent(CALL); el("dlg-call").close(); if (ev) startLink(ev); });
+el("cl-post").addEventListener("click", () => { const ev = findEvent(CALL); el("dlg-call").close(); if (ev) myPost(ev.id) ? openPost(ev.id) : openWrite(ev); });
+function openWrite(ev) {
+  if (!ev) return;
+  CALL = ev.id;
+  const p = myPost(ev.id);
+  el("rp-hero").innerHTML = heroHtml("rp-title", sumOf(ev));
+  el("rp-seats").innerHTML = seatChips(leftOf(ev)) || '<span class="hint">다 찼어요</span>';
+  el("rp-say").value = p ? p.say : "";
+  el("rp-go").textContent = p ? "저장" : "올리기"; el("rp-go").disabled = false;
+  el("rp-err").hidden = true;
+  const who = () => { const n = okFriends().length; el("rp-who").textContent = !FRS ? "내 친구들만 볼 수 있어요" : n ? "내 친구 " + n + "명만 볼 수 있어요" : "친구를 맺으면 친구가 볼 수 있어요"; };
+  who(); recFriends().then(who).catch(() => {});
+  el("dlg-rp").showModal();
+}
+el("rp-x").addEventListener("click", () => el("dlg-rp").close());
+el("rp-go").addEventListener("click", async () => {
+  const ev = findEvent(CALL), p = ev && myPost(ev.id), b = el("rp-go"), say = str(el("rp-say").value);
+  if (!ev) return el("dlg-rp").close();
+  b.disabled = true;
+  try {
+    if (p) await store.updatePost(ev.id, { say: say });
+    else {
+      await recFriends();
+      const old = GOT.filter(a => a.cid === ev.id && (a.st !== "yes" || !ev.members || ev.members.indexOf(a.by) < 0));
+      const job = store.addPost(ev.id, Object.assign(postOf(ev), { at: Date.now(), say: say }), ev.shared ? null : courtData(ev), ev.memo, old);
+      await (ev.shared ? job : moving(ev.id, job));
+    }
+    el("dlg-rp").close(); toast(p ? "고쳤어요" : "게시판에 올렸어요");
+  } catch (err) { b.disabled = false; el("rp-err").textContent = "올리지 못했어요. " + errText(err); el("rp-err").hidden = false; }
+});
+
+/* ---------- 글 내용을 일정에 맞추기 ---------- */
+function sumOf(ev) { return { date: ev.date, start: ev.start, end: ev.end, place: ev.place, court: ev.court, type: ev.type === "교류전" ? "" : ev.type, per: previewOf(ev).per }; }
+function maskName(n) { return n.slice(0, 1) + "○".repeat(Math.min(2, Math.max(1, n.length - 1))); }
+/* 글에는 참석자 이름을 가려서 넣는다. 친구는 보는 사람 쪽 친구 목록에서 이름을 찾아 보여 준다 */
+function postOf(ev) {
+  const me = meCard();
+  return { by: me.uid, from: me.name, gender: me.gender || "", photo: me.photo, scope: "friends", to: okFriends().map(o => o.uid).sort().slice(0, 500),
+    date: ev.date, ev: sumOf(ev), left: leftOf(ev), got: gotNames(ev.id).length,
+    people: sortFM(ev.ins).slice(0, 60).map(p => ({ u: p.name === ME ? me.uid : p.uid || "", n: maskName(D(ev, p.name)), g: p.gender })) };
+}
+function same(a, b) {
+  if (a === b) return true;
+  if (!a || !b || typeof a !== "object" || typeof b !== "object") return false;
+  const k = Object.keys(a); return k.length === Object.keys(b).length && k.every(x => same(a[x], b[x]));
+}
+function changedOf(now, was) { return Object.fromEntries(Object.keys(now).filter(k => !same(now[k], was[k])).map(k => [k, now[k]])); }
+function recSoon() { clearTimeout(recTimer); if (USER) recTimer = setTimeout(recSync, 700); }
+async function recSync() {
+  if (recBusy) return recSoon();
+  if (!USER || !PROFILE || !eventsFromServer || recStop || DELETING || !(MYP.length + GOT.length + MYA.length)) return;
+  const u = USER, t = todayKey(), jobs = [];
+  recBusy = true;
+  try {
+    if (MYP.length) await recFriends();
+    const me = meCard();
+    MYA.forEach(a => {
+      if (a.date < t) return jobs.push(store.dropAsk(a.cid, a.by));
+      const c = changedOf({ name: me.name, gender: me.gender || "", photo: me.photo }, a);
+      if (a.st !== "yes" && Object.keys(c).length) jobs.push(store.updateAsk(a.cid, a.by, c));
+    });
+    for (const p of MYP) {
+      const ev = findEvent(p.id), asks = GOT.filter(a => a.cid === p.id);
+      if (!ev) { const c = await store.getCourt(p.id); if (c && c.owner === u.uid) continue; }   // 옮기는 중이라 잠깐 안 보일 수 있다
+      if (USER !== u) return;
+      if (!ev || !ev.shared || !ev.isOwner || isOver(ev)) { if (!ev || ev.shared) jobs.push(store.closePost(p.id, asks)); continue; }
+      const now = postOf(ev), c = changedOf(now, p), x = now.left;
+      if (Object.keys(c).length) jobs.push(store.updatePost(p.id, c));
+      asks.filter(a => a.st !== "no" && a.date >= t).forEach(a => {
+        const st = a.st === "yes" || ev.members.indexOf(a.by) >= 0 ? "yes" : seatFor(x, a.gender) ? "wait" : "full";   // 그 성별 자리가 차면 대기, 다시 비면 되살아난다
+        const d = changedOf({ st: st, date: ev.date, ev: now.ev, from: me.name }, a);
+        if (Object.keys(d).length) jobs.push(store.updateAsk(a.cid, a.by, d));
+      });
+    }
+    GOT.filter(a => a.date < t && !myPost(a.cid)).forEach(a => jobs.push(store.dropAsk(a.cid, a.by)));
+    await Promise.all(jobs);
+  } catch (e) { if (/permission/.test(e && e.code || "")) recStop = true; }   // 규칙이 막으면 되풀이하지 않는다
+  finally { recBusy = false; }
+}
+/* 일정을 지우거나 나가거나 넘길 때: 글과 신청도 같이 정리 */
+function recDrop(ev) {
+  if (!USER) return;
+  if (myPost(ev.id)) store.closePost(ev.id, GOT.filter(a => a.cid === ev.id)).catch(() => {});
+  if (myAsk(ev.id)) store.dropAsk(ev.id, USER.uid).catch(() => {});
+}
+
+/* ---------- 새 신청·수락 알림 띠 (캘린더) ---------- */
+function askSeen(p) {
+  const key = "tc-ask-" + USER.uid; let m = {};
+  try { m = JSON.parse(localStorage.getItem(key) || "{}") || {}; } catch (e) {}
+  if (p) { Object.keys(m).forEach(k => { if (!GOT.some(a => a.cid === k)) delete m[k]; }); Object.assign(m, p); try { localStorage.setItem(key, JSON.stringify(m)); } catch (e) {} }
+  return m;
+}
+let BAN = {};   // 지금 띄운 띠가 가리키는 일정
+function recBans() {
+  const put = (id, cid, t) => {
+    const b = el(id); BAN[id] = cid; b.hidden = !cid; if (!cid) return;
+    const ev = findEvent(cid); b.querySelector("b").textContent = t; b.querySelector("small").textContent = dayText(ev.date) + " " + evTitle(ev);
+  };
+  if (!USER) { put("rq-ban"); put("ok-ban"); return; }
+  const seen = askSeen(), l = toAnswer().filter(a => a.at > (seen[a.cid] || 0)).sort((a, b) => b.at - a.at), one = l.filter(a => a.cid === l[0].cid);
+  put("rq-ban", l.length && l[0].cid, l.length && one[0].name + "님" + (one.length > 1 ? " 외 " + (one.length - 1) + "명이" : "이") + " 신청했어요");
+  const y = MYA.find(a => a.st === "yes" && !a.seen && a.date >= todayKey() && findEvent(a.cid));
+  put("ok-ban", y && y.cid, y && y.from + "님이 수락했어요");
+}
+[["rq-ban", id => askSeen({ [id]: Math.max(0, ...GOT.filter(a => a.cid === id).map(a => a.at)) })],
+ ["ok-ban", id => { const a = myAsk(id); if (a) a.seen = true; store.updateAsk(id, USER.uid, { seen: true }).catch(() => {}); }]].forEach(([k, done]) => el(k).addEventListener("click", e => {
+  const go = e.target.closest(".go"), id = BAN[k];
+  if (!id || !go && !e.target.closest(".bx")) return;
+  const ev = findEvent(id);
+  done(id); recBans();
+  if (go && ev) openView(ev);
+}));
+/* 글·신청이 바뀔 때마다 */
+function recChanged() {
+  const n = toAnswer().length;
+  el("rc-n").textContent = n; el("rc-n").hidden = !n;
+  MENU.mark(); recBans();
+  if (document.body.classList.contains("ready")) render();
+  if (viewId && el("dlg-view").open) renderDetail();
+  if (el("dlg-rv").open) renderRv();
+  recSoon();
+}
+
 
 /* 자정을 넘기거나 오래 켜 두었다가 돌아오면 '오늘'을 다시 맞춘다 */
 document.addEventListener("visibilitychange", () => { if (!document.hidden && document.body.classList.contains("ready")) render(); });
@@ -3123,6 +3590,7 @@ el("dlg-prof").addEventListener("close", () => {
   else if (history.state && history.state.me) history.back();
 });
 el("dlg-prof").addEventListener("cancel", e => { if (P && P.first) e.preventDefault(); else AFTER = null; });   // 처음 설정은 Esc 로 못 닫게
+addEventListener("popstate", () => { if (mode === "rec" && !(history.state && (history.state.rec || history.state.me))) { mode = "cal"; if (el("dlg-rv").open) el("dlg-rv").close(); render(); } });
 addEventListener("popstate", () => { const d = el("dlg-prof"); if (d.open && d.classList.contains("page")) { AFTER = null; d.close(); } });
 if (history.state && history.state.me) history.replaceState(null, "");   // 내 정보를 연 채로 새로고침한 경우
 el("p-logout").addEventListener("click", async () => {
@@ -3387,7 +3855,7 @@ const GUIDE = [
     ] },
   { k: "link", e: "👥", t: "친구와 같이 보기", s: "참여 링크로 같은 일정을 같이 보고 고치기",
     steps: [
-      ["참여 링크 보내기", "일정을 눌러 참석자 옆 " + K("참여 링크 보내기", "t") + " → 카톡방을 골라요. 링크는 <b>3시간 동안</b> 여러 명이 쓸 수 있어요."],
+      ["참여 링크 보내기", "일정을 눌러 참석자 옆 " + K("+ 사람 부르기", "t") + " → <b>링크 보내기</b> → 카톡방을 골라요. 링크는 <b>3시간 동안</b> 여러 명이 쓸 수 있어요."],
       ["친구는 링크만 누르면", "구글 로그인 → (처음이면 이름·성별) → " + K("참여하기", "a") + ". 친구 캘린더에도 같은 일정이 들어가요. 명단에 같은 이름이 이미 있으면 <b>'네, 저예요'</b>로 그 자리에 연결돼요."],
       ["같이 보고 같이 고쳐요", "누가 들어오면 일정에 " + K("공유") + " 표시가 붙어요. 들어온 사람 누구나 시간·장소·참석자를 고칠 수 있고, 모두에게 바로 반영돼요."],
       ["정산도 서로 보여요", "친구가 " + K("✓ 보냄", "t") + "을 누르면 내 쪽에 <b>보냈대요</b>가 떠요. 내가 " + K("✓ 받음", "t") + "을 누르면 친구 쪽엔 <b>받았대요</b>로 바뀌고, 그 뒤로는 친구가 보냄을 못 바꿔요."],
@@ -3434,7 +3902,7 @@ function openGuide() {
 }
 el("btn-guide").addEventListener("click", openGuide);
 /* 오른쪽 위 ☰: 내 정보·다른 서비스 */
-const MENU = mountMenu({ cur: "cal", news: () => !!friendNews(), slot: document.querySelector(".top .tr"), me: () => USER ? { name: ME || USER.displayName, email: USER.email, photo: USER.photoURL } : null, onMe: () => openProfile(false) });
+const MENU = mountMenu({ cur: () => mode === "rec" ? "rec" : "cal", badge: id => id === "rec" && toAnswer().length > 0, onGo: goService, news: () => !!friendNews(), slot: document.querySelector(".top .tr"), me: () => USER ? { name: ME || USER.displayName, email: USER.email, photo: USER.photoURL } : null, onMe: () => openProfile(false) });
 el("gd-ban-go").addEventListener("click", openGuide);
 el("gd-ban-x").addEventListener("click", guideMark);
 el("gd-x").addEventListener("click", () => el("dlg-guide").close());
@@ -3449,7 +3917,7 @@ onAuthStateChanged(auth, async user => {
   if (user && user.isAnonymous) { signOut(auth).catch(() => {}); return; }
   const was = !!USER;
   USER = user;
-  FRS = null; FR_REQ = []; FR_NEW = []; friendState();
+  FRS = null; FR_REQ = []; FR_NEW = []; recReset(); friendState();
   if (!user) {
     // 로그인 안 함(또는 로그아웃·탈퇴): 이 기기에 저장된 기록으로 쓴다
     store.unwatch(); store.forgetPast();
@@ -3471,6 +3939,9 @@ onAuthStateChanged(auth, async user => {
     err => toast("일정을 불러오지 못했어요. " + errText(err), true), p => { if (known) freshProfile(p); else srv = p; });
   store.watchRequests(l => { FR_REQ = l; friendState(); });
   store.watchFriendNews(l => { FR_NEW = l; friendState(); });
+  store.watchMyPosts(l => { MYP = l; recChanged(); });
+  store.watchGotAsks(l => { GOT = l; recChanged(); });
+  store.watchMyAsks(l => { MYA = l; recChanged(); });
   let prof;
   try {
     prof = await store.loadProfile(user.uid);

@@ -18,7 +18,7 @@ let ok = 0, bad = 0; const chk = (c, m) => { if (c) { ok++; console.log('ok  ', 
 
   await as('u1', true);
   await p.click('.seg [data-mode="list"]'); await p.click('[data-id="e1"] .court'); await W(300);
-  await p.click('#dlg-view [data-link]'); await p.click('#ln-go'); await W(600);
+  await p.click('#dlg-view [data-call]'); await p.click('#cl-link'); await p.click('#ln-go'); await W(600);
   const code = ((await p.evaluate(() => window.__shared))[0].match(/\?j=([a-z0-9]+)/) || [])[1];
   await as('u2', true, 'http://localhost:8765/cal/?j=' + code);
   await p.fill('#j-name', '이수아'); await p.click('[data-jg="F"]'); await p.click('#j-next'); await W(400);

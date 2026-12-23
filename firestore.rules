@@ -40,12 +40,23 @@ service cloud.firestore {
       // 처음 만들기: 만든 사람이 주최자이자 유일한 참석자
       allow create: if signedIn() && data().owner == me() && data().members == [me()] && okShape();
 
+      // 사람 구하기: 신청한 사람 한 명을 수락하면서 더한다 (같은 묶음에서 그 신청이 '수락'이 되어야 함)
+      function rcAsk(u) { return /databases/$(database)/documents/asks/$(cid + '_' + u); }
+      function rcAccepted(ms) {
+        return ms.hasAll(old().members) && ms.size() == old().members.size() + 1
+          && rcAdded(ms.removeAll(old().members)[0]);
+      }
+      function rcAdded(u) {
+        return get(rcAsk(u)).data.by == u && get(rcAsk(u)).data.host == me() && getAfter(rcAsk(u)).data.st == 'yes';
+      }
+
       // 참석자가 고치기: 주최자는 주최자만 넘길 수 있고, 참석자 목록은
-      // 그대로이거나 / 주최자가 사람을 빼거나 / 내가 나만 빼거나
+      // 그대로이거나 / 주최자가 사람을 빼거나 / 주최자가 신청을 수락하거나 / 내가 나만 빼거나
       allow update: if signedIn() && me() in old().members && okShape()
         && (data().owner == old().owner || old().owner == me())
         && (data().members == old().members
             || (old().owner == me() && old().members.hasAll(data().members))
+            || (old().owner == me() && rcAccepted(data().members))
             || data().members == old().members.removeAll([me()]));
 
       // 참여 링크로 들어오기: 아직 참석자가 아닌 사람이 유효한 링크 코드로 자기만 더한다
@@ -138,6 +149,59 @@ service cloud.firestore {
         && request.resource.data.exp <= request.time.toMillis() + 24 * 3600 * 1000 + 120000
         && request.resource.size() < 2 * 1024;
       allow delete: if signedIn() && resource.data.by == me();
+    }
+
+    // 사람 구하기 글: 일정 하나에 하나(id = 공유 일정 id). 올린 사람과 to 에 적힌 친구만 읽는다.
+    // people 에는 계정 번호와 가린 이름('박○○')만 있어서, 친구가 아닌 사람의 이름은 새지 않는다
+    match /posts/{cid} {
+      function pd() { return request.resource.data; }
+      function postShape() {
+        return pd().keys().hasOnly(['by', 'from', 'gender', 'photo', 'to', 'scope', 'at', 'date', 'ev', 'left', 'got', 'people', 'say'])
+          && pd().by == me() && pd().scope == 'friends'
+          && pd().from is string && pd().from.size() > 0 && pd().from.size() <= 40
+          && pd().gender in ['F', 'M', ''] && frPhoto(pd().photo)
+          && pd().to is list && pd().to.size() <= 500
+          && pd().at is int && pd().date is string && pd().ev is map && pd().left is map && pd().got is int
+          && pd().people is list && pd().people.size() <= 60
+          && pd().say is string && pd().say.size() <= 200
+          && request.resource.size() < 40 * 1024
+          && getAfter(/databases/$(database)/documents/courts/$(cid)).data.owner == me();
+      }
+      allow read: if signedIn() && (resource.data.by == me() || me() in resource.data.to);
+      allow create: if signedIn() && postShape();
+      allow update: if signedIn() && resource.data.by == me() && postShape();
+      allow delete: if signedIn() && resource.data.by == me();
+    }
+
+    // 사람 구하기 신청: id = 글id_신청한 사람. 신청한 사람(by)과 올린 사람(host)만 읽는다
+    // st: wait 기다림 · yes 수락 · full 그 성별 자리가 참(다시 비면 wait) · no 마감·거절
+    match /asks/{aid} {
+      function ad() { return request.resource.data; }
+      function ao() { return resource.data; }
+      function askDiff() { return ad().diff(ao()).affectedKeys(); }
+      function askShape() {
+        return ad().keys().hasOnly(['cid', 'by', 'host', 'from', 'name', 'gender', 'photo', 'at', 'st', 'seen', 'date', 'ev'])
+          && ad().name is string && ad().name.size() > 0 && ad().name.size() <= 40
+          && ad().from is string && ad().from.size() <= 40
+          && ad().gender in ['F', 'M', ''] && frPhoto(ad().photo)
+          && ad().at is int && ad().seen is bool && ad().date is string && ad().ev is map
+          && request.resource.size() < 4 * 1024;
+      }
+      function askPost() { return get(/databases/$(database)/documents/posts/$(ad().cid)).data; }
+      function pairId(a, b) { return a < b ? a + '_' + b : b + '_' + a; }
+      allow read: if signedIn() && (ao().by == me() || ao().host == me());
+      // 신청: 글이 보이는, 서로 수락한 친구만 자기 이름으로
+      allow create: if signedIn() && askShape() && ad().by == me() && aid == ad().cid + '_' + me()
+        && ad().st == 'wait' && ad().seen == false
+        && ad().at <= request.time.toMillis() + 120000 && ad().at >= request.time.toMillis() - 600000
+        && askPost().by == ad().host && ad().host != me() && me() in askPost().to
+        && get(/databases/$(database)/documents/friends/$(pairId(me(), ad().host))).data.ok == true;
+      // 올린 사람: 상태와 일정 요약만 / 신청한 사람: 수락 소식 봤음, 내 이름·성별·사진
+      allow update: if signedIn() && askShape()
+        && (ao().host == me() && askDiff().hasOnly(['st', 'date', 'ev', 'from']) && ad().st in ['wait', 'yes', 'full', 'no']
+            || ao().by == me() && askDiff().hasOnly(['seen', 'name', 'gender', 'photo']));
+      // 신청 취소 / 지난 글 정리
+      allow delete: if signedIn() && (ao().by == me() || ao().host == me());
     }
 
 

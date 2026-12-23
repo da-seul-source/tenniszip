@@ -18,9 +18,9 @@ let ok = 0, bad = 0; const chk = (c, m) => { if (c) { ok++; console.log('ok  ', 
   // ① A: 초대 링크 보내기
   await as('u1', true);
   await p.click('.seg [data-mode="list"]'); await p.click('[data-id="e1"] .court'); await W(300);
-  chk(await p.isVisible('#dlg-view [data-link]'), 'A: 참석자 줄에 초대 링크 보내기 버튼');
+  chk(await p.isVisible('#dlg-view [data-call]'), 'A: 참석자 줄에 사람 부르기 버튼');
   chk((await p.$$eval('#dlg-view .v-ppl .pp', e => e.map(x => x.textContent))).join() === '김하늘여,최유나여,박민준남,+ 추가남', 'A: 참석자 칩과 빈자리');
-  await p.click('#dlg-view [data-link]'); await W(200);
+  await p.click('#dlg-view [data-call]'); await p.click('#cl-link'); await W(200);
   chk(await p.isVisible('#dlg-link'), 'A: 처음엔 공유 일정 설명 창');
   await p.click('#ln-go'); await W(600);
   const text = (await p.evaluate(() => window.__shared))[0] || '';

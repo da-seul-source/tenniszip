@@ -1,6 +1,6 @@
 /* tenniszip 공통 로그인. 캘린더·대진표·허브가 같은 구글 계정 로그인을 쓴다 */
 import { GoogleAuthProvider, signInWithPopup, signInWithRedirect } from "https://www.gstatic.com/firebasejs/11.3.1/firebase-auth.js";
-import { auth } from "./firebase.js?v=6af32c1b";
+import { auth } from "./firebase.js?v=f00ee36f";
 
 /* 구글 로그인 설정. scopes: 추가 권한(구글 캘린더 등). 계정은 매번 고르게 한다 */
 export function googleProvider(scopes) {

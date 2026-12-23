@@ -5,7 +5,7 @@
    - 공유 일정(courts/{id}): 참석자(members) 모두가 같이 보고 고치는 일정. 나만 보는 메모는 users/{uid}/notes/{id}
    나중에 서버(API)를 붙이면 이 파일 안쪽만 바꾸면 된다 */
 import { collection, doc, onSnapshot, setDoc, updateDoc, deleteDoc, writeBatch, getDocs, getDoc, getDocFromCache, query, where, increment, arrayUnion, arrayRemove, deleteField } from "https://www.gstatic.com/firebasejs/11.3.1/firebase-firestore.js";
-import { db } from "./firebase.js?v=6af32c1b";
+import { db } from "./firebase.js?v=f00ee36f";
 
 /* ── 이 기기 저장 ── */
 const LKEY = "tc-local", OKKEY = "tc-local-ok";
@@ -308,6 +308,51 @@ export async function renameFriends(me, list) {
   }
 }
 
+/* ── 사람 구하기 ──
+   posts/{공유 일정 id}: 모집 글 { by, from, gender, photo, to 볼 수 있는 친구들, scope 'friends', at, date, ev 일정 요약, left 남은 자리 {F,M,A}, got 구한 사람 수, people 참석자(이름은 가려서), say }
+   asks/{글id_신청한 사람}: 신청 { cid, by, host, from, name, gender, photo, at, st, seen, date, ev }
+   규칙이 아직 안 켜졌거나 못 읽어도 일정 쓰는 데는 지장 없게 조용히 넘어간다 */
+function askRef(cid, uid) { return doc(db, "asks", cid + "_" + uid); }
+function postRef(cid) { return doc(db, "posts", cid); }
+function watchList(name, field, op, cb) {
+  unsubs.push(onSnapshot(query(collection(db, name), where(field, op, ME_UID)), {}, snap => cb(snap.docs.map(d => Object.assign(d.data(), { id: d.id }))), () => {}));
+}
+export function watchMyPosts(cb) { watchList("posts", "by", "==", cb); }
+export function watchGotAsks(cb) { watchList("asks", "host", "==", cb); }
+export function watchMyAsks(cb) { watchList("asks", "by", "==", cb); }
+/* 친구들이 올린 글 (사람 구하기 화면을 처음 열 때부터) */
+export function watchPosts(cb) { watchList("posts", "to", "array-contains", cb); }
+export async function getPost(cid) { try { const s = await getDoc(postRef(cid)); return s.exists() ? Object.assign(s.data(), { id: cid }) : null; } catch (e) { return null; } }
+/* 글 올리기. court: 아직 내 일정이면 공유 일정으로 옮길 값, old: 지난번 글에 남은 신청(지우고 새로 받는다) */
+export function addPost(id, post, court, memo, old) {
+  const b = writeBatch(db);
+  if (court) {
+    b.set(courtRef(id), Object.assign({}, court, { owner: ME_UID, members: [ME_UID] }));
+    b.delete(doc(col, id)); bump(b, touch([DATES.get(id), court.date]));
+    if (memo) b.set(noteRef(id), { memo: memo });
+  }
+  (old || []).forEach(a => b.delete(askRef(a.cid, a.by)));
+  b.set(postRef(id), post);
+  return b.commit();
+}
+export function updatePost(id, p) { return updateDoc(postRef(id), p); }
+/* 글 내리기: 답을 못 받은 신청은 마감으로 */
+export function closePost(id, asks) {
+  const b = writeBatch(db); b.delete(postRef(id));
+  (asks || []).filter(a => a.st !== "yes" && a.st !== "no").forEach(a => b.update(askRef(a.cid, a.by), { st: "no" }));
+  return b.commit();
+}
+export function askPost(a) { return setDoc(askRef(a.cid, ME_UID), a); }
+export function updateAsk(cid, uid, p) { return updateDoc(askRef(cid, uid), p); }
+export function dropAsk(cid, uid) { return deleteDoc(askRef(cid, uid)); }
+/* 신청 수락: 공유 일정에 그 친구를 넣고 신청을 '수락'으로 (한 묶음이라 신청이 취소됐으면 둘 다 안 된다) */
+export function acceptAsk(a, person) {
+  const b = writeBatch(db);
+  b.update(courtRef(a.cid), { members: arrayUnion(a.by), participants: arrayUnion(person), ["unames." + a.by]: person.name });
+  b.update(askRef(a.cid, a.by), { st: "yes", seen: false });
+  return b.commit();
+}
+
 function touchMonths(items) { return [...new Set(items.map(x => monthOf(x.data.date)))].filter(m => /^\d{4}-\d{2}$/.test(m)); }   // 다시 읽기는 번호가 바뀐 걸 보고 알아서
 /* 여러 개 한꺼번에 덮어쓰기 ([{ id, data }]). 서버는 400개씩 나눠 쓴다 */
 export async function putAll(items) {
@@ -352,7 +397,8 @@ export async function wipeUser(uid) {
   const notes = await getDocs(collection(db, "users", uid, "notes"));
   for (const d of notes.docs) await deleteDoc(d.ref || doc(db, "users", uid, "notes", d.id));
   try {
-    for (const w of [["friends", where("uids", "array-contains", uid)], ["friendInvites", where("by", "==", uid)]]) {
+    for (const w of [["friends", where("uids", "array-contains", uid)], ["friendInvites", where("by", "==", uid)],
+      ["asks", where("by", "==", uid)], ["asks", where("host", "==", uid)], ["posts", where("by", "==", uid)]]) {
       const c = await getDocs(query(collection(db, w[0]), w[1]));
       for (const d of c.docs) await deleteDoc(doc(db, w[0], d.id));
     }

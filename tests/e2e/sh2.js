@@ -18,7 +18,7 @@ let ok = 0, bad = 0; const chk = (c, m) => { if (c) { ok++; console.log('ok  ', 
 
   await as('u1', true);
   await p.click('.seg [data-mode="list"]'); await p.click('[data-id="e1"] .court'); await W(300);
-  await p.click('#dlg-view [data-link]'); await p.click('#ln-go'); await W(600);
+  await p.click('#dlg-view [data-call]'); await p.click('#cl-link'); await p.click('#ln-go'); await W(600);
   const code = ((await p.evaluate(() => window.__shared))[0].match(/\?j=([a-z0-9]+)/) || [])[1];
   // 동명이인 '아니요' → 박민준 2
   await as('u2', true, 'http://localhost:8765/cal/?j=' + code);
@@ -52,7 +52,7 @@ let ok = 0, bad = 0; const chk = (c, m) => { if (c) { ok++; console.log('ok  ', 
   await p.evaluate(() => { localStorage.setItem('tc-local-ok', '1'); localStorage.setItem('tc-local', JSON.stringify({ profile: { name: '이수아', gender: 'F' }, events: { g1: { date: '2026-12-29', place: '양재', participants: [{ id: 'x', name: '이수아', gender: 'F', at: 1 }], hosts: ['이수아'], mine: true } } })); });
   await as('u9', false);
   await p.click('.seg [data-mode="list"]'); await p.click('[data-id="g1"] .court'); await W(300);
-  await p.click('#dlg-view [data-link]'); await W(300);
+  await p.click('#dlg-view [data-call]'); await W(300);
   chk(await p.isVisible('#dlg-login'), '게스트: 링크 보내려면 로그인 권하기');
   // 탈퇴: 주최자인 공유 일정은 먼저 들어온 사람에게 넘기고, 혼자면 지움
   await p.evaluate(() => { localStorage.removeItem('tc-local'); localStorage.removeItem('tc-local-ok'); window.__upd('courts/e1', { members: ['u1', 'u3', 'u4'], unames: { u1: '김하늘', u3: '이수아', u4: '정우진' } });

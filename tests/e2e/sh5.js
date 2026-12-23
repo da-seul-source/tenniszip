@@ -18,7 +18,7 @@ let ok = 0, bad = 0; const chk = (c, m) => { if (c) { ok++; console.log('ok  ', 
 
   await as('u1', true);
   await p.click('.seg [data-mode="list"]'); await p.click('[data-id="e1"] .court'); await W(300);
-  await p.click('#dlg-view [data-link]'); await p.click('#ln-go'); await W(600);
+  await p.click('#dlg-view [data-call]'); await p.click('#cl-link'); await p.click('#ln-go'); await W(600);
   const code = ((await p.evaluate(() => window.__shared))[0].match(/\?j=([a-z0-9]+)/) || [])[1];
   const seed = async extra => { await p.evaluate(x => { const s = new Map(JSON.parse(localStorage.getItem('__store'))); for (const [k, v] of x) s.set(k, v); localStorage.setItem('__store', JSON.stringify([...s])); }, extra); };
   const OLD = { date: '2026-12-28', start: '19:30', end: '21:00', place: '내곡', court: '7번', mine: false, myDue: 7500, myPaid: true, memo: '주차 B2', participants: [{ id: 'z', name: '이수아', gender: 'F', at: 1 }], hosts: ['김하늘'] };

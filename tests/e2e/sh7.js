@@ -13,7 +13,7 @@ let ok = 0, bad = 0; const chk = (c, m) => { if (c) { ok++; console.log('ok  ', 
   await p.goto('http://localhost:8765//cal/index.html'); await p.waitForTimeout(1200);
   chk(new URL(p.url()).pathname === '/cal/index.html', '열자마자 주소 고침 ' + p.url());
   await p.click('.seg [data-mode="list"]'); await p.click('[data-id="e1"] .court'); await p.waitForTimeout(300);
-  await p.click('#dlg-view [data-link]'); await p.click('#ln-go'); await p.waitForTimeout(600);
+  await p.click('#dlg-view [data-call]'); await p.click('#cl-link'); await p.click('#ln-go'); await p.waitForTimeout(600);
   const url = ((await p.evaluate(() => window.__shared))[0].match(/http\S+\?j=[a-z0-9]+/) || [])[0];
   chk(url && !/\/\/cal/.test(url.replace('http://', '')), '링크에 // 없음 ' + url);
   const code = url.split('?j=')[1];
