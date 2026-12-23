@@ -25,8 +25,8 @@ const A = ['김하늘', 'F', 'u1'], B = ['박민준', 'M', 'u2'], C = ['최유�
   chk(!(await p.$('#mnBtn.new')), 'A: 요청이 없으면 점 없음');
   await me();
   chk((await txt('#p-title')) === '내 정보', '창 이름은 내 정보');
-  chk(/아직 없어요/.test(await txt('#fr-state')), 'A: 친구 없음');
-  await p.click('#fr-open'); await W();
+  chk(await p.isHidden('#p-frn'), 'A: 새 요청이 없으면 숫자 없음');
+  await p.click('[data-pt=fr]'); await W();
   chk(/박민준남2번 같이 쳤어요/.test(await txt('#fr-rec')) && /최유나여같은 일정에 있어요/.test(await txt('#fr-rec')), 'A: 추천 (같이 친 횟수) ' + await txt('#fr-rec'));
   await p.click('#fr-rec [data-u=u2] [data-fk=ask]'); await W();
   let D = await dump();
@@ -40,18 +40,18 @@ const A = ['김하늘', 'F', 'u1'], B = ['박민준', 'M', 'u2'], C = ['최유�
   chk(/김하늘님이 테니스 친구/.test(text) && !!code, 'A: 링크 문구');
   D = await dump();
   chk(D['friendInvites/' + code].by === 'u1' && D['friendInvites/' + code].exp - new Date('2026-12-23T12:00:00+09:00') === 24 * 3600e3, 'A: 24시간 링크');
-  await p.click('#fr-x'); chk(await p.isVisible('#dlg-prof'), '닫으면 내 정보로');
+  await p.click('[data-pt=base]'); chk(await p.isVisible('#p-name') && await p.isHidden('#fr-link'), '기본 정보 탭으로');
   await as('u1', true, 'http://localhost:8765/cal/?f=' + code);
   chk(/내가 만든 친구 링크/.test(await txt('#land')), 'A: 내 링크를 내가 열면 안내');
   // ③ B: 받은 요청 수락
   await p.evaluate(() => sessionStorage.clear()); await as('u2', true);
   chk(!!(await p.$('#mnBtn.new')), 'B: 메뉴에 빨간 점');
-  await me(); chk(/새 요청 1/.test(await txt('#fr-state')), 'B: 새 요청 1'); await shot('prof');
-  await p.click('#fr-open'); await W(); chk(/김하늘여2번 같이 쳤어요/.test(await txt('#fr-in')), 'B: 받은 요청에 보임'); await shot('list');
+  await me(); chk(await p.isVisible('#p-frn') && (await txt('#p-frn')) === '1', 'B: 새 요청 1'); await shot('prof');
+  await p.click('[data-pt=fr]'); await W(); chk(/김하늘여2번 같이 쳤어요/.test(await txt('#fr-in')), 'B: 받은 요청에 보임'); await shot('list');
   await p.click('#fr-in [data-fk=yes]'); await W();
   chk((await dump())['friends/u1_u2'].ok === true && /김하늘/.test(await txt('#fr-list')) && await p.isHidden('#fr-in'), 'B: 수락하면 친구');
   chk(!(await p.$('#mnBtn.new')), 'B: 점 사라짐');
-  await p.click('#fr-x'); await p.fill('#p-name', '박민서'); await p.click('#p-save'); await W(700);
+  chk(await p.isHidden('#p-frn'), 'B: 숫자도 사라짐'); await p.click('[data-pt=base]'); await p.fill('#p-name', '박민서'); await p.click('#p-save'); await W(700);
   chk((await dump())['friends/u1_u2'].names.u2 === '박민서', 'B: 이름을 바꾸면 친구 목록 속 이름도');
   await as('u2', true, 'http://localhost:8765/cal/?f=' + code);
   chk(/이미 친구예요/.test(await txt('#land')), 'B: 이미 친구면 안내');
@@ -71,8 +71,7 @@ const A = ['김하늘', 'F', 'u1'], B = ['박민준', 'M', 'u2'], C = ['최유�
   await p.evaluate(c => window.__upd('friendInvites/' + c, { exp: 1 }), code);
   await p.evaluate(() => sessionStorage.clear()); await p.evaluate(() => window.__del('friends/u1_u3')); await as('u3', true, 'http://localhost:8765/cal/?f=' + code);
   chk(/만료/.test(await txt('#land')), 'C: 만료된 링크'); await p.click('[data-jend]');
-  await as('u1', true); await me(); chk(/^2명/.test(await txt('#fr-state')), 'A: 2명 ' + await txt('#fr-state'));
-  await p.click('#fr-open'); await W(); await shot('mine'); await p.click('#fr-list [data-u=u2] [data-fk=del]'); await W();
+  await as('u1', true); await me(); await p.click('[data-pt=fr]'); await W(); chk((await p.$$('#fr-list [data-u]')).length === 2, 'A: 2명'); await shot('mine'); await p.click('#fr-list [data-u=u2] [data-fk=del]'); await W();
   chk(!(await dump())['friends/u1_u2'] && !/박민서/.test(await txt('#fr-list')), 'A: 삭제');
   await b.close(); console.log('errors', JSON.stringify(errs)); console.log(`${ok} ok, ${bad} fail`);
 })();

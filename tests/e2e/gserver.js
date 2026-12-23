@@ -65,7 +65,7 @@ const MIME = { '.html': 'text/html', '.js': 'application/javascript', '.css': 't
   t('만료 뒤에도 들어감', places() === '양재', cal); t('한 번만 새로 받음', S.calls.length === n0 + 1, S.calls); t('칩 안 뜸2', await p.isHidden('#gc-chip'));
   S.bad = null;
   // 3. 끄면 서버 열쇠도 지운다
-  await p.click('#mnBtn'); await p.click('.mn-me'); await p.waitForTimeout(300);
+  await p.click('#btn-set'); await p.waitForTimeout(300);
   await p.click('#gc-btn'); await p.waitForTimeout(500);
   t('끄면 서버에서도 지움', S.calls.at(-1) === 'gcalDisconnect' && !S.saved, S.calls); t('끔 표시', (await p.textContent('#gc-btn')) === '연결');
   t('폰의 토큰도 지움', await p.evaluate(() => !localStorage.getItem('tc-gtok')));
@@ -108,8 +108,8 @@ const MIME = { '.html': 'text/html', '.js': 'application/javascript', '.css': 't
   await p.evaluate(() => { window.open = () => null; }); await p.click('#gc-chip'); await p.waitForTimeout(3500);
   t('페이지로 다녀와도 연결', places() === '반포' && p.url() === 'https://dev.tenniszip.com/cal/', [cal, p.url(), S.calls]);
   // 9. 탈퇴: 서버 열쇠를 못 지우면 멈추고, 지우면 끝까지
-  S.down = true; await p.click('#mnBtn'); await p.click('.mn-me'); await p.waitForTimeout(300);
-  await p.evaluate(() => { document.getElementById('dlg-prof').close(); document.getElementById('dlg-del').showModal(); });
+  S.down = true; await p.click('#btn-set'); await p.waitForTimeout(300);
+  await p.evaluate(() => { document.getElementById('dlg-cal').close(); document.getElementById('dlg-del').showModal(); });
   await p.click('#del-go'); await p.waitForTimeout(1000);
   t('못 지우면 탈퇴 멈춤', !(await p.evaluate(() => window.__deleted)) && await p.isVisible('#del-err'));
   S.down = false; await p.click('#del-go'); await p.waitForTimeout(1500);

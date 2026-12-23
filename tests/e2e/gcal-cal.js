@@ -32,21 +32,21 @@ require('fs').mkdirSync(__dirname + '/../out', { recursive: true });
   const cal = () => JSON.parse(JSON.stringify(G.cals));
   const sum = c => Object.fromEntries(Object.entries(c).map(([k, v]) => [k, Object.values(v).map(e => e.summary + ' | ' + (e.start.dateTime || e.start.date) + '~' + (e.end.dateTime || e.end.date))]));
   console.log('1 chip hidden before connect:', await p.isHidden('#gc-chip'));
-  await p.click('#mnBtn').then(() => p.click('.mn-me')); await p.waitForTimeout(300);
-  await p.locator('#dlg-prof .sheet').screenshot({ path: T + '/../out/gc-before.png' });
+  await p.click('#btn-set'); await p.waitForTimeout(300);
+  await p.locator('#dlg-cal .sheet').screenshot({ path: T + '/../out/gc-before.png' });
   await p.click('#gc-btn'); await p.waitForTimeout(1500);
   console.log('2 scopes:', await p.evaluate(() => window.__scopes.slice(-2)));
   console.log('2 after connect (expect empty):', sum(cal()), '|', await p.textContent('#gc-state'), '|', await p.$eval('#gc-cal', s => [...s.options].map(o => o.textContent + (o.selected ? '*' : '')).join(', ')));
-  await p.locator('#dlg-prof .sheet').screenshot({ path: T + '/../out/gc-pick.png' });
+  await p.locator('#dlg-cal .sheet').screenshot({ path: T + '/../out/gc-pick.png' });
   await p.selectOption('#gc-cal', 'primary@x'); await p.waitForTimeout(1500);
   console.log('2b after pick primary:', sum(cal()));
   console.log('  state:', await p.textContent('#gc-state'), '| select:', await p.$eval('#gc-cal', s => [...s.options].map(o => o.textContent + (o.selected ? '*' : '')).join(', ')));
-  await p.locator('#dlg-prof .sheet').screenshot({ path: T + '/../out/gc-after.png' });
+  await p.locator('#dlg-cal .sheet').screenshot({ path: T + '/../out/gc-after.png' });
   console.log('  synced in profile:', await p.evaluate(() => Object.keys(window.__dump().find(x => x[0] === 'users/u1')[1].gcal.synced)));
   // 캘린더 바꾸기 → 기본에서 지우고 테니스에 넣기
   await p.selectOption('#gc-cal', 'tennis@group'); await p.waitForTimeout(1500);
   console.log('3 after switch:', sum(cal()));
-  await p.click('#p-x');
+  await p.click('#c-x');
   // 다른 기기에서 고친 것처럼: 장소 변경 + b 삭제 + 새 일정
   await p.evaluate(() => { window.__upd('users/u1/events/a', { place: '양재', end: '23:00' }); window.__del('users/u1/events/b'); });
   await p.waitForTimeout(1500);

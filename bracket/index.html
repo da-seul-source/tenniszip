@@ -681,7 +681,7 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .mdb{padding:4px 20px 24px;overflow-y:auto;overscroll-behavior:contain;flex:1;min-height:0}
 .mdb>:first-child{margin-top:0}
 .md .row.mdf{flex:none;display:flex;flex-wrap:nowrap;justify-content:flex-end;gap:8px;padding:14px 20px;border-top:1px solid var(--line);margin:0!important}
-.md .row.mdf:has(#delBtn,#leaveBtn,#logoutBtn,#ntDel){justify-content:space-between}
+.md .row.mdf:has(#delBtn,#leaveBtn,#ntDel){justify-content:space-between}
 .mdb #delBtn,.mdb #leaveBtn{height:40px!important;border-radius:999px!important;background:#fff!important;border:1px solid #DADDE2!important;color:#D4605A!important;font-size:13px!important;font-weight:500!important;padding:0 16px!important}
 /* 이 대진 관리 (경기 일정 맨 아래) */
 #mgmt{margin-top:40px;display:grid;gap:12px}#mgmt:empty{display:none}#mgmt .sech{margin:0 4px!important}
@@ -1452,7 +1452,6 @@ function play(done){
   setTimeout(()=>{clearInterval(iv);$('#genBar').style.width='100%';setTimeout(()=>{g.classList.remove('on');done()},250)},dur);
 }
 let LIST=[];try{LIST=JSON.parse(localStorage.getItem('tbk1list'))||[]}catch(e){}
-document.addEventListener('click',e=>{if(e.target.closest('#logoutBtn'))logout()});
 const saveList=()=>{try{localStorage.setItem('tbk1list',JSON.stringify(LIST))}catch(e){}};
 const saveR=()=>{if(!R)return;if(R.did){pushCloud();return}if(!R.id)R.id='s'+Date.now();const i=LIST.findIndex(x=>x.id===R.id);if(i>=0)LIST[i]=R;else LIST.unshift(R);saveList();try{localStorage.setItem('tbk1r',JSON.stringify(R))}catch(e){}renderHome()};
 try{const x=JSON.parse(localStorage.getItem('tbk1r'));if(x&&x.rounds&&x.meta&&x.ps){R=x;if(!R.id){R.id='s'+Date.now();LIST.unshift(R);saveList()}else R=LIST.find(y=>y.id===x.id)||x}}catch(e){}
@@ -1541,11 +1540,10 @@ const ICO_PPL='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
 function renderTopAct(ses){const on=ses&&R&&R.did&&R.role!=='guest',home=!location.hash||location.hash==='#home';
   if(home){$('#topAct').innerHTML='';return}   // 내 계정은 오른쪽 위 ☰ 메뉴로
   $('#topAct').innerHTML=on?`<button class="tbtn" id="memBtn" aria-label="초대와 멤버">${ICO_PPL}초대</button>`:''}
-function acctModal(){modal(`<h3>내 계정</h3><p><b>${esc(myName())}</b><br><span class="mut s">${esc(USER.email||'')}</span></p><p class="mut s">구글 계정에 등록된 이름이에요. 같은 대진의 멤버에게 이 이름으로 보여요.</p><div class="row" style="justify-content:space-between;margin-top:14px"><button class="ghost" id="logoutBtn">로그아웃</button><button id="mClose">닫기</button></div>`);$('#mClose').onclick=closeModal}
 $('#topAct').addEventListener('click',e=>{if(e.target.closest('#memBtn')){INVM=ROLEO=false;membersSheet()}});
-/* 오른쪽 위 ☰: 다른 서비스로 가기 + 내 계정 (캘린더와 같은 메뉴, shared/menu.js) */
+/* 오른쪽 위 ☰: 다른 서비스로 가기 + 내 정보(캘린더에 있는 공통 페이지, 닫으면 여기로 돌아온다) */
 const THEME=import('/shared/theme.js?v=dac2343b');   // 이 기기에 남은 테마 색을 바로 칠함
-import('/shared/menu.js?v=dac2343b').then(m=>m.mountMenu({cur:'bracket',slot:$('.brand'),me:()=>CLOUD&&!GUEST&&USER?{name:myName(),email:USER.email,photo:USER.photoURL}:null,onMe:()=>{if(CLOUD&&!GUEST&&USER)acctModal();else location.hash='#home'}}));
+import('/shared/menu.js?v=dac2343b').then(m=>m.mountMenu({cur:'bracket',slot:$('.brand'),me:()=>CLOUD&&!GUEST&&USER?{name:myName(),email:USER.email,photo:USER.photoURL}:null,onMe:()=>{if(CLOUD&&!GUEST&&USER)location.href='/cal/?me=bracket';else location.hash='#home'}}));
 addEventListener('hashchange',()=>{showTab();window.scrollTo(0,0)});
 $('#logo').setAttribute('viewBox','0 0 16 16');$('#logo').innerHTML='<circle cx="8" cy="8" r="7.25" fill="#D5E36B"/><path d="M2.6 3.2C5.3 5 5.3 11 2.6 12.8M13.4 3.2C10.7 5 10.7 11 13.4 12.8" fill="none" stroke="#FFFFFF" stroke-width="1.3" stroke-linecap="round"/>';
 
@@ -2092,7 +2090,6 @@ async function saveScoreFB(g,sa,sb,seen){const ref=D(`brackets/${R.did}/matches/
 
 /* 로그인 */
 async function login(){try{await AU.signInWithPopup(AUTH,new AU.GoogleAuthProvider())}catch(e){if(e&&/popup/.test(e.code||''))return AU.signInWithRedirect(AUTH,new AU.GoogleAuthProvider());if(e&&e.code!=='auth/cancelled-popup-request'&&e.code!=='auth/popup-closed-by-user')toast('로그인하지 못했어요. 카카오톡 안에서 열었다면 다른 브라우저로 열어 주세요')}}
-async function logout(){unsub();R=null;CL=[];await AU.signOut(AUTH);location.hash='home';renderResult()}
 
 /* 초대 링크로 참여 */
 const codeFrom=v=>{v=String(v||'').trim();const m=v.match(/[?&#]join=([A-Za-z0-9]+)/);return m?m[1]:v.replace(/[^A-Za-z0-9]/g,'')};

@@ -5,7 +5,7 @@ require('fs').mkdirSync(__dirname + '/../out', { recursive: true });
   for (const [g, f] of [['firestore', 'fake-fs3'], ['auth', 'fake-auth-g'], ['app', 'fake-app']]) await ctx.route(`**/firebase-${g}.js`, r => r.fulfill({ contentType: 'application/javascript', body: fs.readFileSync(`${T}/${f}.js`, 'utf8') }));
   await ctx.route('**/firebase-analytics.js', r => r.abort());
   const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message)); p.on('dialog', d => d.accept());
-  const st = () => p.evaluate(() => ({ ready: document.body.classList.contains('ready'), guest: document.body.classList.contains('guest'), ban: !document.getElementById('lc-ban').hidden, login: !document.getElementById('lc-ban').hidden, prof: !document.getElementById('btn-prof').hidden,
+  const st = () => p.evaluate(() => ({ ready: document.body.classList.contains('ready'), guest: document.body.classList.contains('guest'), ban: !document.getElementById('lc-ban').hidden, login: !document.getElementById('lc-ban').hidden, prof: !!document.getElementById('btn-set'),
     open: [...document.querySelectorAll('dialog[open]')].map(d => d.id), local: (JSON.parse(localStorage.getItem('tc-local') || 'null') || { events: {} }), store: JSON.parse(localStorage.getItem('__store') || '[]').map(x => x[0]) }));
   await p.goto('http://localhost:8765/cal/index.html');
   await p.evaluate(() => { localStorage.clear(); sessionStorage.clear(); localStorage.setItem('tc-guide', '1'); localStorage.setItem('tc-news-photo-1', '1'); });
@@ -33,7 +33,7 @@ require('fs').mkdirSync(__dirname + '/../out', { recursive: true });
   const srv = await p.evaluate(() => JSON.parse(localStorage.getItem('__store')).filter(x => x[0].includes('/events/')).map(x => [x[1].place, x[1].participants.map(q => q.name)]));
   console.log('9 moved: server events', JSON.stringify(srv), 'local left', Object.keys(s.local.events).length, s.open);
   // logout -> guest, empty
-  await p.evaluate(() => document.getElementById('btn-prof').click()); await p.waitForTimeout(200); await p.click('#p-logout'); await p.waitForTimeout(600); s = await st(); console.log('10 logout ->', s.guest, s.ban, s.prof);
+  await p.click('#mnBtn'); await p.click('.mn-me'); await p.waitForTimeout(200); await p.click('#p-logout'); await p.waitForTimeout(600); s = await st(); console.log('10 logout ->', s.guest, s.ban, s.prof);
   await p.setViewportSize({ width: 360, height: 800 }); console.log('width360', await p.evaluate(() => document.documentElement.scrollWidth));
   await p.screenshot({ path: O + '/5-logged-out.png' });
   console.log('errors', errs);
