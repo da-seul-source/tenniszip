@@ -12,7 +12,9 @@
 1. Blaze 요금제
 2. 구글 콘솔 → 사용자 인증 정보 → 웹 클라이언트의 승인된 리디렉션 URI 에 `https://dev.tenniszip.com/cal/gcal.html` 추가
 3. Google Calendar API 사용 설정
-4. 비밀 키(웹 클라이언트 보안 비밀번호)는 처음 올릴 때 `up-dev.sh` 가 물어본다
+4. 비밀 키: 구글 콘솔 → 클라이언트 → 웹 클라이언트 → 보안 비밀번호 추가로 **새로 만들어** 복사(기존 키는 가려져서 복사가 안 됨). 처음 올릴 때 `up-dev.sh` 가 물어보면 붙여넣는다
+   - 원래 있던 키는 Firebase 로그인이 쓰므로 지우지 않는다
+   - 키가 채팅 등에 드러났으면 새로 만들고 드러난 키는 지운다. 이미 올린 뒤라면 `firebase functions:secrets:set GCAL_CLIENT_SECRET --project tenniszip-dev` 로 바꾸고 다시 올린다
 
 ## 올리기 (Cloud Shell)
 ```
