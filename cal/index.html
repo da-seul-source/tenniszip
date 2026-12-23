@@ -1456,7 +1456,7 @@ function guessYear(mo, d) {
    한 건의 범위 = 그 시간 줄 위로 가장 가까운 테니스장 이름 줄부터, 다음 건이 시작하기 전까지.
    - 테니스장·날짜: 시간 줄 → 범위 안 위 줄 → 아래 줄 → 그래도 없으면 앞에서 마지막으로 본 값 (날짜 머리글 아래 코트 여러 개)
    - 코트·금액: 시간 줄 → 범위 안 아래 줄 → 위 줄. 코트는 없거나 못 읽으면 비운다 */
-const PLACE_RE = /((?:[가-힣]{2,10}\s)?[가-힣A-Za-z0-9]{1,20}\s?(?:테니스장|테니스\s?(?:실내|야외)?\s?(?:[A-Z]\s?)?코트|테니스클럽|코트장|체육공원|체육관|체육센터|스포츠센터))/;
+const PLACE_RE = /((?:[가-힣]{2,10}\s)?[가-힣A-Za-z0-9]{1,20}\s?(?:테니스장|테니스\s?(?:실내|야외)?\s?(?:[A-Z]\s?)?코트|테니스클럽|테니스\s?캠프|코트장|체육공원|체육관|체육센터|스포츠센터))/;
 const LABEL_RE = /(시설명|시설구분|시설|장소|예약장소|구장|이용시설|예약시설)\s*[:：]?/g;
 const MER = "(오전|오후|AM|PM|am|pm)?";
 const TIME_RE = new RegExp(MER + "\\s*(\\d{1,2})\\s*(?:[:;]\\s*(\\d{2})|시(?:\\s*(\\d{2})\\s*분)?)\\s*[-~〜∼–—]\\s*" + MER + "\\s*(\\d{1,2})\\s*(?:[:;]\\s*(\\d{2})|시(?:\\s*(\\d{2})\\s*분)?)");
@@ -1466,8 +1466,9 @@ function fixTime(l) {
   // 네이버 예약 '오후 6:00~오후 8:00'의 6:00 을 '6500'·'6000'으로 읽은 것: 한 자리 시 + (':'를 5·0으로) + 분, 뒤에 'HH:MM' 끝 시간이 올 때만
   //  ('1000'은 10:00 일 수도 있어서 앞 두 자리가 시간이 못 되는 것만: 65·60 → 6:00)
   l = l.replace(new RegExp("(^|[^\\d])([1-9])([05])([0-5]0)(?!\\d)(?=\\s*" + TSEP + "\\s*(?:오\\s?[전후]\\s*)?\\d{1,2}\\s*[:;]\\s*\\d{2})", "g"), (w, a, h, c, m) => +(h + c) > 23 ? a + h + ":" + m : w);
-  return l.replace(new RegExp("(^|[^\\d])([01]\\d|2[0-3])0([0-5]\\d)(?=\\s*" + TSEP + "\\s*\\d{1,2}\\s*[:;]\\s*\\d{2})", "g"), "$1$2:$3")
-    .replace(new RegExp("(\\d{1,2}\\s*[:;]\\s*\\d{2}\\s*" + TSEP + "\\s*)([01]\\d|2[0-3])0([0-5]\\d)(?!\\d)", "g"), "$1$2:$3");
+  // ':'를 0·7로 읽은 것 ('20000 - 22:00', 스매시 '21700~23:00'): 시간 범위의 한쪽이 HH:MM 일 때만
+  return l.replace(new RegExp("(^|[^\\d])([01]\\d|2[0-3])[07]([0-5]\\d)(?=\\s*" + TSEP + "\\s*\\d{1,2}\\s*[:;]\\s*\\d{2})", "g"), "$1$2:$3")
+    .replace(new RegExp("(\\d{1,2}\\s*[:;]\\s*\\d{2}\\s*" + TSEP + "\\s*)([01]\\d|2[0-3])[07]([0-5]\\d)(?!\\d)", "g"), "$1$2:$3");
 }
 function ocrTime(l) {
   const m = TIME_RE.exec(l); if (!m) return null;
@@ -1494,22 +1495,34 @@ function ocrLines(text) {
 }
 function ocrParse(text) {
   const L = ocrLines(text);
+  // 알림톡 '예약시간: 21:00:00' + '사용시간: 2시간' → '21:00~23:00'
+  L.forEach((l, i) => { const m = /시\s?간\s*[:：]\s*(\d{1,2})\s*:\s*(\d{2})(?:\s*:\s*\d{2})?\s*$/.exec(l); if (!m || /사\s?용/.test(l)) return;
+    for (let j = i + 1; j <= i + 2 && j < L.length; j++) { const u = /사\s?용\s?시\s?간\s*[:：]\s*(\d{1,2})\s*시\s?간/.exec(L[j]); if (u) { const h = +m[1] + +u[1]; if (h <= 24) {
+      // 위 줄의 '예약일정: 2026-12-23'·'예약장소: 송 테니스 캠프'도 이 줄로 모은다 (아래 다른 알림톡의 날짜를 잡지 않게)
+      const up = L.slice(Math.max(0, i - 3), i), dt = up.map(x => (/일\s?정\s*[:：.]\s*(20\d{2}\s*-\s*\d{1,2}\s*-\s*\d{1,2})/.exec(x) || [])[1]).filter(Boolean).pop() || "",
+        pl = up.map(x => (/예\s?약\s?장\s?소\s*[:：]\s*(.+)$/.exec(x) || [])[1]).filter(Boolean).pop() || "";
+      for (let q = Math.max(0, i - 3); q < i; q++) if (/일\s?정\s*[:：.]\s*20\d{2}|예\s?약\s?장\s?소\s*[:：]/.test(L[q])) L[q] = "";   // 옮긴 줄은 비운다 (앞 알림톡 건이 이 장소를 가져가지 않게)
+      L[i] = (dt ? dt + " " : "") + l.slice(0, m.index) + "시간: " + m[1] + ":" + m[2] + "~" + pad(h % 24) + ":" + m[2] + (pl ? " 예약장소: " + pl : ""); } break; } } });
   const T = L.map(ocrTime);
   // 사진에 '20:00 ~ 22:00' 꼴 시간이 있으면 '18시~20시' 꼴은 안내 문구(운영 시간)로 보고 뺀다
   if (T.some(t => t && t.colon)) T.forEach((t, i) => { if (t && !t.colon) T[i] = null; });
   const money = x => { if (/무\s?료/.test(x)) return -1;   // 무료 = 0원으로 읽음
+    const lb = /결\s?제\s?금\s?액\s*[:：]\s*(\d{4,7})(?!\d)/.exec(x); if (lb) return +lb[1];   // 알림톡 '결제금액: 66000' (원·쉼표 없음)
     const m = /(?<![\d.])(\d{1,3}(?:[,.]\d{3})+)(?!\d)\s*원?/.exec(x) || /(\d{4,6})\s*원/.exec(x); return m ? +m[1].replace(/[,.]/g, "") : 0; };   // 날짜 '2026.0317' 속 '026.031'은 금액 아님
   const court = x => { let m = /(\d{1,2})\s*번\s*코\s*트/.exec(x) || /코\s*트\s*(\d{1,2})(?![\d,.])\s*번?/.exec(x); if (m) return m[1] + "번";
     m = /(?:^|[\s(])([A-Z])\s*코\s*트/.exec(x); if (m) return m[1] + "코트";
     m = /(?:^|[\s(])(\d{1,2})\s*코\s*트/.exec(x); if (m) return m[1] + "번";   // 8코트 → 8번
     m = /(?:^|[\s(])([A-Z]|\d{1,2})\s*면(?![가-힣])/.exec(x); if (m) return m[1] + "면";
     m = /(?:^|\s)(\d{1,2})\s*번(?![지길호])/.exec(x); return m ? m[1] + "번" : ""; };
-  const place = x => { const m = PLACE_RE.exec(x.replace(LABEL_RE, " ")); return m ? m[1].trim().replace(/^\d{1,2}월\s*/, "").replace(/^[가-힣]*(?:접수|예약|완료|취소|확정|신청|결제)\s+/, "").replace(/^(?:종목\s?\/\s?)?내용(?=[가-힣]{2})/, "") : ""; };   // 앞의 '7월'·'온라인접수'·표 머리 '종목 / 내용'은 뗀다   // 앞의 '7월'은 뗀다
+  const place = x => { const lb = /예\s?약\s?장\s?소\s*[:：]\s*([가-힣A-Za-z0-9][가-힣A-Za-z0-9 ]{1,20})/.exec(x); if (lb) return lb[1].trim().replace(/\s+/g, "");   // 알림톡 '예약장소: 송 테니스 캠프'
+    const m = PLACE_RE.exec(x.replace(LABEL_RE, " ")); return m ? m[1].trim().replace(/^\d{1,2}월\s*/, "").replace(/^[가-힣]*(?:접수|예약|완료|취소|확정|신청|결제)\s+/, "").replace(/^(?:종목\s?\/\s?)?내용(?=[가-힣]{2})/, "") : ""; };   // 앞의 '7월'·'온라인접수'·표 머리 '종목 / 내용'은 뗀다   // 앞의 '7월'은 뗀다
   // 날짜: 2027-01-31 · 2027.1.31 · 2027년 1월 31일 · 1월 31일 · 27.1.3 · 12.22 · 1/31
   const date = (x, head) => {
     let m = /(20\d{2})\s*[-./년]\s*(\d{1,2})\s*[-./월]\s*(\d{1,2})/.exec(x); if (m) return okDate(+m[1], +m[2], +m[3]);
     m = /(20\d{2})\.(\d{2})(\d{2})(?!\d)/.exec(x); if (m) return okDate(+m[1], +m[2], +m[3]);   // '2026.0317' (가운데 점을 못 읽음)
     m = /(\d{1,2})\s*월\s*(\d{1,2})\s*일/.exec(x); if (m) return okDate(guessYear(+m[1], +m[2]), +m[1], +m[2]);
+    m = /(?:^|[^\d.])(\d{1,2})\.\s*(\d{1,2})\.?\s*\(\s*[월화수목금토일]/.exec(x); if (m) return okDate(guessYear(+m[1], +m[2]), +m[1], +m[2]);   // 스매시 '12. 31.(목)'
+
     const tok = (head ? x.trim().split(" ").pop() : (/(\d[\d./]*[./]\d[\d./]*)/.exec(x) || [""])[0]) || "";
     if (!/\d[./]\d/.test(tok)) return "";
     let g = tok.match(/\d+/g) || [];
@@ -1549,6 +1562,10 @@ function ocrParse(text) {
     if (k && L.slice(anchors[k - 1], a).some(l => /이전\s?변경|변경\s?(?:일|내역)|[(,]\s?변경/.test(l)) && !/20\d{2}/.test(line) && !money(line)) return;
     const rec = L.slice(s, e), btn = rec.some(l => /공유\s?하기|변경\s?시/.test(l));
     if (rec.some(l => /취소\s?완료|취소됨/.test(l) || /예약\s?취소/.test(l) && !(btn && /^\W*예약\s?취소\W*$/.test(l)))) return;
+    // 매치(남이 연 게임에 참가): '참가비 4,700원'이 있으면 내 몫으로, 호스트('호스트 플레이어: 홍차차')나 매치 이름을 예약자로
+    const fee = first(l => { const m = /참\s?가\s?비\s*[:：]?\s*(\d{1,3}(?:,\d{3})+)\s*원/.exec(l); return m ? +m[1].replace(/,/g, "") : 0; }, [rec]);
+    if (fee) { const h = first(l => { const m = /호\s?스\s?트(?:\s?플\s?레\s?이\s?어)?\s*[:：](.*)$/.exec(l); return m ? (m[1].match(/[가-힣A-Za-z]{2,10}/g) || []).pop() || "" : ""; }, [rec]) || first(l => (/([가-힣]{0,4}매\s?치)$/.exec(l.trim()) || [])[1] || "", [rec]) || "매치";
+      out.push({ place: ocrPlaceName(p), date: d, start: t.start, end: t.end, court: c, fee: 0, free: false, host: h.replace(/\s/g, ""), myDue: fee }); return; }
     out.push({ place: ocrPlaceName(p), date: d, start: t.start, end: t.end, court: c, fee: Math.max(f, 0), free: f < 0 });
   });
   return out;
