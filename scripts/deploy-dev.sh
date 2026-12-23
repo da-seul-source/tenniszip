@@ -13,6 +13,7 @@ git archive "$BR" | tar -x -C "$TMP"
 echo "dev.tenniszip.com" > "$TMP/CNAME"
 printf 'User-agent: *\nDisallow: /\n' > "$TMP/robots.txt"
 python3 scripts/dev-mark.py "$TMP"   # 홈 화면 아이콘·앱 이름에 DEV
+cp "$TMP/functions/up.sh" "$TMP/up"   # 폰 Cloud Shell 에서 짧게 쳐서 서버 올리기
 rm -rf "$TMP/scripts" "$TMP/tests" "$TMP/functions" "$TMP/firebase.json" "$TMP/.firebaserc" "$TMP/.gitignore"
 cd "$TMP"
 git init -q -b main

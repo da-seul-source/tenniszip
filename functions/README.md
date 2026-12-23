@@ -20,7 +20,7 @@
 ```
 bash functions/up-dev.sh
 ```
-폰에서는 붙여넣기가 안 되므로, 비밀 키는 Secret Manager 웹 화면에서 `GCAL_CLIENT_SECRET` 이름으로 만들고, 개발 사이트에 잠깐 올려 둔 짧은 실행 파일을 손으로 친다: `curl https://dev.tenniszip.com/up | bash` (다음 개발계 배포 때 저절로 사라짐)
+폰에서는 붙여넣기가 안 되므로, 비밀 키는 Secret Manager 웹 화면에서 `GCAL_CLIENT_SECRET` 이름으로 만들고, 짧은 두 줄을 손으로 친다: `curl https://dev.tenniszip.com/up -o a` → `bash a` (`up.sh` 가 개발계 배포 때 `/up` 으로 같이 올라가고, dev 브랜치의 서버를 올린다)
 
 무료 체험 결제 계정이면 체험(90일 또는 크레딧 소진)이 끝나기 전에 유료 계정으로 바꿔야 서버가 안 멈춘다.
 
