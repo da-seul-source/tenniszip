@@ -75,19 +75,23 @@ service cloud.firestore {
     }
 
     // 친구: 두 사람에 문서 하나(id = 작은 계정번호_큰 계정번호). ok 가 false 면 요청 중(by 가 to 에게 보냄)
+    function frPhoto(p) { return p is string && (p == '' || p.size() <= 500 && p.matches('https://lh[0-9]+[.]googleusercontent[.]com/.+')); }
     match /friends/{pid} {
       function fd() { return request.resource.data; }
       function fo() { return resource.data; }
       function frWho(m) { return m.keys().hasOnly(fd().uids); }
       function frName(u) { return fd().names[u] is string && fd().names[u].size() > 0 && fd().names[u].size() <= 40 && fd().genders[u] in ['F', 'M', '']; }
       function frShape() {
-        return fd().keys().hasOnly(['uids', 'by', 'to', 'ok', 'names', 'genders', 'at', 'code'])
+        return fd().keys().hasOnly(['uids', 'by', 'to', 'ok', 'names', 'genders', 'photos', 'at', 'code'])
           && fd().uids is list && fd().uids.size() == 2 && fd().uids[0] < fd().uids[1]
           && pid == fd().uids[0] + '_' + fd().uids[1]
           && fd().by in fd().uids && fd().to in fd().uids && fd().by != fd().to
           && fd().ok is bool && fd().at is int
-          && frWho(fd().names) && frWho(fd().genders) && frName(fd().uids[0]) && frName(fd().uids[1]);
+          && frWho(fd().names) && frWho(fd().genders) && frName(fd().uids[0]) && frName(fd().uids[1])
+          && frWho(frPhotos(fd())) && frPhoto(frPhotos(fd()).get(fd().uids[0], '')) && frPhoto(frPhotos(fd()).get(fd().uids[1], ''));
       }
+      // 프로필 사진: 구글 주소만. 요청할 때는 내 사진만, 친구 링크로 맺을 때는 링크에 든 상대 사진까지
+      function frPhotos(d) { return d.get('photos', {}); }
       // 친구 링크: from 이 만든, 아직 살아 있는 코드
       function frLink(from) {
         return fd().code is string
@@ -97,7 +101,8 @@ service cloud.firestore {
       function frDiff() { return fd().diff(fo()).affectedKeys(); }
       function frMineOnly() {
         return fd().names.diff(fo().names).affectedKeys().hasOnly([me()])
-          && fd().genders.diff(fo().genders).affectedKeys().hasOnly([me()]);
+          && fd().genders.diff(fo().genders).affectedKeys().hasOnly([me()])
+          && frPhotos(fd()).diff(frPhotos(fo())).affectedKeys().hasOnly([me()]);
       }
 
       allow get: if signedIn() && me() in pid.split('_');
@@ -105,24 +110,27 @@ service cloud.firestore {
 
       // 요청 보내기(ok 는 false) / 상대가 보낸 친구 링크로 바로 친구 되기
       allow create: if signedIn() && frShape() && fd().by == me()
-        && (fd().ok == false && !('code' in fd()) || fd().ok == true && frLink(fd().to));
-      // 받은 요청 수락 / 요청 중에 상대의 친구 링크를 누름 / 내 이름·성별 바꾸기
+        && (fd().ok == false && !('code' in fd()) && frPhotos(fd()).keys().hasOnly([me()])
+            || fd().ok == true && frLink(fd().to)
+              && frPhotos(fd()).get(fd().to, '') == get(/databases/$(database)/documents/friendInvites/$(fd().code)).data.get('photo', ''));
+      // 받은 요청 수락 / 요청 중에 상대의 친구 링크를 누름 / 내 이름·성별·사진 바꾸기
       allow update: if signedIn() && me() in fo().uids && frShape() && frMineOnly()
-        && (fo().ok == false && fo().to == me() && fd().ok == true && frDiff().hasOnly(['ok', 'at', 'names', 'genders'])
-            || fo().ok == false && fo().by == me() && fd().ok == true && frDiff().hasOnly(['ok', 'at', 'names', 'genders', 'code']) && frLink(fo().to)
-            || frDiff().hasOnly(['names', 'genders']));
+        && (fo().ok == false && fo().to == me() && fd().ok == true && frDiff().hasOnly(['ok', 'at', 'names', 'genders', 'photos'])
+            || fo().ok == false && fo().by == me() && fd().ok == true && frDiff().hasOnly(['ok', 'at', 'names', 'genders', 'photos', 'code']) && frLink(fo().to)
+            || frDiff().hasOnly(['names', 'genders', 'photos']));
       // 거절·요청 취소·친구 삭제
       allow delete: if signedIn() && me() in fo().uids;
     }
 
-    // 친구 링크: 코드를 아는 사람은 보낸 사람 이름을 볼 수 있다(목록은 만든 사람만). 24시간짜리
+    // 친구 링크: 코드를 아는 사람은 보낸 사람 이름과 사진을 볼 수 있다(목록은 만든 사람만). 24시간짜리
     match /friendInvites/{code} {
       allow get: if true;
       allow list: if signedIn() && resource.data.by == me();
       allow create: if signedIn() && code.size() >= 12
-        && request.resource.data.keys().hasOnly(['by', 'from', 'gender', 'exp'])
+        && request.resource.data.keys().hasOnly(['by', 'from', 'gender', 'photo', 'exp'])
         && request.resource.data.by == me()
         && request.resource.data.from is string && request.resource.data.from.size() <= 40
+        && frPhoto(request.resource.data.get('photo', ''))
         && request.resource.data.exp is int
         && request.resource.data.exp <= request.time.toMillis() + 24 * 3600 * 1000 + 120000
         && request.resource.size() < 2 * 1024;

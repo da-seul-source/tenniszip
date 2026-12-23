@@ -16,6 +16,8 @@ const A = ['김하늘', 'F', 'u1'], B = ['박민준', 'M', 'u2'], C = ['최유�
   const U = 'http://localhost:8765/cal/index.html';
   const as = async (uid, signed, url) => { await p.evaluate(([u, s]) => { localStorage.setItem('__uid', u); localStorage.setItem('__signed', s ? '1' : '0'); }, [uid, signed]); await p.goto(url || U); await W(1200); };
   const me = async () => { await p.click('#mnBtn'); await W(300); await shot('menu-' + (await p.evaluate(() => localStorage.getItem('__uid')))); await p.click('.mn-me'); await W(400); };
+  const PIC = 'https://lh3.googleusercontent.com/a/test=s96-c', IMG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
+  await ctx.route('https://lh3.googleusercontent.com/**', r => r.fulfill({ contentType: 'image/png', body: IMG }));
   await p.goto(U);
   await p.evaluate(s => { localStorage.clear(); ['tc-guide', 'tc-news-photo-1'].forEach(k => localStorage.setItem(k, '1')); localStorage.setItem('__store', s); }, JSON.stringify([
     ['users/u1', { name: '김하늘', gender: 'F', theme: 'lime' }], ['users/u2', { name: '박민준', gender: 'M', theme: 'lime' }], ['users/u3', { name: '최유나', gender: 'F', theme: 'lime' }],
@@ -31,9 +33,12 @@ const A = ['김하늘', 'F', 'u1'], B = ['박민준', 'M', 'u2'], C = ['최유�
   await p.click('#fr-rec [data-u=u2] [data-fk=ask]'); await W();
   let D = await dump();
   chk(D['friends/u1_u2'] && D['friends/u1_u2'].ok === false && D['friends/u1_u2'].to === 'u2', 'A: 요청 저장');
-  chk(/박민준/.test(await txt('#fr-out')) && !/박민준/.test(await txt('#fr-rec')), 'A: 보낸 요청으로 옮겨짐');
+  chk(/박민준요청 중/.test(await txt('#fr-list')) && !/박민준/.test(await txt('#fr-rec')), 'A: 내 친구 앞에 요청 중 ' + await txt('#fr-list'));
+  await p.click('#fr-list .wait'); await W(); chk(/수락을 기다리는 중/.test(await txt('#dlg-f1')), 'A: 요청 중인 사람 창');
+  await p.click('#dlg-f1 [data-fk=cancel]'); await W(); chk(!(await dump())['friends/u1_u2'] && /박민준/.test(await txt('#fr-rec')) && await p.isHidden('#dlg-f1'), 'A: 요청 취소');
+  await p.click('#fr-rec [data-u=u2] [data-fk=ask]'); await W();
   await p.click('#fr-rec [data-u=u3] [data-fk=hide]'); await W();
-  chk(await p.isHidden('#fr-rec') && (await dump())['users/u1'].frHide.join() === 'u3', 'A: 숨기면 추천에서 빠짐');
+  chk(!/최유나/.test(await txt('#fr-rec')) && (await dump())['users/u1'].frHide.join() === 'u3', 'A: 숨기면 추천에서 빠짐');
   // ② A: 친구 링크
   await p.click('#fr-link'); await W();
   const text = (await p.evaluate(() => window.__shared))[0] || '', code = (text.match(/\?f=([a-z0-9]+)/) || [])[1];
@@ -47,7 +52,7 @@ const A = ['김하늘', 'F', 'u1'], B = ['박민준', 'M', 'u2'], C = ['최유�
   await p.evaluate(() => sessionStorage.clear()); await as('u2', true);
   chk(!!(await p.$('#mnBtn.new')), 'B: 메뉴에 빨간 점');
   await me(); chk(await p.isVisible('#p-frn') && (await txt('#p-frn')) === '1', 'B: 새 요청 1'); await shot('prof');
-  await p.click('[data-pt=fr]'); await W(); chk(/김하늘여2번 같이 쳤어요/.test(await txt('#fr-in')), 'B: 받은 요청에 보임'); await shot('list');
+  await p.click('[data-pt=fr]'); await W(); chk(/김하늘여친구 요청을 보냈어요 · 2번 같이 쳤어요/.test(await txt('#fr-in')), 'B: 받은 요청에 보임'); await shot('list');
   await p.click('#fr-in [data-fk=yes]'); await W();
   chk((await dump())['friends/u1_u2'].ok === true && /김하늘/.test(await txt('#fr-list')) && await p.isHidden('#fr-in'), 'B: 수락하면 친구');
   chk(!(await p.$('#mnBtn.new')), 'B: 점 사라짐');
@@ -63,7 +68,7 @@ const A = ['김하늘', 'F', 'u1'], B = ['박민준', 'M', 'u2'], C = ['최유�
   D = await dump();
   chk(D['friends/u1_u3'].ok === true && D['friends/u1_u3'].names.u3 === '최유나' && await p.isHidden('#land'), 'C: 바로 친구');
   // ⑤ 처음 온 사람
-  await p.evaluate(() => localStorage.setItem('__dn', '이 수아')); await as('u4', false, 'http://localhost:8765/cal/?f=' + code);
+  await p.evaluate(() => localStorage.setItem('__dn', '이 수아')); await p.evaluate(u => localStorage.setItem('__photo', u), PIC); await as('u4', false, 'http://localhost:8765/cal/?f=' + code);
   await p.click('#j-login'); await W(900); chk(/처음 오셨네요/.test(await txt('#land')), 'D: 처음이면 이름·성별');
   await p.click('[data-jg=F]'); await p.click('#j-next'); await W(600); await p.click('#j-fr'); await W(700);
   chk((await dump())['friends/u1_u4'].names.u4 === '이수아', 'D: 친구 맺기까지');
@@ -71,7 +76,25 @@ const A = ['김하늘', 'F', 'u1'], B = ['박민준', 'M', 'u2'], C = ['최유�
   await p.evaluate(c => window.__upd('friendInvites/' + c, { exp: 1 }), code);
   await p.evaluate(() => sessionStorage.clear()); await p.evaluate(() => window.__del('friends/u1_u3')); await as('u3', true, 'http://localhost:8765/cal/?f=' + code);
   chk(/만료/.test(await txt('#land')), 'C: 만료된 링크'); await p.click('[data-jend]');
-  await as('u1', true); await me(); await p.click('[data-pt=fr]'); await W(); chk((await p.$$('#fr-list [data-u]')).length === 2, 'A: 2명'); await shot('mine'); await p.click('#fr-list [data-u=u2] [data-fk=del]'); await W();
-  chk(!(await dump())['friends/u1_u2'] && !/박민서/.test(await txt('#fr-list')), 'A: 삭제');
+  await as('u1', true); await me(); await p.click('[data-pt=fr]'); await W(); chk((await p.$$('#fr-list [data-u]')).length === 2, 'A: 2명');
+  chk((await p.$$('#fr-list [data-u=u4] img')).length === 1 && (await p.$$('#fr-list [data-u=u2] img')).length === 0, 'A: 구글 사진이 있으면 사진, 없으면 공');
+  chk((await dump())['friends/u1_u2'].photos.u1 === PIC, 'A: 내 사진이 바뀌면 친구 쪽도'); await shot('mine'); await p.click('#fr-list [data-u=u2]'); await W(); await shot('one');
+  chk(/박민서남2번 같이 쳤어요 · 최근 12월 8일/.test(await txt('#dlg-f1')), 'A: 친구 창 ' + await txt('#dlg-f1'));
+  await p.click('#dlg-f1 [data-fk=del]'); await W();
+  chk(!(await dump())['friends/u1_u2'] && !/박민서/.test(await txt('#fr-list')) && await p.isHidden('#dlg-f1'), 'A: 삭제');
+  // ⑦ 친구가 많으면 두 줄 + 전체 보기에서 찾기
+  chk(!(await p.$('#fr-all')), '적으면 전체 보기 없음');
+  await p.evaluate(() => {
+    const st = JSON.parse(localStorage.getItem('__store'));
+    for (let i = 0; i < 20; i++) { const u = 'v' + (10 + i); st.push(['friends/u1_' + u, { uids: ['u1', u], by: 'u1', to: u, ok: true, at: 1, names: { u1: '김하늘', [u]: '친구' + i }, genders: { u1: 'F', [u]: 'M' } }]); }
+    localStorage.setItem('__store', JSON.stringify(st));
+  });
+  await as('u1', true); await me(); await p.click('[data-pt=fr]'); await W(700);
+  chk((await p.$$('.fr-grid > button')).length === 8 && await p.isVisible('#fr-link'), '두 줄(추가 포함 8칸)');
+  await p.click('#fr-all'); await W(); chk((await p.$$('#fa-list button')).length === 21, '전체 보기 ' + (await p.$$('#fa-list button')).length);
+  await p.fill('#fa-q', '친구 7'); chk((await p.$$('#fa-list button')).length === 1, '이름으로 찾기');
+  await p.click('#fa-list button'); await W(); await p.click('#dlg-f1 [data-fk=del]'); await W(700);
+  chk(await p.isHidden('#dlg-f1') && /이름에 맞는 친구가 없어요/.test(await txt('#fa-list')), '전체 보기에서 삭제');
+  await p.goBack(); await W(); chk(await p.isHidden('#dlg-fa') && await p.isHidden('#dlg-prof'), '폰 뒤로: 창도 같이 닫힘');
   await b.close(); console.log('errors', JSON.stringify(errs)); console.log(`${ok} ok, ${bad} fail`);
 })();

@@ -18,19 +18,19 @@
 <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/11.3.1/firebase-app.js">
 <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/11.3.1/firebase-auth.js">
 <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/11.3.1/firebase-firestore.js">
-<link rel="modulepreload" href="../shared/firebase.js?v=dac2343b">
-<link rel="modulepreload" href="../shared/store.js?v=dac2343b">
-<link rel="modulepreload" href="../shared/auth.js?v=dac2343b">
-<link rel="modulepreload" href="../shared/ui.js?v=dac2343b">
-<link rel="modulepreload" href="../shared/theme.js?v=dac2343b">
-<link rel="modulepreload" href="../shared/menu.js?v=dac2343b">
+<link rel="modulepreload" href="../shared/firebase.js?v=5fcdca3d">
+<link rel="modulepreload" href="../shared/store.js?v=5fcdca3d">
+<link rel="modulepreload" href="../shared/auth.js?v=5fcdca3d">
+<link rel="modulepreload" href="../shared/ui.js?v=5fcdca3d">
+<link rel="modulepreload" href="../shared/theme.js?v=5fcdca3d">
+<link rel="modulepreload" href="../shared/menu.js?v=5fcdca3d">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <!-- 폰트는 화면 그리기를 막지 않게 뒤에서 받는다 -->
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap" media="print" onload="this.media='all'">
 <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap"></noscript>
-<link rel="stylesheet" href="../shared/tokens.css?v=dac2343b">
-<link rel="stylesheet" href="../shared/ui.css?v=dac2343b">
+<link rel="stylesheet" href="../shared/tokens.css?v=5fcdca3d">
+<link rel="stylesheet" href="../shared/ui.css?v=5fcdca3d">
 <style>
   /* 캘린더에만 쓰는 모양. 공통은 /shared/tokens.css, /shared/ui.css */
 
@@ -288,18 +288,49 @@
   #p-frn[hidden] { display: none; }
   #p-set, #c-set, #cal-set { display: contents; }
 
-  .fr-sec { display: grid; gap: var(--s1); }
-  .fr-sec > .lbl b { font-weight: 700; color: var(--accent-text); }
-  .fr-row { display: flex; align-items: center; gap: var(--s2); padding: var(--s3) var(--s1); border-bottom: 1px solid var(--line); }
-  .fr-row:last-child { border-bottom: 0; }
-  .fr-row .who { flex: 1; min-width: 0; display: grid; gap: var(--s1); }
-  .fr-row .who b { font-size: 13px; font-weight: 500; overflow-wrap: anywhere; }
-  .fr-row .who small { font-size: 11px; color: var(--fg2); }
-  .fr-row .g { font-size: 11px; font-weight: 400; margin-left: var(--s1); }
-  .fr-row .g.f { color: #D2697A; }
-  .fr-row .g.m { color: #5B7FBF; }
-  .fr-row .btn { flex: none; height: 32px; padding: 0 var(--s3); font-size: 12px; }
-  .fr-row .tx { flex: none; border: 0; background: none; padding: var(--s2); font: inherit; font-size: 12px; color: var(--fg2); }
+  #p-frs { gap: 32px; }
+  .fr-sec { display: grid; gap: var(--s4); min-width: 0; }
+  .fr-sec[hidden] { display: none; }
+  .fr-sec h3 { margin: 0; font-size: 15px; font-weight: 700; }
+  .fr-sec h3 i { font-style: normal; font-weight: 500; color: var(--fg3); margin-left: var(--s1); }
+  .fr-g { font-size: 11px; font-weight: 400; margin-left: var(--s1); color: #5B7FBF; }
+  .fr-g.f { color: #D2697A; }
+  .fr-nm { font-size: 13px; font-weight: 500; overflow-wrap: anywhere; }
+  .fr-sub { font-size: 12px; color: var(--fg2); }
+  .fa { position: relative; flex: none; display: block; width: 64px; height: 64px; border-radius: 50%; overflow: hidden; }   /* 사진이 없으면 테니스공 */
+  .fa svg, .fa img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .fr-req { display: grid; gap: var(--s3); padding: var(--s4); border-radius: 16px; background: var(--tint); }
+  .fr-req .top2 { display: flex; align-items: center; gap: var(--s3); }
+  .fr-req .top2 > div { display: grid; gap: var(--s1); min-width: 0; }
+  .fr-req .fr-nm { font-size: 15px; }
+  .fr-req .fa { width: 44px; height: 44px; }
+  .fr-req .bts { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s2); }
+  .fr-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--s4) var(--s2); }
+  .fr-grid button { display: grid; justify-items: center; align-content: start; gap: var(--s1); padding: 0; border: 0; background: none; font: inherit; color: var(--fg); min-width: 0; }
+  .fr-grid .fa { margin-bottom: var(--s1); }
+  .fr-grid .plus { display: grid; place-items: center; font-size: 22px; font-weight: 300; color: var(--fg2); outline: 1px dashed #B9BFC8; outline-offset: -1px; }
+  .fr-cards { display: flex; gap: var(--s2); overflow-x: auto; margin: 0 -20px; padding: 1px 20px; scrollbar-width: none; }
+  .fr-cards::-webkit-scrollbar { display: none; }
+  .fr-card { position: relative; flex: none; width: 148px; display: grid; justify-items: center; align-content: start; gap: var(--s2); padding: var(--s4) var(--s3) var(--s3); border-radius: 16px; box-shadow: inset 0 0 0 1px var(--line); text-align: center; }
+  .fr-card .fa { width: 56px; height: 56px; }
+  .fr-card .btn { width: 100%; padding: 0; margin-top: var(--s1); }
+  .fr-card .hide { position: absolute; top: 0; right: 0; width: 36px; height: 36px; padding: 0; border: 0; background: none; color: var(--fg3); font-size: 12px; }
+  .fr-grid .wait .fa { opacity: .45; }
+  .fr-grid .wait .fr-nm { color: var(--fg2); }
+  .fr-sec h3 { display: flex; align-items: center; }
+  #fr-all { margin-left: auto; padding: var(--s1) 0; border: 0; background: none; font: inherit; font-size: 13px; font-weight: 500; color: var(--fg2); }
+  #fa-t i { font-style: normal; font-weight: 500; color: var(--fg3); }
+  .fa-find { padding: 0 20px 12px; }
+  #dlg-fa .sh-body { height: 60vh; align-content: start; }   /* 찾는 동안 창 크기가 바뀌지 않게 */
+  .fa-list { display: grid; }
+  .fa-list button { display: flex; align-items: center; gap: var(--s3); padding: var(--s2) 0; border: 0; background: none; font: inherit; color: var(--fg); text-align: left; }
+  .fa-list .fa { width: 40px; height: 40px; }
+  .fa-list .fr-nm { flex: 1; min-width: 0; font-size: 15px; }
+  .f1-body { justify-items: center; gap: var(--s4); padding-top: 32px; position: relative; }
+  .f1-body .x { position: absolute; top: var(--s4); right: var(--s4); }
+  .f1-body .fa { width: 88px; height: 88px; }
+  .f1-body .nm { display: grid; justify-items: center; gap: var(--s1); }
+  .f1-body h2 { margin: 0; font-size: 20px; font-weight: 700; overflow-wrap: anywhere; }
   .v-copy { justify-self: center; border: 0; background: none; padding: var(--s1); font-size: 12px; color: var(--fg2); text-decoration: underline; text-underline-offset: 3px; }
   .v-lh .lnk.lk svg { color: var(--tint-fg); background: var(--tint); padding: 3px; }
   /* ── 사진으로 넣기 (OCR) ── */
@@ -730,14 +761,9 @@
       <button type="button" class="p-del" id="p-del">계정 탈퇴</button>
     </div>
     <div class="sh-body" id="p-frs" hidden>
-      <div class="fld">
-        <button type="button" class="btn primary wide" id="fr-link">친구 링크 보내기</button>
-        <small class="hint">카톡으로 보내고, 상대가 '친구 맺기'를 누르면 친구가 돼요.</small>
-      </div>
       <div class="fr-sec" id="fr-in" hidden></div>
-      <div class="fr-sec" id="fr-rec" hidden></div>
-      <div class="fr-sec" id="fr-out" hidden></div>
       <div class="fr-sec" id="fr-list"></div>
+      <div class="fr-sec" id="fr-rec" hidden></div>
       <p class="err" id="fr-err" hidden></p>
     </div>
     <div class="sh-foot" id="p-foot">
@@ -746,6 +772,20 @@
       <button type="submit" class="btn primary" id="p-save">저장</button>
     </div>
   </form>
+</dialog>
+
+<!-- 친구 전체 보기 (많을 때만) -->
+<dialog id="dlg-fa" aria-labelledby="fa-t">
+  <div class="sheet">
+    <div class="sh-head"><h2 id="fa-t" tabindex="-1" autofocus style="outline: none">내 친구</h2><button type="button" class="x" id="fa-x" aria-label="닫기">✕</button></div>
+    <div class="fa-find"><input type="text" id="fa-q" placeholder="이름으로 찾기" aria-label="이름으로 찾기" autocomplete="off" maxlength="20"></div>
+    <div class="sh-body"><div class="fa-list" id="fa-list"></div></div>
+  </div>
+</dialog>
+
+<!-- 친구 한 명: 사진·같이 친 횟수·삭제 -->
+<dialog id="dlg-f1" aria-labelledby="f1-nm">
+  <div class="sheet"><div class="sh-body f1-body" id="f1-body"></div></div>
 </dialog>
 
 <!-- 캘린더 설정(톱니). #cal-set 은 처음 설정 때 #p-set 자리로 옮겨 쓴다 -->
@@ -779,12 +819,12 @@ import {
   reauthenticateWithPopup, reauthenticateWithRedirect, deleteUser,
   onAuthStateChanged, signOut, setPersistence, browserLocalPersistence
 } from "https://www.gstatic.com/firebasejs/11.3.1/firebase-auth.js";
-import { auth, GCAL_SERVER } from "../shared/firebase.js?v=dac2343b";
-import { esc, el, toast, errText, mountLocalNotes } from "../shared/ui.js?v=dac2343b";
-import { THEMES, applyTheme } from "../shared/theme.js?v=dac2343b";
-import { mountMenu } from "../shared/menu.js?v=dac2343b";
-import * as store from "../shared/store.js?v=dac2343b";
-import { googleProvider, signInGoogle } from "../shared/auth.js?v=dac2343b";
+import { auth, GCAL_SERVER } from "../shared/firebase.js?v=5fcdca3d";
+import { esc, el, toast, errText, mountLocalNotes } from "../shared/ui.js?v=5fcdca3d";
+import { THEMES, applyTheme } from "../shared/theme.js?v=5fcdca3d";
+import { mountMenu } from "../shared/menu.js?v=5fcdca3d";
+import * as store from "../shared/store.js?v=5fcdca3d";
+import { googleProvider, signInGoogle } from "../shared/auth.js?v=5fcdca3d";
 
 
 /* 캘린더 주인 = 로그인한 사람. 설정에서 고른 이름·성별이 들어간다.
@@ -2752,12 +2792,13 @@ el("land").addEventListener("click", async e => {
 let FRS = null;        // 내 친구·요청 전부 (친구 탭을 열 때 읽는다)
 let FR_REQ = [];       // 나에게 온 요청 (켜 둔 동안 바로 온다)
 const FR_HOURS = 24;
-function meCard() { return { uid: USER.uid, name: ME, gender: ME_GENDER }; }
-function frOther(f) { const u = f.uids[0] === USER.uid ? f.uids[1] : f.uids[0]; return { uid: u, name: str(f.names && f.names[u]) || "친구", gender: f.genders && f.genders[u] || "" }; }
+const gPhoto = u => /^https:\/\/lh\d+\.googleusercontent\.com\/./.test(u || "") && u.length <= 500 ? u : "";   // 규칙(firestore.rules)과 같은 조건
+function meCard() { return { uid: USER.uid, name: ME, gender: ME_GENDER, photo: gPhoto(USER.photoURL) }; }
+function frOther(f) { const u = f.uids[0] === USER.uid ? f.uids[1] : f.uids[0]; return { uid: u, name: str(f.names && f.names[u]) || "친구", gender: f.genders && f.genders[u] || "", photo: gPhoto(f.photos && f.photos[u]), ok: f.ok }; }
 function friendState() { el("p-frn").textContent = FR_REQ.length; el("p-frn").hidden = !FR_REQ.length; }   // 친구 탭의 새 요청 수
 async function loadFriends() {
   const u = USER;
-  try { const l = await store.listFriends(); if (USER !== u) return; FRS = l; frErr(""); }
+  try { const l = await store.listFriends(); if (USER !== u) return; FRS = l; frErr(""); store.renameFriends(meCard(), l).catch(() => {}); }
   catch (e) { if (USER === u) frErr("친구 목록을 불러오지 못했어요. 잠시 후 다시 열어 주세요."); }
   renderFriends();
 }
@@ -2774,43 +2815,83 @@ function friendRecs() {
   }));
   return [...m.values()].sort((a, b) => b.n - a.n || (a.last < b.last ? 1 : -1));
 }
+function played(u) { return events.filter(e => e.shared && e.members.indexOf(u) >= 0 && isOver(e)); }
 function playedText(u) {
-  const n = events.filter(e => e.shared && e.members.indexOf(u) >= 0 && isOver(e)).length;
+  const n = played(u).length;
   return n ? n + "번 같이 쳤어요" : events.some(e => e.shared && e.members.indexOf(u) >= 0) ? "같은 일정에 있어요" : "";
 }
+/* 구글 프로필 사진. 없거나 안 불러와지면 밑에 깔린 테니스공이 보인다 */
+const FA_BALL = '<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="8" fill="#D5E36B"/><path d="M2.3 2.8C5.3 5 5.3 11 2.3 13.2M13.7 2.8C10.7 5 10.7 11 13.7 13.2" fill="none" stroke="#fff" stroke-width="1.1" stroke-linecap="round"/></svg>';
+const faceHTML = o => '<span class="fa">' + FA_BALL + (o.photo ? '<img src="' + esc(o.photo) + '" alt="" referrerpolicy="no-referrer">' : "") + '</span>';
+document.addEventListener("error", e => { if (e.target.matches && e.target.matches(".fa img")) e.target.remove(); }, true);
+const nameHTML = o => esc(o.name) + (o.gender ? '<span class="fr-g' + (o.gender === "M" ? '">남' : ' f">여') + '</span>' : "");
 function renderFriends() {
-  const row = (o, sub, btns) => '<div class="fr-row" data-u="' + esc(o.uid) + '"><div class="who"><b>' + esc(o.name) + (o.gender ? '<span class="g ' + (o.gender === "M" ? "m" : "f") + '">' + (o.gender === "M" ? "남" : "여") + '</span>' : '') + '</b>' + (sub ? '<small>' + sub + '</small>' : '') + '</div>' + btns + '</div>';
-  const tx = (k, t) => '<button type="button" class="tx" data-fk="' + k + '">' + t + '</button>';
-  const put = (id, title, rows, empty) => { el(id).hidden = !rows.length && !empty; el(id).innerHTML = '<span class="lbl">' + title + '</span>' + (rows.join("") || empty || ""); };
+  const put = (id, html) => { el(id).hidden = !html; el(id).innerHTML = html; };
+  const btn = (k, t, c) => '<button type="button" class="btn' + (c || "") + '" data-fk="' + k + '">' + t + '</button>';
   const all = (FRS || []).map(f => Object.assign({ f: f }, frOther(f))).sort((a, b) => a.name.localeCompare(b.name, "ko"));
   const inn = all.filter(o => !o.f.ok && o.f.to === USER.uid), out = all.filter(o => !o.f.ok && o.f.by === USER.uid), ok = all.filter(o => o.f.ok);
-  put("fr-in", "받은 요청 <b>" + inn.length + "</b>", inn.map(o => row(o, playedText(o.uid), tx("no", "거절") + '<button type="button" class="btn primary" data-fk="yes">수락</button>')));
-  put("fr-rec", "추천 친구", FRS ? friendRecs().map(o => row(o, playedText(o.uid), tx("hide", "숨기기") + '<button type="button" class="btn" data-fk="ask">친구 요청</button>')) : []);
-  put("fr-out", "보낸 요청", out.map(o => row(o, "수락을 기다리고 있어요", tx("cancel", "취소"))));
-  put("fr-list", "내 친구" + (ok.length ? " " + ok.length + "명" : ""), ok.map(o => row(o, playedText(o.uid), tx("del", "삭제"))), '<small class="hint">' + (FRS ? "아직 친구가 없어요. 링크를 보내 보세요." : "불러오는 중…") + '</small>');
+  put("fr-in", inn.map(o => { const t = playedText(o.uid); return '<div class="fr-req" data-u="' + esc(o.uid) + '"><div class="top2">' + faceHTML(o) + '<div><span class="fr-nm">' + nameHTML(o) + '</span><span class="fr-sub">친구 요청을 보냈어요' + (t ? " · " + t : "") + '</span></div></div><div class="bts">' + btn("no", "거절") + btn("yes", "수락", " primary") + '</div></div>'; }).join(""));
+  // 많이 친 순서로 두 줄까지만. 요청 중인 사람은 맨 앞에 흐리게, '추가'는 언제나 보이게. 나머지는 '전체 보기'(찾기)로
+  const freq = ok.map(o => Object.assign(o, { n: played(o.uid).length })).sort((a, b) => b.n - a.n), grid = out.concat(freq), more = grid.length + 1 > FR_GRID;
+  put("fr-list", '<h3>내 친구' + (ok.length ? '<i>' + ok.length + '</i>' : "") + (more ? '<button type="button" id="fr-all">전체 보기</button>' : "") + '</h3><div class="fr-grid">' +
+    grid.slice(0, more ? FR_GRID - 1 : grid.length).map(o => '<button type="button" data-u="' + esc(o.uid) + '" data-fk="open"' + (o.f.ok ? "" : ' class="wait"') + '>' + faceHTML(o) + '<span class="fr-nm">' + esc(o.name) + '</span>' +
+      (!o.f.ok ? '<span class="fr-sub">요청 중</span>' : o.n ? '<span class="fr-sub" aria-label="' + o.n + '번 같이 쳤어요">' + o.n + '번</span>' : "") + '</button>').join("") +
+    '<button type="button" id="fr-link"><span class="fa plus" aria-hidden="true">+</span><span class="fr-nm">추가</span></button></div>' +
+    (grid.length ? "" : '<small class="hint">' + (FRS ? "추가를 눌러 카톡으로 링크를 보내요. 상대가 '친구 맺기'를 누르면 친구가 돼요." : "불러오는 중…") + '</small>'));
+  FR_ALL = out.concat(ok); if (el("dlg-fa").open) friendAll();
+  const card = (o, sub, b, hide) => '<div class="fr-card" data-u="' + esc(o.uid) + '">' + (hide ? '<button type="button" class="hide" data-fk="hide" aria-label="' + esc(o.name) + ' 숨기기">✕</button>' : "") + faceHTML(o) + '<span class="fr-nm">' + nameHTML(o) + '</span><span class="fr-sub">' + sub + '</span>' + b + '</div>';
+  const cards = (FRS ? friendRecs() : []).map(o => card(o, playedText(o.uid), btn("ask", "친구 요청"), true));
+  put("fr-rec", cards.length ? '<h3>같이 친 사람</h3><div class="fr-cards">' + cards.join("") + '</div>' : "");
 }
-el("fr-link").addEventListener("click", () => {
+const FR_GRID = 8;   // 친구 모음 칸 수 (4칸 두 줄, '추가' 포함)
+let FR_ALL = [];     // 전체 보기에 나올 사람 (요청 중 + 친구)
+/* 친구 전체 보기: 이름으로 찾기 */
+function friendAll() {
+  const q = el("fa-q").value.replace(/\s+/g, ""), l = FR_ALL.filter(o => o.name.indexOf(q) >= 0);
+  el("fa-t").innerHTML = '내 친구 <i>' + FR_ALL.filter(o => o.f.ok).length + '</i>';
+  el("fa-list").innerHTML = l.map(o => '<button type="button" data-u="' + esc(o.uid) + '" data-fk="open">' + faceHTML(o) + '<span class="fr-nm">' + nameHTML(o) + '</span><span class="fr-sub">' + (!o.f.ok ? "요청 중" : o.n ? o.n + "번 같이 침" : "") + '</span></button>').join("") || '<p class="hint">이름에 맞는 친구가 없어요.</p>';
+}
+function friendLink() {
   const code = randCode(), exp = Date.now() + FR_HOURS * 3600e3;
   store.makeFriendInvite(code, meCard(), exp).catch(err => toast("링크를 만들지 못했어요. " + errText(err), true));   // 공유 창은 누른 순간에 열어야 해서 기다리지 않는다
   const url = location.origin + location.pathname.replace(/\/{2,}/g, "/") + "?f=" + code;
   shareOut(["🎾 " + ME + "님이 테니스 친구 신청을 보냈어요!", "", "👇 아래 링크 눌러서 친구 맺어요!", url, "", "💡 링크는 " + FR_HOURS + "시간만 유효해요! (" + expText(exp) + " 만료)"].join("\n"));
-});
-el("p-frs").addEventListener("click", async e => {
+}
+function openFriend(o) {
+  const l = played(o.uid), last = l.map(e => e.date).sort().pop(), d = last && parse(last), wait = !o.ok;
+  el("f1-body").innerHTML = '<button type="button" class="x" data-f1x aria-label="닫기">✕</button>' + faceHTML(o) +
+    '<div class="nm"><h2 id="f1-nm" tabindex="-1" autofocus style="outline: none">' + nameHTML(o) + '</h2><span class="fr-sub">' + (wait ? "친구 요청을 보냈어요. 수락을 기다리는 중이에요." : l.length ? l.length + "번 같이 쳤어요 · 최근 " + (d.getMonth() + 1) + "월 " + d.getDate() + "일" : playedText(o.uid) || "아직 같이 친 적 없어요") + '</span></div>' +
+    '<p class="err" id="f1-err" hidden></p><button type="button" class="btn danger" data-u="' + esc(o.uid) + '" data-fk="' + (wait ? 'cancel">요청 취소' : 'del">친구 삭제') + '</button>';
+  el("dlg-f1").showModal();
+}
+async function friendAct(e) {
+  if (e.target.closest("#fr-link")) return friendLink();
+  if (e.target.closest("#fr-all")) { el("fa-q").value = ""; friendAll(); return el("dlg-fa").showModal(); }
   const b = e.target.closest("[data-fk]"); if (!b) return;
   const u = b.closest("[data-u]").dataset.u, k = b.dataset.fk;
   const o = (FRS || []).map(frOther).concat(friendRecs()).find(x => x.uid === u); if (!o) return;
+  if (k === "open") return openFriend(o);
   if (k === "del" && !confirm(o.name + "님을 친구에서 삭제할까요? 상대 목록에서도 빠져요.")) return;
   b.disabled = true;
   try {
     if (k === "yes") await store.acceptFriend(meCard(), u);
-    else if (k === "ask") await store.askFriend(meCard(), o);
+    else if (k === "ask") await store.askFriend(meCard(), { uid: u, name: o.name, gender: o.gender });
     else if (k === "hide") { await store.updateProfile(USER.uid, { frHide: arrayUnion(u) }); PROFILE.frHide = (PROFILE.frHide || []).concat(u); }
     else await store.dropFriend(u);
     if (k === "yes") toast(o.name + "님과 친구가 됐어요.");
     if (k === "ask") toast("친구 요청을 보냈어요.");
+    if (el("dlg-f1").open) el("dlg-f1").close();
     await loadFriends();
-  } catch (err) { b.disabled = false; frErr("처리하지 못했어요. " + errText(err)); }
-});
+  } catch (err) {
+    b.disabled = false;
+    const m = "처리하지 못했어요. " + errText(err);
+    if (el("dlg-f1").open) { el("f1-err").textContent = m; el("f1-err").hidden = false; } else frErr(m);
+  }
+}
+el("p-frs").addEventListener("click", friendAct);
+el("fa-q").addEventListener("input", friendAll);
+el("dlg-fa").addEventListener("click", e => { if (e.target === el("dlg-fa") || e.target.closest("#fa-x")) el("dlg-fa").close(); else friendAct(e); });
+el("dlg-f1").addEventListener("click", e => { if (e.target === el("dlg-f1") || e.target.closest("[data-f1x]")) el("dlg-f1").close(); else friendAct(e); });
 /* 친구 링크로 들어온 사람: 로그인 → (처음이면) 이름·성별 → 친구 맺기 */
 async function friendShow() {
   land('<p class="from">불러오는 중…</p>');
@@ -2826,7 +2907,7 @@ async function friendShow() {
     if (f && f.ok) return landMsg("이미 친구예요", from + "님은 내 친구 목록에 있어요.");
   }
   if (inv.exp < Date.now()) return landMsg("링크가 만료됐어요", "친구 링크는 " + FR_HOURS + "시간 동안만 열려요. 보낸 사람에게 새 링크를 받아 주세요.");
-  const head = '<h1>' + from + '님과<br>친구를 맺을까요?</h1><p class="from">친구끼리는 서로의 이름과 성별이 보여요.<br>내 일정은 보이지 않아요.</p>';
+  const head = '<h1>' + from + '님과<br>친구를 맺을까요?</h1><p class="from">친구끼리는 서로의 이름, 성별, 프로필 사진이 보여요.<br>내 일정은 보이지 않아요.</p>';
   if (!USER) return land(head + '<button type="button" class="gbtn" id="j-login">' + GSVG + 'Google로 로그인하고 계속</button><p class="gate-msg" id="j-msg" role="status"></p><button type="button" class="lg-skip" data-jend>캘린더로 가기</button>');
   if (!PROFILE) return landFirst();
   land(head + '<p class="err" id="j-err" hidden></p><button type="button" class="act" id="j-fr">친구 맺기</button><button type="button" class="act sub" data-jend>안 할래요</button>');
@@ -3004,6 +3085,7 @@ el("p-themes").addEventListener("click", e => { const b = e.target.closest("[dat
 el("p-tabs").addEventListener("click", e => { const b = e.target.closest("[data-pt]"); if (b) profTab(b.dataset.pt); });
 el("p-x").addEventListener("click", () => { AFTER = null; el("dlg-prof").close(); });
 el("dlg-prof").addEventListener("close", () => {
+  ["dlg-f1", "dlg-fa"].forEach(d => { if (el(d).open) el(d).close(); });
   if (PROFILE) applyTheme(PROFILE.theme);   // 고르다 닫으면 저장된 색으로 되돌림
   if (ME_BACK) { ME_BACK = false; if (history.length > 1) history.back(); else location.href = "/bracket/"; }
   else if (history.state && history.state.me) history.back();

@@ -58,6 +58,19 @@ await t("B: 남의 일정 못 읽음", assertFails(getDoc(doc(B, "users/A/events
 await t("A: 내 프로필", assertSucceeds(setDoc(doc(A, "users/A"), { name: "a" })));
 // 친구
 const pair = (by, to, x = {}) => ({ uids: [by, to].sort(), by, to, ok: false, at: now, names: { [by]: "n" + by, [to]: "n" + to }, genders: { [by]: "F", [to]: "M" }, ...x });
+const PIC = "https://lh3.googleusercontent.com/a/abc=s96-c";
+await t("A: 요청에 상대 사진 넣기 불가", assertFails(setDoc(doc(A, "friends/A_B"), pair("A", "B", { photos: { A: PIC, B: PIC } }))));
+await t("A: 구글이 아닌 사진 주소 불가", assertFails(setDoc(doc(A, "friends/A_B"), pair("A", "B", { photos: { A: "https://evil.example/x.png" } }))));
+await t("A: 내 사진과 함께 요청", assertSucceeds(setDoc(doc(A, "friends/A_B"), pair("A", "B", { photos: { A: PIC } }))));
+await t("B: 수락하면서 내 사진 넣기", assertSucceeds(updateDoc(doc(B, "friends/A_B"), { ok: true, "photos.B": PIC })));
+await t("B: 상대 사진 바꾸기 불가", assertFails(updateDoc(doc(B, "friends/A_B"), { "photos.A": "" })));
+await t("A: 내 사진 바꾸기", assertSucceeds(updateDoc(doc(A, "friends/A_B"), { "photos.A": PIC + "2" })));
+await deleteDoc(doc(A, "friends/A_B"));
+await t("A: 사진 든 친구 링크", assertSucceeds(setDoc(doc(A, "friendInvites/frphotofrphoto1"), { by: "A", from: "김하늘", gender: "F", photo: PIC, exp: now + 3600e3 })));
+await t("A: 이상한 사진 주소의 링크 불가", assertFails(setDoc(doc(A, "friendInvites/frphotofrphoto2"), { by: "A", from: "김하늘", gender: "F", photo: "https://lh3.googleusercontent.com.evil.example/x", exp: now + 3600e3 })));
+await t("B: 링크와 다른 상대 사진 불가", assertFails(setDoc(doc(B, "friends/A_B"), pair("B", "A", { ok: true, code: "frphotofrphoto1", photos: { A: PIC + "3", B: PIC } }))));
+await t("B: 링크로 맺으면 둘 다 사진", assertSucceeds(setDoc(doc(B, "friends/A_B"), pair("B", "A", { ok: true, code: "frphotofrphoto1", photos: { A: PIC, B: PIC } }))));
+await deleteDoc(doc(B, "friends/A_B"));
 await t("A: B 에게 친구 요청", assertSucceeds(setDoc(doc(A, "friends/A_B"), pair("A", "B"))));
 await t("A: 요청하면서 바로 친구로 만들기 불가", assertFails(setDoc(doc(A, "friends/A_C"), pair("A", "C", { ok: true }))));
 await t("C: 남의 이름으로 요청 불가", assertFails(setDoc(doc(C, "friends/A_B2"), pair("A", "B"))));
