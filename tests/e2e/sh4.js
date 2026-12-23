@@ -38,7 +38,7 @@ let ok = 0, bad = 0; const chk = (c, m) => { if (c) { ok++; console.log('ok  ', 
   D = await dump(); c = D['courts/e1'];
   chk(c.participants.some(x => x.uid === 'u1' && x.name === '김하나') && c.hosts.join() === '김하나' && c.ballOwners.join() === '김하나' && c.unames.u1 === '김하나', '주최자: 예약자·볼까지 김하나');
   await p.click('.seg [data-mode="list"]'); await p.click('[data-id="e1"] .court'); await W(300);
-  const ppl = await p.$$eval('#dlg-view .v-ppl .pp:not(.open)', e => e.map(x => x.textContent));
+  const ppl = await p.$$eval('#dlg-view .v-ppl .pp:not(.add)', e => e.map(x => x.textContent));
   chk(ppl.some(x => x.startsWith('정우진')) && ppl.some(x => x.startsWith('김하나')), '화면: ' + ppl.join(','));
   console.log('errors', errs); console.log(`\n${ok} ok, ${bad} fail`); await b.close();
 })();

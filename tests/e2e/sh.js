@@ -19,7 +19,7 @@ let ok = 0, bad = 0; const chk = (c, m) => { if (c) { ok++; console.log('ok  ', 
   await as('u1', true);
   await p.click('.seg [data-mode="list"]'); await p.click('[data-id="e1"] .court'); await W(300);
   chk(await p.isVisible('#dlg-view [data-link]'), 'A: 참석자 줄에 초대 링크 보내기 버튼');
-  chk(/여 2 · 남 2\s*3\/4명/.test(await p.textContent('#dlg-view .pbx .calc')), 'A: 참석자 박스 첫 줄 (여 2 · 남 2 · 3/4명)');
+  chk((await p.$$eval('#dlg-view .v-ppl .k', e => e.map(x => x.textContent))).join() === '여2/2,남1/2', 'A: 참석자 줄 (여 2/2 · 남 1/2)');
   await p.click('#dlg-view [data-link]'); await W(200);
   chk(await p.isVisible('#dlg-link'), 'A: 처음엔 공유 일정 설명 창');
   await p.click('#ln-go'); await W(600);
@@ -58,7 +58,7 @@ let ok = 0, bad = 0; const chk = (c, m) => { if (c) { ok++; console.log('ok  ', 
   chk(await p.isVisible('#dlg-view .stag'), 'B: 공유 꼬리표');
   chk(!/주차 B2/.test(await p.textContent('#dlg-view')), 'B: A 의 메모는 안 보임');
   const brow = await p.textContent('#dlg-view .sbox .prow');
-  chk(/김하늘에게/.test(brow) && /7,670원/.test(brow), 'B: 내 몫 김하늘에게 (계산된 금액) ' + brow);
+  chk(/김하늘에게/.test(brow) && /5,750원/.test(brow), 'B: 내 몫 김하늘에게 (계산된 금액) ' + brow);
   await p.evaluate(() => window.__upd('courts/e1', { paid: ['최유나', '박민준'] })); await W(500);
   chk((await p.textContent('#dlg-view .sbox .prow .st')) === '받았대요', 'B: 주최자가 먼저 받음 → 받았대요');
   chk((await p.getAttribute('#dlg-view [data-vmypay]', 'aria-pressed')) === 'true', 'B: 정산 끝으로 표시');

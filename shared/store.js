@@ -5,7 +5,7 @@
    - 공유 일정(courts/{id}): 참석자(members) 모두가 같이 보고 고치는 일정. 나만 보는 메모는 users/{uid}/notes/{id}
    나중에 서버(API)를 붙이면 이 파일 안쪽만 바꾸면 된다 */
 import { collection, doc, onSnapshot, setDoc, updateDoc, deleteDoc, writeBatch, getDocs, getDoc, getDocFromCache, query, where, increment, arrayUnion, arrayRemove, deleteField } from "https://www.gstatic.com/firebasejs/11.3.1/firebase-firestore.js";
-import { db } from "./firebase.js?v=f6d1bfec";
+import { db } from "./firebase.js?v=9f045261";
 
 /* ── 이 기기 저장 ── */
 const LKEY = "tc-local", OKKEY = "tc-local-ok";

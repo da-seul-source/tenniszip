@@ -16,6 +16,13 @@ export const THEMES = {
   lilac:    { label: "라일락", accent: "#F3D2F5", on: "#5A1D60", text: "#B24DBB", tint: "#FCF0FD", tintFg: "#8A3492", sh: "rgba(190, 100, 200, .4)" },
   sand:     { label: "모래",   accent: "#EEDFC4", on: "#4A3714", text: "#9C7A3C", tint: "#FAF5EC", tintFg: "#7A5C24", sh: "rgba(180, 150, 90, .4)" }
 };
+/* 일정 상세 위쪽에 번지는 두 번째 색: 테마 색에서 색상만 조금 돌린 연한 색 */
+function glowOf(hex) {
+  const [r, g, b] = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255), mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn, l = (mx + mn) / 2;
+  const h = !d ? 0 : mx === r ? ((g - b) / d + 6) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  const s = d ? d / (1 - Math.abs(2 * l - 1)) : 0;
+  return "hsl(" + Math.round((h * 60 + 55) % 360) + ", " + Math.round(s * 75) + "%, 86%)";
+}
 export function applyTheme(key) {
   if (!THEMES[key]) key = "lime";   // 없어진 테마(그레이)를 골랐던 사람은 라임으로
   const t = THEMES[key], r = document.documentElement.style, set = (ks, v) => ks.forEach(k => r.setProperty(k, v));
@@ -25,6 +32,7 @@ export function applyTheme(key) {
   set(["--tint", "--p50", "--p100", "--s50", "--s100"], t.tint);
   set(["--tint-fg", "--courtInk", "--s700"], t.tintFg);
   set(["--fab-sh"], t.sh);
+  set(["--glow"], glowOf(t.accent));
   try { localStorage.setItem("theme", key); } catch (e) {}
 }
 export function savedTheme() { try { return localStorage.getItem("theme"); } catch (e) { return null; } }
