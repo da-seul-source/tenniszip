@@ -18,19 +18,19 @@
 <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/11.3.1/firebase-app.js">
 <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/11.3.1/firebase-auth.js">
 <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/11.3.1/firebase-firestore.js">
-<link rel="modulepreload" href="../shared/firebase.js?v=5fcdca3d">
-<link rel="modulepreload" href="../shared/store.js?v=5fcdca3d">
-<link rel="modulepreload" href="../shared/auth.js?v=5fcdca3d">
-<link rel="modulepreload" href="../shared/ui.js?v=5fcdca3d">
-<link rel="modulepreload" href="../shared/theme.js?v=5fcdca3d">
-<link rel="modulepreload" href="../shared/menu.js?v=5fcdca3d">
+<link rel="modulepreload" href="../shared/firebase.js?v=8c0ec099">
+<link rel="modulepreload" href="../shared/store.js?v=8c0ec099">
+<link rel="modulepreload" href="../shared/auth.js?v=8c0ec099">
+<link rel="modulepreload" href="../shared/ui.js?v=8c0ec099">
+<link rel="modulepreload" href="../shared/theme.js?v=8c0ec099">
+<link rel="modulepreload" href="../shared/menu.js?v=8c0ec099">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <!-- 폰트는 화면 그리기를 막지 않게 뒤에서 받는다 -->
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap" media="print" onload="this.media='all'">
 <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap"></noscript>
-<link rel="stylesheet" href="../shared/tokens.css?v=5fcdca3d">
-<link rel="stylesheet" href="../shared/ui.css?v=5fcdca3d">
+<link rel="stylesheet" href="../shared/tokens.css?v=8c0ec099">
+<link rel="stylesheet" href="../shared/ui.css?v=8c0ec099">
 <style>
   /* 캘린더에만 쓰는 모양. 공통은 /shared/tokens.css, /shared/ui.css */
 
@@ -308,6 +308,8 @@
   .fr-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--s4) var(--s2); }
   .fr-grid button { display: grid; justify-items: center; align-content: start; gap: var(--s1); padding: 0; border: 0; background: none; font: inherit; color: var(--fg); min-width: 0; }
   .fr-grid .fa { margin-bottom: var(--s1); }
+  .fr-grid .new { position: relative; }
+  .fr-grid .new::after { content: ""; position: absolute; top: 2px; left: calc(50% + 18px); width: 12px; height: 12px; border-radius: 50%; background: #E5484D; box-shadow: 0 0 0 2px #fff; }
   .fr-grid .plus { display: grid; place-items: center; font-size: 22px; font-weight: 300; color: var(--fg2); outline: 1px dashed #B9BFC8; outline-offset: -1px; }
   .fr-cards { display: flex; gap: var(--s2); overflow-x: auto; margin: 0 -20px; padding: 1px 20px; scrollbar-width: none; }
   .fr-cards::-webkit-scrollbar { display: none; }
@@ -822,12 +824,12 @@ import {
   reauthenticateWithPopup, reauthenticateWithRedirect, deleteUser,
   onAuthStateChanged, signOut, setPersistence, browserLocalPersistence
 } from "https://www.gstatic.com/firebasejs/11.3.1/firebase-auth.js";
-import { auth, GCAL_SERVER } from "../shared/firebase.js?v=5fcdca3d";
-import { esc, el, toast, errText, mountLocalNotes } from "../shared/ui.js?v=5fcdca3d";
-import { THEMES, applyTheme } from "../shared/theme.js?v=5fcdca3d";
-import { mountMenu } from "../shared/menu.js?v=5fcdca3d";
-import * as store from "../shared/store.js?v=5fcdca3d";
-import { googleProvider, signInGoogle } from "../shared/auth.js?v=5fcdca3d";
+import { auth, GCAL_SERVER } from "../shared/firebase.js?v=8c0ec099";
+import { esc, el, toast, errText, mountLocalNotes } from "../shared/ui.js?v=8c0ec099";
+import { THEMES, applyTheme } from "../shared/theme.js?v=8c0ec099";
+import { mountMenu } from "../shared/menu.js?v=8c0ec099";
+import * as store from "../shared/store.js?v=8c0ec099";
+import { googleProvider, signInGoogle } from "../shared/auth.js?v=8c0ec099";
 
 
 /* 캘린더 주인 = 로그인한 사람. 설정에서 고른 이름·성별이 들어간다.
@@ -2794,11 +2796,19 @@ el("land").addEventListener("click", async e => {
    추가: 친구 링크(24시간, 상대가 누르면 바로 친구) / 같이 친 사람에게 요청 → 상대가 수락 */
 let FRS = null;        // 내 친구·요청 전부 (친구 탭을 열 때 읽는다)
 let FR_REQ = [];       // 나에게 온 요청 (켜 둔 동안 바로 온다)
+let FR_NEW = [];       // 아직 못 본 새 친구 (내 요청이 수락됨, 누가 내 링크를 누름)
+let FR_DOT = new Set();   // 이번에 내 정보를 연 동안 빨간 점을 찍어 줄 새 친구
 const FR_HOURS = 24;
 const gPhoto = u => /^https:\/\/lh\d+\.googleusercontent\.com\/./.test(u || "") && u.length <= 500 ? u : "";   // 규칙(firestore.rules)과 같은 조건
 function meCard() { return { uid: USER.uid, name: ME, gender: ME_GENDER, photo: gPhoto(USER.photoURL) }; }
 function frOther(f) { const u = f.uids[0] === USER.uid ? f.uids[1] : f.uids[0]; return { uid: u, name: str(f.names && f.names[u]) || "친구", gender: f.genders && f.genders[u] || "", photo: gPhoto(f.photos && f.photos[u]) }; }
-function friendState() { el("p-frn").textContent = FR_REQ.length; el("p-frn").hidden = !FR_REQ.length; }   // 친구 탭의 새 요청 수
+/* 새 소식은 빨간 표시로만: ☰ → 이름 → 친구 탭 숫자. 친구 탭을 보면 '새 친구'는 본 걸로 친다(받은 요청은 답할 때까지 남음) */
+function friendNews() { return FR_REQ.length + FR_NEW.length; }
+function friendState() {
+  MENU.mark(); el("p-frn").textContent = friendNews(); el("p-frn").hidden = !friendNews();
+  if (el("dlg-prof").open && !el("p-frs").hidden) { seeNews(); loadFriends(); }
+}
+function seeNews() { FR_NEW.forEach(f => { const u = frOther(f).uid; FR_DOT.add(u); store.seenFriendNews(u).catch(() => {}); }); }
 async function loadFriends() {
   const u = USER;
   try { const l = await store.listFriends(); if (USER !== u) return; FRS = l; frErr(""); store.renameFriends(meCard(), l).catch(() => {}); }
@@ -2834,10 +2844,10 @@ function renderFriends() {
   const all = (FRS || []).map(f => Object.assign({ f: f }, frOther(f))).sort((a, b) => a.name.localeCompare(b.name, "ko"));
   const inn = all.filter(o => !o.f.ok && o.f.to === USER.uid), out = all.filter(o => !o.f.ok && o.f.by === USER.uid), ok = all.filter(o => o.f.ok);
   put("fr-in", inn.map(o => { const t = playedText(o.uid); return '<div class="fr-req" data-u="' + esc(o.uid) + '"><div class="top2">' + faceHTML(o) + '<div><span class="fr-nm">' + nameHTML(o) + '</span><span class="fr-sub">친구 요청을 보냈어요' + (t ? " · " + t : "") + '</span></div></div><div class="bts">' + btn("no", "거절") + btn("yes", "수락", " primary") + '</div></div>'; }).join(""));
-  // 많이 친 순서로 두 줄까지만. '추가'는 언제나 보이게. 나머지는 '전체 보기'(찾기)로
-  const freq = ok.map(o => Object.assign(o, { n: played(o.uid).length })).sort((a, b) => b.n - a.n), more = freq.length + 1 > FR_GRID;
+  // 새 친구 먼저, 그다음 많이 친 순서로 두 줄까지만. '추가'는 언제나 보이게. 나머지는 '전체 보기'(찾기)로
+  const freq = ok.map(o => Object.assign(o, { n: played(o.uid).length })).sort((a, b) => FR_DOT.has(b.uid) - FR_DOT.has(a.uid) || b.n - a.n), more = freq.length + 1 > FR_GRID;
   put("fr-list", '<h3>내 친구' + (ok.length ? '<i>' + ok.length + '</i>' : "") + (more ? '<button type="button" id="fr-all">전체 보기</button>' : "") + '</h3><div class="fr-grid">' +
-    freq.slice(0, more ? FR_GRID - 1 : freq.length).map(o => '<button type="button" data-u="' + esc(o.uid) + '" data-fk="open">' + faceHTML(o) + '<span class="fr-nm">' + esc(o.name) + '</span>' +
+    freq.slice(0, more ? FR_GRID - 1 : freq.length).map(o => '<button type="button" data-u="' + esc(o.uid) + '" data-fk="open"' + (FR_DOT.has(o.uid) ? ' class="new" aria-label="새 친구 ' + esc(o.name) + '"' : "") + '>' + faceHTML(o) + '<span class="fr-nm">' + esc(o.name) + '</span>' +
       (o.n ? '<span class="fr-sub" aria-label="' + o.n + '번 같이 쳤어요">' + o.n + '번</span>' : "") + '</button>').join("") +
     '<button type="button" id="fr-link"><span class="fa plus" aria-hidden="true">+</span><span class="fr-nm">추가</span></button></div>' +
     (freq.length ? "" : '<small class="hint">' + (FRS ? "추가를 눌러 카톡으로 링크를 보내요. 상대가 '친구 맺기'를 누르면 친구가 돼요." : "불러오는 중…") + '</small>'));
@@ -3045,7 +3055,7 @@ function profTab(k) {
   el("p-tabs").querySelectorAll("[data-pt]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.pt === k)));
   el("p-base").hidden = el("p-foot").hidden = k !== "base";
   el("p-frs").hidden = k !== "fr";
-  if (k === "fr") { frErr(""); renderFriends(); loadFriends(); }
+  if (k === "fr") { frErr(""); seeNews(); renderFriends(); loadFriends(); }
 }
 /* 캘린더 설정: 달력 시작 요일 · 구글 캘린더 · 정산 · 카톡 문구 */
 function fillCal(base) { el("p-gc").hidden = isGuest(); fillSetForm(normSet(base)); gcalUI(); }
@@ -3089,6 +3099,7 @@ el("p-themes").addEventListener("click", e => { const b = e.target.closest("[dat
 el("p-tabs").addEventListener("click", e => { const b = e.target.closest("[data-pt]"); if (b) profTab(b.dataset.pt); });
 el("p-x").addEventListener("click", () => { AFTER = null; el("dlg-prof").close(); });
 el("dlg-prof").addEventListener("close", () => {
+  FR_DOT.clear();
   ["dlg-f1", "dlg-fa"].forEach(d => { if (el(d).open) el(d).close(); });
   if (PROFILE) applyTheme(PROFILE.theme);   // 고르다 닫으면 저장된 색으로 되돌림
   if (ME_BACK) { ME_BACK = false; if (history.length > 1) history.back(); else location.href = "/bracket/"; }
@@ -3406,7 +3417,7 @@ function openGuide() {
 }
 el("btn-guide").addEventListener("click", openGuide);
 /* 오른쪽 위 ☰: 내 정보·다른 서비스 */
-const MENU = mountMenu({ cur: "cal", news: () => !!FR_REQ.length, slot: document.querySelector(".top .tr"), me: () => USER ? { name: ME || USER.displayName, email: USER.email, photo: USER.photoURL } : null, onMe: () => openProfile(false) });
+const MENU = mountMenu({ cur: "cal", news: () => !!friendNews(), slot: document.querySelector(".top .tr"), me: () => USER ? { name: ME || USER.displayName, email: USER.email, photo: USER.photoURL } : null, onMe: () => openProfile(false) });
 el("gd-ban-go").addEventListener("click", openGuide);
 el("gd-ban-x").addEventListener("click", guideMark);
 el("gd-x").addEventListener("click", () => el("dlg-guide").close());
@@ -3421,7 +3432,7 @@ onAuthStateChanged(auth, async user => {
   if (user && user.isAnonymous) { signOut(auth).catch(() => {}); return; }
   const was = !!USER;
   USER = user;
-  FRS = null; FR_REQ = []; MENU.mark(); friendState();
+  FRS = null; FR_REQ = []; FR_NEW = []; friendState();
   if (!user) {
     // 로그인 안 함(또는 로그아웃·탈퇴): 이 기기에 저장된 기록으로 쓴다
     store.unwatch(); store.forgetPast();
@@ -3441,7 +3452,8 @@ onAuthStateChanged(auth, async user => {
   let known = false, held = null, srv;
   store.watchCloud(user.uid, (docs, meta) => { if (known) onEvents(docs, meta); else held = [docs, meta]; },
     err => toast("일정을 불러오지 못했어요. " + errText(err), true), p => { if (known) freshProfile(p); else srv = p; });
-  store.watchRequests(l => { FR_REQ = l; MENU.mark(); friendState(); if (el("dlg-prof").open && !el("p-frs").hidden) loadFriends(); });
+  store.watchRequests(l => { FR_REQ = l; friendState(); });
+  store.watchFriendNews(l => { FR_NEW = l; friendState(); });
   let prof;
   try {
     prof = await store.loadProfile(user.uid);

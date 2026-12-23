@@ -82,7 +82,7 @@ service cloud.firestore {
       function frWho(m) { return m.keys().hasOnly(fd().uids); }
       function frName(u) { return fd().names[u] is string && fd().names[u].size() > 0 && fd().names[u].size() <= 40 && fd().genders[u] in ['F', 'M', '']; }
       function frShape() {
-        return fd().keys().hasOnly(['uids', 'by', 'to', 'ok', 'names', 'genders', 'photos', 'at', 'code'])
+        return fd().keys().hasOnly(['uids', 'by', 'to', 'ok', 'names', 'genders', 'photos', 'at', 'code', 'news'])
           && fd().uids is list && fd().uids.size() == 2 && fd().uids[0] < fd().uids[1]
           && pid == fd().uids[0] + '_' + fd().uids[1]
           && fd().by in fd().uids && fd().to in fd().uids && fd().by != fd().to
@@ -98,6 +98,8 @@ service cloud.firestore {
           && get(/databases/$(database)/documents/friendInvites/$(fd().code)).data.by == from
           && get(/databases/$(database)/documents/friendInvites/$(fd().code)).data.exp > request.time.toMillis();
       }
+      // news: '친구가 됐어요' 를 알려 줄 사람 번호. 보고 나면 그 사람이 비운다
+      function frNews(to) { return fd().get('news', '') in ['', to]; }
       function frDiff() { return fd().diff(fo()).affectedKeys(); }
       function frMineOnly() {
         return fd().names.diff(fo().names).affectedKeys().hasOnly([me()])
@@ -106,18 +108,19 @@ service cloud.firestore {
       }
 
       allow get: if signedIn() && me() in pid.split('_');
-      allow list: if signedIn() && (me() in fo().uids || fo().to == me());
+      allow list: if signedIn() && (me() in fo().uids || fo().to == me() || fo().news == me());
 
       // 요청 보내기(ok 는 false) / 상대가 보낸 친구 링크로 바로 친구 되기
       allow create: if signedIn() && frShape() && fd().by == me()
-        && (fd().ok == false && !('code' in fd()) && frPhotos(fd()).keys().hasOnly([me()])
-            || fd().ok == true && frLink(fd().to)
+        && (fd().ok == false && !('code' in fd()) && !('news' in fd()) && frPhotos(fd()).keys().hasOnly([me()])
+            || fd().ok == true && frLink(fd().to) && frNews(fd().to)
               && frPhotos(fd()).get(fd().to, '') == get(/databases/$(database)/documents/friendInvites/$(fd().code)).data.get('photo', ''));
       // 받은 요청 수락 / 요청 중에 상대의 친구 링크를 누름 / 내 이름·성별·사진 바꾸기
       allow update: if signedIn() && me() in fo().uids && frShape() && frMineOnly()
-        && (fo().ok == false && fo().to == me() && fd().ok == true && frDiff().hasOnly(['ok', 'at', 'names', 'genders', 'photos'])
-            || fo().ok == false && fo().by == me() && fd().ok == true && frDiff().hasOnly(['ok', 'at', 'names', 'genders', 'photos', 'code']) && frLink(fo().to)
-            || frDiff().hasOnly(['names', 'genders', 'photos']));
+        && (fo().ok == false && fo().to == me() && fd().ok == true && frDiff().hasOnly(['ok', 'at', 'names', 'genders', 'photos', 'news']) && frNews(fo().by)
+            || fo().ok == false && fo().by == me() && fd().ok == true && frDiff().hasOnly(['ok', 'at', 'names', 'genders', 'photos', 'code', 'news']) && frLink(fo().to) && frNews(fo().to)
+            || frDiff().hasOnly(['names', 'genders', 'photos'])
+            || frDiff().hasOnly(['news']) && fo().news == me() && fd().news == '');
       // 거절·요청 취소·친구 삭제
       allow delete: if signedIn() && me() in fo().uids;
     }

@@ -57,6 +57,12 @@ const A = ['김하늘', 'F', 'u1'], B = ['박민준', 'M', 'u2'], C = ['최유�
   chk(!(await p.$('#mnBtn.new')), 'B: 점 사라짐');
   chk(await p.isHidden('#p-frn'), 'B: 숫자도 사라짐'); await p.click('[data-pt=base]'); await p.fill('#p-name', '박민서'); await p.click('#p-save'); await W(700);
   chk((await dump())['friends/u1_u2'].names.u2 === '박민서', 'B: 이름을 바꾸면 친구 목록 속 이름도');
+  // 수락됐다는 소식: ☰ 점 → 이름 옆 점 → 친구 탭 숫자 → 사진 위 점, 보고 나면 사라짐. 캘린더에는 아무것도 안 뜬다
+  await as('u1', true); chk(!!(await p.$('#mnBtn.new')), 'A: 수락되면 ☰ 에 점'); await shot('dot1');
+  await p.click('#mnBtn'); await W(); chk(!!(await p.$('.mn-me i')), 'A: 이름 옆 점'); await shot('dot2'); await p.click('.mn-me'); await W();
+  chk((await txt('#p-frn')) === '1' && await p.isVisible('#p-frn'), 'A: 친구 탭 숫자'); await shot('dot3'); await p.click('[data-pt=fr]'); await W(700);
+  chk((await p.$$('#fr-list .new[data-u=u2]')).length === 1 && !(await p.$('#mnBtn.new')) && await p.isHidden('#p-frn') && (await dump())['friends/u1_u2'].news === '', 'A: 새 친구에 점, 나머지 표시는 사라짐'); await shot('dot4');
+  await p.click('#p-x'); await W(); await me(); await p.click('[data-pt=fr]'); await W(); chk(!(await p.$('#fr-list .new')), 'A: 다시 열면 점 없음');
   await as('u2', true, 'http://localhost:8765/cal/?f=' + code);
   chk(/이미 친구예요/.test(await txt('#land')), 'B: 이미 친구면 안내');
   // ④ C: 로그인 안 한 채 링크 → 친구
@@ -71,6 +77,7 @@ const A = ['김하늘', 'F', 'u1'], B = ['박민준', 'M', 'u2'], C = ['최유�
   await p.click('#j-login'); await W(900); chk(/처음 오셨네요/.test(await txt('#land')), 'D: 처음이면 이름·성별');
   await p.click('[data-jg=F]'); await p.click('#j-next'); await W(600); await p.click('#j-fr'); await W(700);
   chk((await dump())['friends/u1_u4'].names.u4 === '이수아', 'D: 친구 맺기까지');
+  chk((await dump())['friends/u1_u4'].news === 'u1', 'D: 링크 보낸 사람에게 소식');
   // ⑥ 만료, 삭제
   await p.evaluate(c => window.__upd('friendInvites/' + c, { exp: 1 }), code);
   await p.evaluate(() => sessionStorage.clear()); await p.evaluate(() => window.__del('friends/u1_u3')); await as('u3', true, 'http://localhost:8765/cal/?f=' + code);

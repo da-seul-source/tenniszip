@@ -5,7 +5,7 @@
    - 공유 일정(courts/{id}): 참석자(members) 모두가 같이 보고 고치는 일정. 나만 보는 메모는 users/{uid}/notes/{id}
    나중에 서버(API)를 붙이면 이 파일 안쪽만 바꾸면 된다 */
 import { collection, doc, onSnapshot, setDoc, updateDoc, deleteDoc, writeBatch, getDocs, getDoc, getDocFromCache, query, where, increment, arrayUnion, arrayRemove, deleteField } from "https://www.gstatic.com/firebasejs/11.3.1/firebase-firestore.js";
-import { db } from "./firebase.js?v=5fcdca3d";
+import { db } from "./firebase.js?v=8c0ec099";
 
 /* ── 이 기기 저장 ── */
 const LKEY = "tc-local", OKKEY = "tc-local-ok";
@@ -263,7 +263,7 @@ export function leaveCourt(id, extra, heir) {
 /* 주최자가 참석자 계정을 뺄 때 */
 export function dropMembers(uids) { const p = { members: arrayRemove(...uids) }; uids.forEach(u => { p["unames." + u] = deleteField(); }); return p; }
 
-/* ── 친구 (friends/{작은번호_큰번호}) ── { uids, by 보낸 사람, to 받은 사람, ok 친구가 됐는지, names, genders, photos 구글 프로필 사진, at }
+/* ── 친구 (friends/{작은번호_큰번호}) ── { uids, by 보낸 사람, to 받은 사람, ok 친구가 됐는지, names, genders, photos 구글 프로필 사진, news 친구가 된 걸 알려 줄 사람(보면 비움), at }
    앱을 열 때는 '나에게 온 요청'만 지켜보고(읽는 수를 아끼려고), 전체 목록은 내 정보를 열 때 읽는다 */
 function pairRef(a, b) { return doc(db, "friends", a < b ? a + "_" + b : b + "_" + a); }
 const noRule = e => /permission/.test(e && e.code || "");
@@ -271,6 +271,11 @@ export function watchRequests(cb) {
   unsubs.push(onSnapshot(query(collection(db, "friends"), where("to", "==", ME_UID), where("ok", "==", false)), {},
     snap => cb(snap.docs.map(d => d.data())), () => {}));   // 못 읽어도 일정 쓰는 데는 지장 없게 조용히
 }
+/* 내 요청이 수락됐거나 누가 내 링크로 친구가 된 것 (아직 안 본 것만) */
+export function watchFriendNews(cb) {
+  unsubs.push(onSnapshot(query(collection(db, "friends"), where("news", "==", ME_UID)), {}, snap => cb(snap.docs.map(d => d.data())), () => {}));
+}
+export function seenFriendNews(uid) { return updateDoc(pairRef(ME_UID, uid), { news: "" }); }
 export async function listFriends() {
   return (await getDocs(query(collection(db, "friends"), where("uids", "array-contains", ME_UID)))).docs.map(d => d.data());
 }
@@ -281,7 +286,7 @@ function pairData(me, other, ok) {
 }
 /* me·other = { uid, name, gender, photo }. 상대 사진은 친구 링크에 들어 있을 때만 안다 */
 export function askFriend(me, other) { return setDoc(pairRef(me.uid, other.uid), pairData(me, other, false)); }
-export function acceptFriend(me, uid) { return updateDoc(pairRef(me.uid, uid), { ok: true, at: Date.now(), ["names." + me.uid]: me.name, ["genders." + me.uid]: me.gender || "", ["photos." + me.uid]: me.photo || "" }); }
+export function acceptFriend(me, uid) { return updateDoc(pairRef(me.uid, uid), { ok: true, at: Date.now(), news: uid, ["names." + me.uid]: me.name, ["genders." + me.uid]: me.gender || "", ["photos." + me.uid]: me.photo || "" }); }
 export function dropFriend(uid) { return deleteDoc(pairRef(ME_UID, uid)); }
 export async function getFriend(uid) { const s = await getDoc(pairRef(ME_UID, uid)); return s.exists() ? s.data() : null; }
 export function makeFriendInvite(code, me, exp) { return setDoc(doc(db, "friendInvites", code), { by: me.uid, from: me.name, gender: me.gender || "", photo: me.photo || "", exp: exp }); }
@@ -291,8 +296,8 @@ export async function linkFriend(me, inv, code) {
   const had = await getFriend(inv.by);
   if (had && had.ok) return;
   if (had && had.to === me.uid) return acceptFriend(me, inv.by);
-  if (had) return updateDoc(pairRef(me.uid, inv.by), { ok: true, at: Date.now(), code: code });
-  return setDoc(pairRef(me.uid, inv.by), Object.assign(pairData(me, { uid: inv.by, name: inv.from, gender: inv.gender, photo: inv.photo }, true), { code: code }));
+  if (had) return updateDoc(pairRef(me.uid, inv.by), { ok: true, at: Date.now(), code: code, news: inv.by });
+  return setDoc(pairRef(me.uid, inv.by), Object.assign(pairData(me, { uid: inv.by, name: inv.from, gender: inv.gender, photo: inv.photo }, true), { code: code, news: inv.by }));
 }
 /* 친구들 목록 속 내 이름·성별·사진이 지금과 다르면 맞춘다 (이름을 바꿨을 때, 구글 사진이 바뀌었을 때) */
 export async function renameFriends(me, list) {

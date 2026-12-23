@@ -6,7 +6,7 @@
    - me(): { name, email, photo } 또는 null(로그인 안 함)
    - onMe(): 이름 줄을 눌렀을 때 (내 설정)
    - onGuide(): 사용법 (없으면 줄을 안 보인다)
-   - news(): 내 정보에 새 소식(받은 친구 요청)이 있으면 true → 빨간 점. 바뀌면 돌려받은 mark() 를 부른다 */
+   - news(): 내 정보에 새 소식(받은 친구 요청, 새로 맺은 친구)이 있으면 true → 빨간 점. 바뀌면 돌려받은 mark() 를 부른다 */
 const I = (d, w = 2) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const IC = {
   ham: I('<path d="M4 7h16M4 12h16M4 17h16"/>', 2.2),
@@ -74,7 +74,7 @@ export function mountMenu({ cur, slot, me, onMe, onGuide, news }) {
     const u = me && me();
     dim = document.createElement("div"); dim.className = "mn-dim";
     box = document.createElement("nav"); box.className = "mn"; box.setAttribute("aria-label", "메뉴");
-    box.innerHTML = `<div class="mn-top"><button type="button" class="mn-me"><b><span>${u ? esc(u.name || "내 계정") + "님" : "내 설정"}</span>${IC.chev}${news && news() ? '<i role="img" aria-label="새 친구 요청"></i>' : ""}</b><small>${u ? esc(u.email || "") : "로그인하지 않았어요"}</small></button><button type="button" class="mn-x" aria-label="닫기">${IC.x}</button></div>
+    box.innerHTML = `<div class="mn-top"><button type="button" class="mn-me"><b><span>${u ? esc(u.name || "내 계정") + "님" : "내 설정"}</span>${IC.chev}${news && news() ? '<i role="img" aria-label="새 친구 소식"></i>' : ""}</b><small>${u ? esc(u.email || "") : "로그인하지 않았어요"}</small></button><button type="button" class="mn-x" aria-label="닫기">${IC.x}</button></div>
 <div class="mn-sec"><div class="mn-lb">서비스</div>
 ${SERVICES.map(s => `<a href="${s.href}" class="${s.id === cur ? "on" : ""}"${s.id === cur ? ' aria-current="page"' : ""}><i>${s.emoji}</i>${s.name}</a>`).join("")}
 </div>
