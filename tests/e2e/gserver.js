@@ -75,6 +75,10 @@ const MIME = { '.html': 'text/html', '.js': 'application/javascript', '.css': 't
   t('오래 쓰는 열쇠 요청', S.consentQ && S.consentQ.access_type === 'offline' && S.consentQ.prompt === 'consent' && S.consentQ.redirect_uri === 'https://dev.tenniszip.com/cal/gcal.html', S.consentQ);
   t('연결됨', /연결됨/.test(await p.textContent('#gc-state')), await p.textContent('#gc-state'));
   t('코드 안 남김', await p.evaluate(() => !localStorage.getItem('tc-gcode')));
+  // 4-2. 끌 때 서버가 안 되면 다음에 열 때 다시 지운다
+  S.down = true; await p.click('#gc-btn'); await p.waitForTimeout(500); S.down = false;
+  t('못 지움', S.saved); await p.reload(); await p.waitForTimeout(1500);
+  t('다시 열면 지움', !S.saved && await p.evaluate(() => !localStorage.getItem('tc-goff')), S.calls);
   await p.context().close();
 
   // 5. 서버에 열쇠가 없으면(구글에서 끊음) 빨간 칩 → 눌러서 다시 연결

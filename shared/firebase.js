@@ -42,11 +42,15 @@ try {
   db = getFirestore(app);
 }
 export const auth = getAuth(app);
-/* 구글 캘린더 연결을 유지해 주는 서버(functions/). 지금은 개발 사이트에만 있다.
-   운영은 구글 심사가 끝나고 개인정보처리방침을 고친 뒤에 켠다 */
+/* 구글 캘린더 연결을 유지해 주는 서버(functions/). 주소에 맞는 것이 없으면 예전 방식(1시간)으로 돈다.
+   운영은 GCAL_PROD 를 true 로 바꾸면 켜진다. 그 전에 꼭: 구글 심사 끝 → 개인정보처리방침 고치기·미리 알리기 → 운영 서버 올리기 */
+const GCAL_PROD = false;
 export const GCAL_SERVER = location.hostname === "dev.tenniszip.com" ? {
   url: "https://asia-northeast3-tenniszip-dev.cloudfunctions.net/",
   clientId: "282377372652-2mmscqkerln6jhn2la8r7p5h3ip00lao.apps.googleusercontent.com"
+} : GCAL_PROD && location.hostname === "tenniszip.com" ? {
+  url: "https://asia-northeast3-tennis-cal-96495.cloudfunctions.net/",
+  clientId: "820729296126-o71vc6bg42df6hfel70jsn17kjmiu8m1.apps.googleusercontent.com"
 } : null;
 /* 방문 통계 (Google 애널리틱스). 광고 차단기 등으로 실패해도 앱은 그대로 */
 if (!IS_DEV) import("https://www.gstatic.com/firebasejs/11.3.1/firebase-analytics.js")

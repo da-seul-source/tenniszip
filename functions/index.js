@@ -6,11 +6,15 @@ const { initializeApp } = require("firebase-admin/app");
 const { getFirestore } = require("firebase-admin/firestore");
 const { makeGcal, GcalError } = require("./gcal.js");
 
-/* 프로젝트마다 다른 값. 운영은 구글 심사가 끝난 뒤에 넣는다 */
+/* 프로젝트마다 다른 값. 운영 서버는 구글 심사가 끝난 뒤에 올린다 */
 const SITES = {
   "tenniszip-dev": {
     origin: "https://dev.tenniszip.com",
     clientId: "282377372652-2mmscqkerln6jhn2la8r7p5h3ip00lao.apps.googleusercontent.com"
+  },
+  "tennis-cal-96495": {
+    origin: "https://tenniszip.com",
+    clientId: "820729296126-o71vc6bg42df6hfel70jsn17kjmiu8m1.apps.googleusercontent.com"
   }
 };
 const SITE = SITES[process.env.GCLOUD_PROJECT] || null;

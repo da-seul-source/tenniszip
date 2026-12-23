@@ -24,5 +24,9 @@ bash functions/up-dev.sh
 
 무료 체험 결제 계정이면 체험(90일 또는 크레딧 소진)이 끝나기 전에 유료 계정으로 바꿔야 서버가 안 멈춘다.
 
-## 운영에 올리기 전에
-구글 심사 끝나기 → 개인정보처리방침의 "토큰은 서버에 저장하지 않아요"(한국어·영어) 고치기 → `index.js` 의 SITES 와 `shared/firebase.js` 의 GCAL_SERVER 에 운영 값 추가.
+## 운영에 올릴 때 (순서 지키기)
+1. 구글 심사 통과
+2. 개인정보처리방침 고치고 미리 알리기(방침 13번: 7일 전, 수집 항목 추가 등은 30일 전). 고칠 곳은 2번(한국어·영어), 3번, 6번, 9번
+3. 운영 프로젝트(tennis-cal-96495): Blaze, 지출 한도, Google Calendar API 켜져 있는지, 웹 클라이언트에 `https://tenniszip.com/cal/gcal.html` 추가, 비밀 키 새로 만들어 Secret Manager `GCAL_CLIENT_SECRET` 에 넣기
+4. 운영 서버 올리기 (`--project tennis-cal-96495`)
+5. `shared/firebase.js` 의 `GCAL_PROD` 를 true → stamp.py → 테스트 → 운영 배포

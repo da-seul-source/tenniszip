@@ -18,19 +18,19 @@
 <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/11.3.1/firebase-app.js">
 <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/11.3.1/firebase-auth.js">
 <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/11.3.1/firebase-firestore.js">
-<link rel="modulepreload" href="../shared/firebase.js?v=10c3802a">
-<link rel="modulepreload" href="../shared/store.js?v=10c3802a">
-<link rel="modulepreload" href="../shared/auth.js?v=10c3802a">
-<link rel="modulepreload" href="../shared/ui.js?v=10c3802a">
-<link rel="modulepreload" href="../shared/theme.js?v=10c3802a">
-<link rel="modulepreload" href="../shared/menu.js?v=10c3802a">
+<link rel="modulepreload" href="../shared/firebase.js?v=f6d1bfec">
+<link rel="modulepreload" href="../shared/store.js?v=f6d1bfec">
+<link rel="modulepreload" href="../shared/auth.js?v=f6d1bfec">
+<link rel="modulepreload" href="../shared/ui.js?v=f6d1bfec">
+<link rel="modulepreload" href="../shared/theme.js?v=f6d1bfec">
+<link rel="modulepreload" href="../shared/menu.js?v=f6d1bfec">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <!-- 폰트는 화면 그리기를 막지 않게 뒤에서 받는다 -->
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap" media="print" onload="this.media='all'">
 <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap"></noscript>
-<link rel="stylesheet" href="../shared/tokens.css?v=10c3802a">
-<link rel="stylesheet" href="../shared/ui.css?v=10c3802a">
+<link rel="stylesheet" href="../shared/tokens.css?v=f6d1bfec">
+<link rel="stylesheet" href="../shared/ui.css?v=f6d1bfec">
 <style>
   /* 캘린더에만 쓰는 모양. 공통은 /shared/tokens.css, /shared/ui.css */
 
@@ -664,12 +664,12 @@ import {
   reauthenticateWithPopup, reauthenticateWithRedirect, deleteUser,
   onAuthStateChanged, signOut, setPersistence, browserLocalPersistence
 } from "https://www.gstatic.com/firebasejs/11.3.1/firebase-auth.js";
-import { auth, GCAL_SERVER } from "../shared/firebase.js?v=10c3802a";
-import { esc, el, toast, errText, mountLocalNotes } from "../shared/ui.js?v=10c3802a";
-import { THEMES, applyTheme } from "../shared/theme.js?v=10c3802a";
-import { mountMenu } from "../shared/menu.js?v=10c3802a";
-import * as store from "../shared/store.js?v=10c3802a";
-import { googleProvider, signInGoogle } from "../shared/auth.js?v=10c3802a";
+import { auth, GCAL_SERVER } from "../shared/firebase.js?v=f6d1bfec";
+import { esc, el, toast, errText, mountLocalNotes } from "../shared/ui.js?v=f6d1bfec";
+import { THEMES, applyTheme } from "../shared/theme.js?v=f6d1bfec";
+import { mountMenu } from "../shared/menu.js?v=f6d1bfec";
+import * as store from "../shared/store.js?v=f6d1bfec";
+import { googleProvider, signInGoogle } from "../shared/auth.js?v=f6d1bfec";
 
 
 /* 캘린더 주인 = 로그인한 사람. 설정에서 고른 이름·성별이 들어간다.
@@ -3034,7 +3034,10 @@ onAuthStateChanged(auth, async user => {
   }
   if (USER !== user || DELETING) return;   // 기다리는 사이 로그아웃·탈퇴
   PROFILE = srv === undefined ? prof : srv; known = true;
-  if (GCAL_SERVER) gServerBack();
+  if (GCAL_SERVER) {
+    gServerBack();
+    try { if (localStorage.getItem("tc-goff") === user.uid) { if (gcalOn()) localStorage.removeItem("tc-goff"); else gServerOff(); } } catch (e) {}
+  }
   gcalUI();
   if (PROFILE) {
     ME = PROFILE.name; ME_GENDER = PROFILE.gender || "F"; avatarUI();
@@ -3168,8 +3171,10 @@ function gEnsure() {
 /* 연결을 끈 뒤: 서버에 보관한 열쇠도 지운다 */
 function gServerOff() {
   if (!GCAL_SERVER || !USER) return;
+  const uid = USER.uid;
   gKeep(null); GCALS = null;
-  gServer("gcalDisconnect").catch(() => {});
+  // 못 지웠으면 적어 두고 다음에 열 때 다시 지운다
+  gServer("gcalDisconnect").then(() => localStorage.removeItem("tc-goff"), () => localStorage.setItem("tc-goff", uid)).catch(() => {});
 }
 function gConsentUrl(state) {
   return "https://accounts.google.com/o/oauth2/v2/auth?" + new URLSearchParams({
