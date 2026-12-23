@@ -240,7 +240,7 @@
   /* ── 일정 상세: 위쪽(아주 연한 테마 색) · 참석자 · 정산 ── */
   #dlg-view .sheet { position: relative; }
   #dlg-view .x { position: absolute; top: var(--s4); right: var(--s4); z-index: 2; background: rgba(255, 255, 255, .7); }
-  #dlg-view .sh-body { padding-top: var(--s4); grid-auto-rows: max-content; overscroll-behavior: none; }
+  #dlg-view .sh-body { padding-top: var(--s5); grid-auto-rows: max-content; overscroll-behavior: none; }
   /* 위쪽은 고정, 아래 내용만 스크롤된다 */
   .v-hero { position: relative; flex: none; padding: 20px; display: grid; gap: var(--s3);
     background: var(--tint); background: color-mix(in srgb, var(--tint) 50%, #fff); }  /* 캔볼 공 표시가 묻히지 않게 아주 연하게 */
@@ -251,9 +251,13 @@
   .v-hero .club, .v-hero .stag { background: rgba(255, 255, 255, .7); }
   .v-when { font-size: 15px; font-weight: 500; font-variant-numeric: tabular-nums; }
   .v-when i { font-style: normal; color: var(--fg2); margin: 0 var(--s2); }
-  .v-who { display: flex; flex-wrap: wrap; gap: 6px 20px; font-size: 12px; color: var(--fg2); }
-  .v-who b { font-weight: 500; color: var(--fg); margin-left: 6px; overflow-wrap: anywhere; }
-  .v-ppl .ppl { padding: 0 var(--s1); row-gap: var(--s2); }
+  .v-who { display: flex; flex-wrap: wrap; gap: var(--s2) var(--s4); font-size: 12px; color: var(--fg2); }
+  .v-who b { font-weight: 500; color: var(--fg); margin-left: var(--s2); overflow-wrap: anywhere; }
+  #v-body .v-sec { gap: var(--s3); }
+  #v-body .sbox { padding: var(--s1) var(--s4); }
+  #v-body .prow { padding: var(--s2) 0; }
+  #v-body .v-memo { padding: var(--s3) var(--s4); }
+  .v-ppl .ppl { gap: var(--s2); }
   .v-ppl .pp.add { position: relative; background: #fff; box-shadow: none; outline: 1px dashed #B9BFC8; outline-offset: -1px; color: var(--fg2); }
   .v-ppl .pp.add::after { content: ""; position: absolute; inset: -6px -3px; }  /* 칩은 작아도 누르는 자리는 넓게 */
   .sbox .prow.left .nm { font-weight: 400; color: var(--fg2); }
