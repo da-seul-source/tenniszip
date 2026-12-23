@@ -6,7 +6,7 @@ cd "$(dirname "$0")/.."
 curl -s -o /dev/null localhost:8765 || { nohup python3 -m http.server 8765 >/dev/null 2>&1 & sleep 1; }
 printf "== functions: "; node --test tests/functions/*.test.js 2>&1 | grep -E "^. (pass|fail) " | awk '{print $NF}' | paste -sd" " | awk '{print $1" ok, "$2" fail"}'
 cd tests/e2e
-for t in gcal-cal gfirst gl2 gdel guest au2 gchip-run gserver sh sh2 sh3 sh4 sh5 sh6 sh7 wk cp bk hub th past ppl fr set; do
+for t in gcal-cal gfirst gl2 gdel guest au2 gchip-run gserver sh sh2 sh3 sh4 sh5 sh6 sh7 wk cp bk hub th past ppl fr set kb; do
   printf "== %s: " $t; timeout 300 node $t.js 2>&1 | grep -E "errors|ERR|Error|rror:|ok, " | tail -1
 done
 # 사진으로 넣기: tesseract.js 와 한글 인식 파일이 있는 node_modules 를 OCR_NM 으로 주면 돈다 (사진은 OCR_IMG)
